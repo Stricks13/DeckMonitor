@@ -1,6 +1,6 @@
 [English](README.md) · [Windows 실행 파일 다운로드](https://github.com/Stricks13/DeckMonitor/releases/latest) · [커피 한 잔 후원하기](https://buymeacoffee.com/stricks13)
 
-Assets에서 **DeckMonitor-0.16.1-win64.zip**을 받아 압축을 풀고 **DeckMonitor-0.16.1.exe**를 실행하세요. Windows 표시 언어가 한국어면 한국어로, 그 외에는 영어로 시작합니다. 설정에서 직접 선택한 언어가 우선합니다.
+Assets에서 **DeckMonitor-0.16.2-win64.zip**을 받아 압축을 풀고 **DeckMonitor-0.16.2.exe**를 실행하세요. Windows 표시 언어가 한국어면 한국어로, 그 외에는 영어로 시작합니다. 설정에서 직접 선택한 언어가 우선합니다.
 # DeckMonitor
 
 A touch dashboard for Windows secondary displays, built with Rust and Tauri. Open Settings and choose English from the language menu. Switching languages reloads the app. Your saved layout stays on this PC.
@@ -9,7 +9,7 @@ A touch dashboard for Windows secondary displays, built with Rust and Tauri. Ope
 
 설정 상단에서 한국어와 영어를 전환할 수 있습니다. 언어를 바꾸면 화면을 다시 불러옵니다.
 
-Windows 보조 터치 모니터를 시계, 앱 실행 패널, 미디어 컨트롤러로 바꾸는 Rust · Tauri 2 런처입니다. **0.16.1 공개 검토용 프로토타입**으로 AI 서버 없이 실행됩니다.
+Windows 보조 터치 모니터를 시계, 앱 실행 패널, 미디어 컨트롤러로 바꾸는 Rust · Tauri 2 런처입니다. **0.16.2 공개 검토용 프로토타입**으로 AI 서버 없이 실행됩니다.
 
 ![물빛 기본 테마](docs/tide.jpg)
 
@@ -141,6 +141,6 @@ npm run test:home
 ![센서 표시 설정](docs/signals15.jpg)
 ![테스트 데이터로 확인한 투명 모니터링](docs/deckmonitor.jpg)
 
-## 0.16.1 DeckMonitor
+## 0.16.2 DeckMonitor
 
 기존 배치와 설정을 유지하기 위해 내부 저장소 식별자는 그대로 사용합니다. 실행 파일을 바꾼 뒤에는 자동 실행을 원할 경우 설정 → 화면과 전원에서 새 실행 파일을 등록하세요. 독과 버튼 이름은 공간에 맞춰 크기를 조정하고 필요할 때 두 줄로 표시합니다. 상세 모니터링에서 센서를 누르면 해당 센서 디자인을 편집할 수 있습니다.

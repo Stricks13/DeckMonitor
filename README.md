@@ -8,8 +8,8 @@ Turn a spare touchscreen into a Windows dashboard. Keep hardware stats in view, 
 
 ## Get started
 
-1. Open **Download for Windows x64** and choose **DeckMonitor-0.16.1-win64.zip** under Assets. Extract the entire archive.
-2. Run **DeckMonitor-0.16.1.exe**. You need the Microsoft Edge WebView2 Runtime.
+1. Open **Download for Windows x64** and choose **DeckMonitor-0.16.2-win64.zip** under Assets. Extract the entire archive.
+2. Run **DeckMonitor-0.16.2.exe**. You need the Microsoft Edge WebView2 Runtime.
 3. Press and hold a tile to edit it. Use the gear to change the layout, dock, wallpaper and sensors.
 
 The dashboard starts in Korean when your Windows display language is Korean and in English otherwise. Choosing **English** or **한국어** in Settings reloads the app and saves your preference locally. Media titles and custom file names keep their original text.
