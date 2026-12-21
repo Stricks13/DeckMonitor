@@ -1,0 +1,17 @@
+body.studio header,body.studio footer,body.studio #options,body.studio #profiles{display:none}
+#studio{position:fixed;left:4vw;top:5vh;width:54vw;height:90vh;padding:3vh;background:linear-gradient(140deg,#172b47f7,#0b172efa);border:1px solid #fff4;border-radius:3vh;box-shadow:0 2vh 6vh #06102280}
+#studio:not([hidden]){display:flex;flex-direction:column;gap:1.5vh}
+#studio .top,#studio .tabs{display:flex;gap:1vh;align-items:center}
+#studio h2{font-size:2.6vh;margin:0 auto 0 0}
+#studio button,#caption{background:#ffffff10;border:1px solid #ffffff18;padding:0 1.4vh;height:6.5vh;border-radius:1.5vh;color:#fefefe;font:inherit;font-size:1.85vh}
+#studio p{margin:0;color:#ffddad}
+#caption,.tabs button,#studio .top:last-child button{flex:1}
+#studio .selected,#studio #commit{color:#132544;background:#ffdfa9}
+#palette{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:.7vh;flex:1;overflow:auto}
+#palette button{height:auto;min-height:6vh;flex-direction:column;gap:.4vh;font-size:1.65vh}
+#palette svg{height:3.6vh;width:3.6vh}
+#grid button.glass.chosen{outline:3px solid #ffc67e;background:#f6c67424}
+#grid button span{max-width:9vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.studio #toast{z-index:8;bottom:1vh;left:65vw}
+#studio button:disabled{opacity:.4}
+body.studio footer.glass.transport,body.studio button#options.glass{display:none}

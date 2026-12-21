@@ -1,0 +1,10 @@
+{
+  "name": "deckmonitor-ui-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "test:home": "node tests/home.cjs",
+    "test:atelier": "node tests/atelier.cjs"
+  },
+  "devDependencies": { "playwright": "1.66.0" }
+}

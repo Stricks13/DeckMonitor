@@ -1,0 +1,52 @@
+body.clearDock.home:not(.studio) #profiles.placed,body.clearMedia.home:not(.studio) footer.placed.transport{
+ background:transparent!important;backdrop-filter:none!important;border-color:transparent!important;box-shadow:none!important;
+ text-shadow:0 1px 3px #000,0 0 10px #041324}
+body.clearDock #profiles button:not(.designed),body.clearMedia footer button{
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+ color:#f0ffff!important;filter:drop-shadow(0 1px 3px #030d1d)}
+body.clearDock #profiles button.active:not(.designed) :is(span,svg),body.clearMedia footer button[data-action=play] svg{
+ color:#a0fffb!important;filter:drop-shadow(0 0 6px #64fff677)}
+body.clearDock #profiles button.active:not(.designed){box-shadow:inset 0 -2px #95ffef!important}
+body.clearDock #profiles button.active:not(.designed) span{color:#a0fffb!important}
+.sensorArt{display:block;pointer-events:none;filter:drop-shadow(0 1px 3px #041425aa)}
+.sensorArt svg{height:100%;width:100%;overflow:visible}
+[data-signal=value]>.sensorArt{display:none}
+#monitorPanel .reading{position:relative;cursor:pointer;min-height:4.8vh;align-content:center}
+#monitorPanel .reading:focus-visible{outline:1px solid #a3f8f8}
+#monitorPanel .reading .sensorArt{position:absolute;top:50%;transform:translateY(-50%);color:var(--signal)}
+#monitorPanel .reading[data-signal=ring]{padding-left:3.1vw}
+#monitorPanel .reading[data-signal=ring] .sensorArt{width:2.6vw;height:2.6vw;left:0}
+#monitorPanel .reading[data-signal=line] .sensorArt{width:32%;right:8%;height:2.3vh}
+#monitorPanel .reading[data-signal=line] strong{font-size:min(1.6vh,1vw)}
+#monitorPanel .reading[data-signal=line] span{font-size:min(1.48vh,.93vw)}
+#monitorPanel .reading strong{color:var(--signal)}
+#monitorPanel .reading[data-signal=ring] strong{font-size:min(1.7vh,1.05vw)}
+#monitorPanel .reading[data-signal=ring] span{font-size:min(1.5vh,.92vw)}
+.gauge[data-signal] .trend{display:none}
+.gauge .sensorArt{position:absolute;right:6%;top:20%;height:60%;width:43%;color:var(--signal)}
+.gauge[data-signal=ring] .sensorArt{height:74%;top:13%}
+.gauge[data-signal=value] :is(.metricName,[data-meter]){left:0;width:100%;text-align:center}
+body .gauge:not(.tinted) .value,#grid button.factoryFinish .sensor .value{color:var(--signal,var(--accent))}
+#settings #signalOptions{padding:14px 18px;overflow:visible}
+#settings #signalOptions label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;min-height:48px;font-size:14px}
+#signalOptions :is(.clearBars,.thresholds,#artModes){display:flex;gap:12px}
+#signalOptions :is(.clearBars,.thresholds) label{flex:1}
+#signalOptions input,#signalOptions select{margin:0;accent-color:#91efe2}
+#signalOptions input[type=checkbox]{width:24px;height:24px}
+#signalOptions input[type=color]{width:48px;height:38px;border:0;background:none}
+#signalOptions input[type=number],#signalOptions select{width:68px;color:white;background:#213346;border:1px solid #ffffff20;border-radius:10px;padding:7px}
+#signalOptions select{width:60%;height:40px}
+#settings #artModes button,#settings #resetSignal{text-align:center;font-size:14px;border-radius:14px;background:#ffffff09;padding:5px}
+#settings #artModes button[aria-pressed=true]{color:#102333;background:#9de9e8}
+#signalPreview{display:flex;align-items:center;justify-content:center;gap:14px;height:66px}
+#signalPreview .sensorArt{width:100px;height:46px}
+#signalPreview[data-signal=ring] .sensorArt{width:46px}
+#signalMsg{font-size:13px;color:#c0e7eb;padding:9px 0}
+
+#monitorPanel .reading[data-signal=ring] span{font-size:min(1.35vh,.83vw);white-space:nowrap}
+#monitorPanel .reading[data-signal=ring] strong{font-size:min(1.51vh,.92vw);white-space:nowrap}
+#monitorPanel .reading[data-signal=line] .sensorArt{width:29%;right:7%}
+@container (aspect-ratio < 1.3){
+ .gauge .sensorArt{width:76%;height:23%;right:12%;top:auto;bottom:8%}
+ .gauge[data-signal=ring] .sensorArt{height:30%;top:auto}
+}
