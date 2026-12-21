@@ -1,0 +1,20 @@
+#studio #palette.monitoring{grid-template-columns:repeat(3,1fr)}
+#studio #palette.monitoring button{gap:1vh;font-size:1.75vh}
+:is(#grid,#visualEditor) button .sensor{
+ --accent:#9fe4ff;position:relative;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;width:94%;height:auto;min-height:0;max-height:69%;gap:.45vh;
+ background:none;aspect-ratio:auto;box-shadow:none;border-radius:0
+}
+:is(#grid,#visualEditor) .sensor:is([data-meter=gputemp],[data-meter=fan]){--accent:#ffcb95}
+:is(#grid,#visualEditor) .sensor:is([data-meter=vram],[data-meter=vrampercent],[data-meter=ram]){--accent:#cbb8ff}
+:is(#grid,#visualEditor) .sensor:is([data-meter=compute],[data-meter=cpu]){--accent:#89f3d6}
+:is(#grid,#visualEditor) .sensor.busy{--accent:#ffae90}
+:is(#grid,#visualEditor) .sensor::before{display:none}
+:is(#grid,#visualEditor) .sensor[style*="--percent"]::after{content:"";height:4px;width:75%;border-radius:6px;background:linear-gradient(90deg,var(--accent) var(--percent),#ffffff29 var(--percent))}
+:is(#grid,#visualEditor) .sensor .value{font:600 3vh/1.1 'Segoe UI',sans-serif;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+:is(#grid,#visualEditor) .sensor small{color:#e2e8f6;font:500 1.4vh/1.25 'Segoe UI','Malgun Gothic',sans-serif}
+:is(#grid,#visualEditor) .sensor small:empty{display:none}
+:is(#grid,#visualEditor) button:has(.sensor){container-type:inline-size}
+:is(#grid,#visualEditor) .sensor .value{font-size:min(3.35vh,17cqw)}
+:is(#grid,#visualEditor) .sensor small{font-size:min(1.5vh,9cqw)}
+:is(#grid,#visualEditor) button:not(.factoryFinish) .sensor .value{color:var(--ink)}

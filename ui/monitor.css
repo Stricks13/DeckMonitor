@@ -1,0 +1,66 @@
+#monitorPanel .reading span {
+  color: #e1f3ff;
+  text-shadow: var(--contrast);
+}
+
+#monitorPanel .reading strong {
+  color: #e0fff4;
+  text-shadow: var(--contrast);
+}
+
+#inlineDeck .moduleBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#inlineDeck button {
+  background: transparent;
+  border: none;
+  height: 42px;
+  color: #b0ffe0;
+  text-shadow: var(--contrast);
+  cursor: pointer;
+}
+
+#inlineDeck button:hover {
+  background: rgba(160,245,208,.12);
+  border-radius: 4px;
+}
+
+#inlineDeck button:focus-visible {
+  outline: 1px solid #7fffd4;
+  border-radius: 4px;
+}
+body.showModule :is(#housing,#grid,#grid button){visibility:hidden!important;pointer-events:none!important}
+body.rest #inlineDeck{display:none}
+#inlineDeck{
+ --contrast:0 1px 3px #000,0 0 8px #020b19,0 0 16px #020b19;
+ position:fixed;z-index:12;display:flex;flex-direction:column;box-sizing:border-box;
+ background:transparent;border:none;box-shadow:none;backdrop-filter:none;text-align:left;
+ color:#effaff;text-shadow:var(--contrast);font:clamp(12px,1.65vh,26px) 'Segoe UI','Malgun Gothic',sans-serif}
+#inlineDeck button{font:inherit;margin:0;padding:0 .8em;width:auto;min-height:42px;border-radius:14px;box-shadow:none}
+#inlineDeck button:is(.active,[aria-pressed=true],.outputDevice:disabled){color:#98fffa;box-shadow:inset 0 -2px #91f5eb;opacity:1}
+#inlineDeck .moduleBar{flex:none;gap:1em}
+.moduleBar span{font-weight:600;font-size:1.25em}
+#monitorPanel{position:relative;display:flex;flex:1;flex-direction:column;justify-content:space-evenly;min-height:0}
+#monitorPanel h3,#monitorPanel p,.audioPage p{text-align:left;margin:0;color:#e6f5ff;font-size:.88em}
+#monitorPanel h3{color:#9df8f0;font-size:1em;display:flex;align-items:center;gap:1em}
+#monitorPanel h3:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#9deded65,transparent)}
+#monitorPanel .readings,.pageGrid{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));row-gap:1.1vh}
+#monitorPanel .reading{display:grid;gap:.2em;align-content:start}
+#monitorPanel .reading span{font-size:.89em}
+#monitorPanel strong{font-weight:600;font-size:clamp(12px,1.1vw,28px);font-variant-numeric:tabular-nums}
+#inlineDeck .pager{display:flex;justify-content:center;align-items:center;gap:12px}
+#monitorPanel .pager{position:absolute;right:0;bottom:100%}
+#inlineDeck .pager button:disabled{opacity:.5}
+.mixTabs{display:flex;gap:.6em;margin:1vh 0}
+#inlineDeck .mixTabs button:last-child{margin-left:auto}
+.audioPage p{margin:1vh 0 2vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pageGrid{column-gap:3vw;row-gap:6px}
+.mixRow{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;height:86px;border-top:1px solid #ffffff40}
+.mixRow strong{text-align:center;color:#98f1ea}
+.mixRow input{width:100%;min-width:0;height:38px;accent-color:#91eae5;touch-action:none}
+.mixRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inlineDeck .outputDevice{width:100%;height:56px;text-align:left;overflow-wrap:anywhere;color:white}
+@media(max-height:800px){#monitorPanel strong{font-size:12px}}

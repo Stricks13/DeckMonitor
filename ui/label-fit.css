@@ -1,0 +1,15 @@
+body :is(#profiles,#grid) button>span:last-child:not([hidden]){
+  box-sizing:border-box;min-width:0;width:96%;max-width:96%!important;line-height:1.22!important;
+  white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;flex:none;
+  text-align:center;letter-spacing:0;word-break:normal;
+}
+body :is(#profiles,#grid) button>span:last-child[data-wrap=two]:not([hidden]){
+  white-space:normal!important;overflow-wrap:anywhere;text-wrap:balance;
+  width:var(--fit-width)!important;max-width:var(--fit-width)!important;
+  transform:scaleX(var(--fit-scale));transform-origin:center;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  max-height:2.44em;
+}
+body :is(#profiles,#grid) button:not(.imageCover)>:is(svg,img){
+  max-height:var(--label-room,100%)!important;object-fit:contain;
+}

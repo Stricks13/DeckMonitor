@@ -1,0 +1,81 @@
+body:not(.studio){touch-action:none}
+body.home:not(.studio,.rest) header,body.home:not(.studio,.rest) #grid{display:contents!important}
+body.home:not(.studio,.rest) .placed{position:fixed!important;inset:var(--y) auto auto var(--x)!important;width:var(--w)!important;height:var(--h)!important;max-height:none!important;max-width:none!important;min-width:0!important;min-height:0!important;box-sizing:border-box;overflow:hidden;transition:none; margin:0!important}
+body.home:not(.studio,.rest) .placed.absent,body.home:not(.studio,.rest) #day{display:none!important}
+.home:not(.studio,.rest) .clock.placed{display:flex;align-items:center}
+.home:not(.studio,.rest) .placed #time{font-size:min(calc(var(--h)*.94),calc(var(--w)*.35))}
+.home:not(.studio,.rest) .placed #seconds{font-size:min(calc(var(--h)*.25),calc(var(--w)*.08))}
+.home:not(.studio,.rest) #date.placed{display:flex;align-items:center;font-size:min(calc(var(--h)*.63),calc(var(--w)*.103))}
+.home:not(.studio,.rest) footer.placed{padding:0 1vw}
+.home:not(.studio,.rest) #profiles.placed{padding:3px}
+.home:not(.studio,.rest) #profiles.placed button{min-height:0}
+.home:not(.studio,.rest) #grid .placed{border-radius:min(var(--radius,2vh),calc(var(--h)*.3));gap:.45vh}
+.home:not(.studio,.rest) #grid .placed :is(svg,img){max-height:60%}
+#canvasEdit{position:fixed;inset:0;z-index:900;background:#04112630;touch-action:none}
+#canvasEdit.snap{background-image:radial-gradient(#fff5 1px,transparent 1px);background-size:16px 16px;background-position:-8px -8px}
+#canvasEdit [data-piece]{position:absolute;border:1px dashed #fff9;border-radius:16px;cursor:move;touch-action:none}
+#canvasEdit [data-piece].selected{outline:2px solid #ffcf92;background:#ffcf9212;z-index:2}
+#canvasEdit .resize{position:absolute;bottom:0;right:0;width:44px;height:44px;border-radius:16px;background:#ffdaaa;color:#172032;display:none;place-items:center;cursor:nwse-resize;font:24px sans-serif}
+#canvasEdit .selected .resize{display:grid}
+#canvasEdit .controls{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:5px;align-items:center;padding:8px;border:1px solid #fff3;border-radius:24px;background:#10192df5;box-shadow:0 8px 30px #0005;max-width:98vw;flex-wrap:wrap;width:max-content;justify-content:center}
+#canvasEdit.bottom .controls{top:auto;bottom:12px}
+#canvasEdit :is(button,select),#homePages button{min-height:46px;padding:0 14px;border-radius:16px;color:#f9f6ef;background:#ffffff12;font:600 15px 'Malgun Gothic';border:none}
+#canvasEdit select{background:#283348}
+#canvasEdit button:hover,#homePages button:hover{background:#ffffff30}
+#canvasEdit button.primary{background:#ffdaaa;color:#192136}
+#canvasEdit output{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#142136;padding:14px 24px;border-radius:20px;pointer-events:none;z-index:8}
+#canvasEdit output:empty{display:none}
+#homePages{background:#111b30;color:white;border:1px solid #fff4;border-radius:24px;padding:24px}
+#homePages button{margin:6px}
+#homePages::backdrop{background:#07102088;backdrop-filter:blur(10px)}
+
+#settings #homeEdit{grid-column:1/-1;display:grid;gap:.55vh;text-align:left;padding:1.55vh 2.2vh;background:linear-gradient(115deg,#ffdaaa20,#ffd39409);border:1px solid #ffdaaa70;color:#ffdaaa}
+#homeEdit b{font-size:2.2vh}
+#homeEdit b::after{content:'›';float:right}
+#homeEdit small{font-size:1.58vh;color:#e2e7f3}
+#canvasEdit [data-title]::before{content:attr(data-title);position:absolute;top:3px;left:4px;padding:3px 8px;background:#131e32ed;color:#f5f7ff;border-radius:9px;font:600 13px 'Malgun Gothic';pointer-events:none}
+#canvasEdit .selected[data-title]::before{background:#ffdaaa;color:#172032}
+#canvasEdit button:disabled{opacity:.45}
+
+#canvasEdit #designWidget{background:#a7eddc;color:#112b30;font-weight:700}
+#widgetDesign{position:fixed;inset:0 auto 0 4vw;width:min(39vw,435px);margin:auto 0;max-height:91vh;padding:3vh;background:linear-gradient(140deg,#1d3049,#10192b);border:1px solid #ffffff40;box-shadow:0 20px 90px #02081c80;border-radius:24px}
+#widgetDesign.right{left:auto;right:4vw}
+#widgetDesign::backdrop{background:#030b180f}
+#widgetDesign h2{text-align:left;font-size:clamp(18px,2.6vh,32px);color:#ffdfba}
+#widgetDesign label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:clamp(14px,1.85vh,20px);min-height:7.5vh;border-bottom:1px solid #ffffff18}
+#widgetDesign select{width:59%;background:#30425d;color:white;border:none;font:inherit;border-radius:12px;padding:0 12px;height:max(40px,5.8vh)}
+#widgetDesign p{font-size:clamp(12px,1.55vh,16px);color:#c0d2e3}
+#widgetDesign .actions{display:flex;gap:8px}
+#widgetDesign button{flex:1;min-height:46px}
+#widgetDesign .apply{background:#a7eddc;color:#0d2632}
+body.home [data-panel=clear]{background:transparent!important;backdrop-filter:none!important;border-color:transparent!important;box-shadow:none!important}
+body.home [data-panel=glass]{background:#c6e1ff24!important;backdrop-filter:blur(18px)!important;box-shadow:inset 0 0 0 1px #fff5!important}
+body.home [data-panel=night]{background:#101c34e6!important}
+body.home [data-panel=solid]{background:#07090f!important}
+body.home [data-shape=square]{border-radius:3px!important}
+body.home [data-shape=round]{border-radius:2.6vh!important}
+body.home [data-shape=pill]{border-radius:100vh!important}
+.clock.tinted :is(#time,#seconds),#date.tinted,footer.transport.tinted :is(#eq,#song){color:var(--accentHome)!important}
+footer.transport.tinted button[data-action=play]{background:var(--accentHome)!important}
+.gauge.tinted{--trace:var(--accentHome)!important}
+.gauge[data-chart=value] .trend{display:none}
+.gauge[data-chart=value] :is(.metricName,[data-meter]){left:0;width:100%;text-align:center}
+.gauge.wideValue [data-meter]{font-size:min(9.2cqw,24cqh)}
+.gauge.wideValue[data-chart=value] [data-meter]{font-size:min(16cqw,31cqh)}
+.clock[data-format=half] #time::before{content:attr(data-period);font:500 .21em 'Malgun Gothic';letter-spacing:0;margin-right:.4em}
+.home:not(.studio,.rest) .clock[data-format=half] #time{font-size:min(calc(var(--h)*.88),calc(var(--w)*.28))}
+
+#canvasEdit #homeDensity{background:#244743;color:#bcf9e5}
+body.home.compact:not(.studio,.rest) #grid button.designed.placed{gap:calc(1.25vh * var(--density));border-radius:min(calc(var(--radius,2vh) * var(--density)),calc(var(--h)*.3))}
+body.home.compact:not(.studio,.rest) :is(#grid,#profiles) button.designed:not(.imageCover) :is(img,svg){width:calc(var(--scale)*var(--density));height:calc(var(--scale)*var(--density))}
+body.home.compact:not(.studio,.rest) :is(#grid,#profiles) button.designed span{font-size:max(12px,calc(var(--font)*var(--density)))}
+body.home.compact:not(.studio,.rest) #profiles button:not(.designed) svg{height:calc(4.2vh*var(--density))}
+body.home.compact:not(.studio,.rest) #profiles button:not(.designed) span{font-size:max(12px,calc(1.75vh*var(--density)))}
+body.home.compact:not(.studio,.rest) #profiles button{gap:calc(.95vh*var(--density))}
+body.home.compact:not(.studio,.rest) footer.glass.transport{gap:calc(1vh*var(--density))}
+body.home.compact:not(.studio,.rest) footer.glass.transport strong#song{font-size:max(12px,calc(1.9vh*var(--density)))}
+body.home.compact:not(.studio,.rest) footer.glass.transport button{width:max(44px,calc(5.6vh*var(--density)));height:max(44px,calc(5.6vh*var(--density)));flex-shrink:0}
+body.home.compact:not(.studio,.rest) :is(footer.glass.transport button,#options.glass) svg{width:calc(3.2vh*var(--density));height:calc(3.2vh*var(--density))}
+body.home.compact:not(.studio,.rest) #grid .sensor .value{font-size:min(calc(3.35vh*var(--density)),17cqw)}
+body.home.compact:not(.studio,.rest) #grid .sensor small{font-size:min(calc(1.5vh*var(--density)),9cqw)}
+body.home.compact:not(.studio,.rest) #seconds{margin-bottom:calc(2.2vh*var(--density))}
