@@ -43,6 +43,15 @@ function validDock(slots) {
   ...[tdText('기본'),tdText('미디어'),tdText('작업'),tdText('시스템')].map((label,i)=>({kind:'folder',label,id:'p'+i})),
   ...['steam','discord','youtube','files'].map(id=>({kind:'action',id,label:LABELS[id]}))
  ];
+ // Older versions persisted localized names. Translate recognized labels only for display.
+ function display(slot){
+   if(!slot || !['folder','action'].includes(slot.kind))return slot?.label;
+   const raw=slot.label;
+   const names=slot.kind==='folder'?['기본','미디어','게임','작업','시스템']:
+     ['스팀','디스코드','유튜브','파일','상세 모니터링','앱별 볼륨','출력 장치','이전 곡','다음 곡','재생 / 정지','음소거','캡처','볼륨-','볼륨+','야간 모드','계산기','소리 설정'];
+   const key=names.find(k=>k===raw||tdWords[k]===raw);
+   return key?tdText(key):raw;
+ }
  function load(){
    try{const data=JSON.parse(localStorage.getItem(key));if(data?.v===1&&validDock(data.slots))return data.slots}catch{}
    return defaults();
@@ -52,5 +61,5 @@ function validDock(slots) {
    await native('save_targets',{keys:slots.filter(s=>s.kind==='target').map(s=>s.target.key)});
    try{localStorage.setItem(key,JSON.stringify({v:1,slots}))}catch{throw Error(tdText('독을 저장하지 못했습니다. 저장 공간을 확인하세요.'))}
  }
- return {load,save,defaults,makeFolder:label=>({kind:'folder',id:'f-'+crypto.randomUUID(),label})};
+ return {display,load,save,defaults,makeFolder:label=>({kind:'folder',id:'f-'+crypto.randomUUID(),label})};
 })();

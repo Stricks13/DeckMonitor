@@ -7,7 +7,7 @@ row.replaceChildren();grid.replaceChildren();errEl.textContent=err||'';
 for(let i=0;i<8;i++){
 const it=d[i];
 const btn=mk('button',it&&it.kind!=='empty'?'slot filled':'slot',i+1);
-btn.textContent=it.label||tdText('빈 칸');btn.classList.toggle('selected',sel===i);
+btn.textContent=DockStore.display(it)||tdText('빈 칸');btn.classList.toggle('selected',sel===i);
 btn.onclick=()=>{sel=i;rebuild()};row.appendChild(btn);
 }
 const item=d[sel],card=mk('div','card');
@@ -30,7 +30,7 @@ kind.onchange=()=>{
  if(item.style&&d[sel].kind!=='empty')d[sel].style=item.style;
  rebuild();
 };
-const lab=mk('input');lab.type='text';lab.maxLength=16;lab.value=item.label||'';lab.disabled=item.kind==='empty';
+const lab=mk('input');lab.type='text';lab.maxLength=16;lab.value=DockStore.display(item)||'';lab.disabled=item.kind==='empty';
 lab.oninput=()=>{item.label=lab.value;row.children[sel].textContent=lab.value||tdText('이름 입력')};
 kind.ariaLabel=tdText('기능');lab.ariaLabel=tdText('표시 이름');
 card.append(mk('label',null,tdText('기능')),kind,mk('label',null,tdText('표시 이름')),lab);
@@ -54,7 +54,7 @@ for(const program of [true,false]){
 const design=mk('button','dock-design',tdText('버튼 디자인'));
 design.disabled=item.kind==='empty';
 design.onclick=()=>editAppearance({
- style:item.style||{},name:item.label||tdText('버튼'),symbol:item.kind==='action'?item.id:'files',
+ style:item.style||{},name:DockStore.display(item)||tdText('버튼'),symbol:item.kind==='action'?item.id:'files',
  source:item.target?.icon,skin:'glass',
  commit(style,all){
    d.forEach((slot,i)=>{if(slot.kind!=='empty'&&(i===sel||all))slot.style=copyAppearance(style,slot.style,i===sel)});

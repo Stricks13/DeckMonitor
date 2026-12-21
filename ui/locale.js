@@ -1,5 +1,8 @@
-const tdEnglish=localStorage.getItem('touchdeck-language')==='en';
+const tdSavedLanguage=localStorage.getItem('touchdeck-language');
+const tdEnglish=tdSavedLanguage==='en'||(tdSavedLanguage!=='ko'&&!/^ko(?:-|$)/i.test(globalThis.deckWindowsLanguage||navigator.language));
+
 const tdWords={
+  "게임": "Games",
   "크리스탈": "Crystal",
   "플랫": "Flat",
   "유리": "Glass",

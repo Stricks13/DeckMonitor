@@ -13,11 +13,20 @@ if(k==='choose_target')return window.cancelPicker?null:{key:a.program?'11111111-
 if(k==='launch_target')actions.push(a.key);
 if(k==='save_targets'&&a.keys.length)window.savedTargets=a.keys;
 if(k==='usage')return {cpu:12,ram:24,used:11,total:48}}}}});
+await p.addInitScript(()=>{window.deckWindowsLanguage='ko'});
 await p.goto(require('url').pathToFileURL(process.cwd()+'/ui/index.html').href);
+assert.equal(await p.locator('#language').inputValue(),'ko');
+await p.evaluate(()=>{
+ const slots=DockStore.defaults();
+ slots[2].label='게임';
+ for(const [i,id,label] of [[3,'monitor','상세 모니터링'],[4,'mixer','앱별 볼륨'],[5,'outputs','출력 장치']])slots[i]={kind:'action',id,label};
+ localStorage.setItem('touchdeck-dock-v1',JSON.stringify({v:1,slots}));
+});
 await p.click('#options');
 await Promise.all([p.waitForEvent('load'),p.selectOption('#language','en')]);
 await p.waitForTimeout(1300);
-await p.screenshot({path:'docs/english.jpg',quality:98});
+assert.deepEqual(await p.locator('#profiles button span').allTextContents(),['Home','Media','Games','System monitor','Volume mixer','Output Device','YouTube','Files']);
+assert.equal(await p.evaluate(()=>DockStore.display({kind:'target',label:'파일'})),'파일');
 const check=async()=>assert.doesNotMatch((await p.locator('body').innerText()).replaceAll('한국어',''),/[가-힣]/);
 await check();await p.click('#options');await check();
 for(const id of ['home','keys','wall','signals','gear','display']){
@@ -26,6 +35,14 @@ for(const id of ['home','keys','wall','signals','gear','display']){
 await Promise.all([p.waitForEvent('load'),p.selectOption('#language','ko')]);
 await p.waitForSelector('#options');
 assert.equal(await p.locator('html').getAttribute('lang'),'ko');
+assert.match(await p.locator('#profiles').innerText(),/상세 모니터링/);
+await p.evaluate(()=>localStorage.removeItem('touchdeck-language'));
+await p.addInitScript(()=>{window.deckWindowsLanguage='fr-FR'});
+await p.reload();
+assert.equal(await p.locator('#language').inputValue(),'en');
+await p.evaluate(()=>localStorage.setItem('touchdeck-language','ko'));
+await p.reload();
+assert.equal(await p.locator('#language').inputValue(),'ko');
 assert.deepEqual(errors,[]);
 }finally{await b.close()}
 })();

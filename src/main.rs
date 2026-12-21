@@ -42,7 +42,14 @@ fn verified(app:tauri::AppHandle,ok:bool,media:String){
  if std::env::args().any(|a|a=="--smoke"){let ok=ok && match std::env::args().nth(2).as_deref(){Some("gif")=>media=="IMG",Some("webm")=>media=="VIDEO",_=>true};println!("UI {ok} {media}");app.exit(if ok{0}else{1})}
 }
 fn main(){
- tauri::Builder::default().manage(cursor::Guard::new()).manage(targets::Pending::default()).setup(|app|{
+ #[link(name="kernel32")]
+ extern "system" { fn GetUserDefaultUILanguage() -> u16; }
+ // No arguments or pointers. Mask out the sublanguage bits of the Windows LANGID.
+ let korean = unsafe { GetUserDefaultUILanguage() } & 0x03ff == 0x12;
+ let locale = tauri::plugin::Builder::<tauri::Wry>::new("deck-language")
+   .js_init_script(if korean { "window.deckWindowsLanguage='ko';" } else { "window.deckWindowsLanguage='en';" })
+   .build();
+ tauri::Builder::default().plugin(locale).manage(cursor::Guard::new()).manage(targets::Pending::default()).setup(|app|{
  let w=app.get_webview_window("main").unwrap();
  if std::env::args().any(|a|a=="--smoke"){
   for m in w.available_monitors()?{println!("{} x {}",m.size().width,m.size().height);}

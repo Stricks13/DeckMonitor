@@ -11,7 +11,7 @@
   let slots=DockStore.load();
   const folderName=id=>/^p[0-3]$/.test(id)?PROFILE_NAMES[Number(id[1])]:id;
   const folders=()=>slots.filter(s=>s.kind==='folder').map(s=>folderName(s.id));
-  window.folderLabel=()=>slots.find(s=>s.kind==='folder'&&folderName(s.id)===activeProfile)?.label||activeProfile;
+  window.folderLabel=()=>DockStore.display(slots.find(s=>s.kind==='folder'&&folderName(s.id)===activeProfile))||activeProfile;
   let profiles = {};
   let activeProfile = '기본';
 
@@ -136,11 +136,11 @@
       const folder=slot.kind==='folder';
       if(slot.kind==='empty')continue;
       btn.dataset.kind=slot.kind;btn.dataset.actionId=slot.id||'external';btn.dataset.slot=index;
-      btn.setAttribute('aria-label',slot.label);
+      btn.setAttribute('aria-label',DockStore.display(slot));
       if(slot.kind==='target')paintDockTarget(btn,slot);
       else btn.innerHTML=icon(folder?({p0:'homeDock',p1:'mediaDock',p2:'workDock',p3:'systemDock'}[slot.id]||'files'):slot.id);
       const label=document.createElement('span');
-      label.textContent=slot.label;btn.append(label);
+      label.textContent=DockStore.display(slot);btn.append(label);
       if(folder){
         const name=folderName(slot.id);
         btn.dataset.profileName=name;
