@@ -1,6 +1,6 @@
 # DeckMonitor
 
-[한국어](README.ko.md) · [Windows x64 ZIP](https://raw.githubusercontent.com/Stricks13/DeckMonitor/2ae460492fcd27c0e259899de1afe456ffd28d73/DeckMonitor-0.20.0-win64.zip) · [Android APK](https://raw.githubusercontent.com/Stricks13/DeckMonitor/2ae460492fcd27c0e259899de1afe456ffd28d73/DeckMonitor-0.3.1-android.apk) · [Release notes and checksums](https://github.com/Stricks13/DeckMonitor/releases/tag/v0.20.0)
+[한국어](README.ko.md) · [Latest downloads · Windows ZIP / Android APK](https://github.com/Stricks13/DeckMonitor/releases/latest) · [Copyright and terms of use](#copyright-and-terms-of-use)
 
 Turn a Windows touchscreen into a control panel, or use a spare Android phone to control your PC over your local network. Launch a shortcut, watch GPU temperature or turn down a single app without leaving your game.
 
@@ -8,24 +8,76 @@ Turn a Windows touchscreen into a control panel, or use a spare Android phone to
 
 ## Get started
 
-1. **Windows 0.20.0** — Quit any previous copy from the tray. Extract the whole ZIP and run `DeckMonitor-0.20.0.exe` next to `WebView2Loader.dll`. Microsoft Edge WebView2 Runtime is required. The Windows preview is unsigned.
-2. **Android 0.3.1** — Install the APK on Android 7 or newer with an up-to-date Android System WebView. The companion UI is in Korean. Tap **데모 모드로 둘러보기** to explore without a PC.
+Select **Windows x64 · ZIP** or **Android · APK** at the top of the latest release. The source archives under Assets are for developers.
+
+1. **Windows x64** — Quit any previous copy from the tray. Extract the whole ZIP and run the DeckMonitor executable in the same folder as `WebView2Loader.dll`. Microsoft Edge WebView2 Runtime is required. The Windows preview is unsigned.
+2. **Android** — Install the APK on Android 7 or newer with an up-to-date Android System WebView. The companion UI is in Korean. Tap **데모 모드로 둘러보기** to explore without a PC.
 3. **Pair** — On a trusted local network, open the PC settings, find **모바일 연결 · QR** and start the server to show a QR code. Tap **QR 스캔** on the phone. The one-time code expires after two minutes. Keep the PC app running.
 
 The Windows dashboard also works on its own. Choose English or Korean in Settings. If you use login startup, register the new executable after moving it.
 
-## Set up your deck
+## Build your Windows deck
 
-| Windows | Android |
+### Choose a layout
+
+| Layout | Best for |
 | --- | --- |
-| Choose from five layouts, including a compact deck and a spatial dashboard. | Save separate portrait and landscape layouts, reorder tiles and choose from three icon styles. |
-| Group apps and files in dock folders, assign hotkeys and view live sensor graphs. | Swipe between folders or switch automatically based on the active PC app with permission. |
-| Control playback, individual app volumes and audio outputs. | Adjust PC volume and playback, or switch to a clock while charging. |
-| Pick a local photo or video and adjust the framing. | Import a PC wallpaper or use a local photo, GIF or video. Follow the PC accent or choose your own. |
+| Classic | Arrange the clock, sensors, playback bar and buttons by hand. |
+| Living Wallpaper | Keep a photo or video in the center and controls along the edges. |
+| Modes | Move between home, gaming, media and work screens. |
+| Spatial Dashboard | Watch graphs, playback and app volumes side by side. |
+| Compact Deck | Keep shortcuts within reach in a small window. |
 
-[![Android landscape demo with the volume slider on the right](docs/android-landscape.png)](docs/android-portrait.png)
+### Organize shortcuts
 
-*Screenshots use demo data. Sensor availability depends on hardware and drivers.*
+Classic has eight dock slots and twelve buttons per folder. Put your editor and project files in Work, then switch to Media for playback controls. The clock and sensor cards stay in place.
+
+1. **Hold a dock button for two seconds or right-click it** to assign a folder. Use the dock editor in the button and hotkey settings to fill empty slots.
+2. Open the folder and hold a tile. Pick an executable, a Windows shortcut or a document. A document opens with its associated app.
+3. In the [button designer](docs/button-editor.jpg), adjust the icon, label size, finish, opacity and corners. Apply the preview and save the button.
+
+### Customize widgets and wallpaper
+
+Open the home layout editor under **Settings → Design**. Drag widgets to move them or resize them using their handles. Scale the dashboard from 70% to 100% in 5% increments without changing Windows display scaling.
+
+Add a sensor card, world clock or note. Select a card to change its metric, colors and graph. Apply the design, then save the layout in the top bar to keep it across restarts.
+
+![Editing a GPU temperature card in the Classic layout](docs/widget-editor.jpg)
+
+Pick a local image or video in the wallpaper settings. Adjust framing, brightness and motion. If the background makes labels hard to read, increase the opacity of the widget panels.
+
+### Monitor hardware and mix audio
+
+- Use the monitoring section in the button editor to turn a tile into a live CPU, RAM, GPU temperature or video memory readout. Available sensors depend on your hardware and drivers.
+- Select a sensor in the detailed monitor to change its display. Temperature colors reflect your chosen thresholds.
+- Lower the music volume while keeping the game at full volume. If an app is missing, play audio and refresh the mixer. Switch the default output between headphones and speakers. Apps with a dedicated output may keep their own routing.
+
+[Sensor deck](docs/sensor-deck.jpg) · [Volume mixer](docs/mixer141.jpg)
+
+### Hotkeys and macros
+
+Assign a hotkey in the button settings, or combine actions in the macro editor. For example, switch to the Media folder, lower the volume and skip to the next track with one press. Add delays between steps when needed.
+
+To control OBS, enable its WebSocket server and test the connection under **Settings → General**. Macros can switch scenes, toggle recording or start and stop a stream.
+
+## Customize the Android companion
+
+[![Landscape deck with a volume slider on the right](docs/android-landscape.png)](docs/android-portrait.png)
+
+*Screenshots use demo data. Select the image for the portrait view.*
+
+- **Edit buttons** — Tap the pencil, pick a button and move it or make it two columns wide. Choose a built-in icon or a photo. Tap the pencil again to finish.
+- **Rotate** — Use the rotation button to change orientation. Configure rows, columns and the positions of sensors, playback and volume controls separately for portrait and landscape.
+- **Swipe** — Swipe the deck horizontally to switch folders. Swipe vertically over the track title to adjust PC volume.
+- **Personalize** — Follow the PC accent or choose a mobile theme and icon style. Import the PC wallpaper or pick a photo, GIF or video on the phone. Drag to reposition and pinch to zoom.
+- **Dock the phone** — Open the clock while charging or after an idle period with the app in the foreground. Hiding the clock wallpaper pauses video playback. Tap to return.
+- **Switch folders automatically** — Allow foreground app sharing on the PC. Under **PC 앱별 자동 전환**, enter a rule such as `chrome.exe=Work` to open the Work folder when Chrome is active. Match the actual folder name and use one rule per line.
+
+## Back up your settings
+
+Export a settings backup under **Presets** on Windows to save folders, buttons, themes and layout designs. Reconnect local programs and files and re-enter the OBS password after moving to another PC.
+
+Android backups include layout, wallpaper framing, icons and app switching rules. They exclude wallpaper files and PC credentials. Pair the new device and select the wallpaper again.
 
 ## Connection and privacy
 
@@ -48,8 +100,14 @@ npm run test:home
 
 The Windows executable is in `target/release/`. See the [Android build and test guide](mobile/README.md) for the Gradle project. The APK must be signed with your own key for installation.
 
-## Redistribution and sales
+## Copyright and terms of use
 
-You need prior permission from the copyright holder to redistribute modified versions of DeckMonitor or to sell the original or any modified version. Third-party components are subject to their [respective licenses](NOTICE.md).
+**You need prior permission from the copyright holder to redistribute modified versions of DeckMonitor or to sell the original or any modified version.**
+
+Third-party components are subject to their respective licenses. See the [project credits and notices](NOTICE.md).
+
+[Lucide and Feather icons](docs/Lucide-LICENSE.txt) · [Windows dependencies](docs/rust-dependencies.txt) · [Android library notices](mobile/android/src/main/assets/NOTICE.txt)
+
+## Support
 
 [Buy Me a Coffee](https://buymeacoffee.com/stricks13)
