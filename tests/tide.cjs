@@ -32,7 +32,7 @@ for(const id of ['home','keys','display','wall']){
  }
  if(id==='wall')await p.screenshot({path:'docs/wall-settings.jpg'});
  if(id==='keys')await p.keyboard.press('Escape');else await p.click('.prefBack');
- assert(await p.isVisible('#pref-home'));
+ assert(await p.isVisible('#pref-design'));
 }
 await p.click('#pref-gear');
 await p.fill('#gear-fade','45');await p.fill('#gear-size','115');
@@ -43,7 +43,7 @@ await p.waitForFunction(()=>getComputedStyle(document.querySelector('#options'))
 assert.equal(await p.locator('#options').evaluate(el=>getComputedStyle(el).opacity),'0.55');
 await p.evaluate(()=>HomeLayout.save('desktop-v2',Widgets.preset()));
 await p.reload();
-const apply=async()=>{await p.click('#options');await p.click('#pref-home');await p.click('#applyDefault')};
+const apply=async()=>{await p.click('#options');await p.click('#pref-design');await p.click('#applyDefault')};
 await apply();
 await p.click('#cancelHome');
 assert.equal(await p.locator('body').getAttribute('data-mood'),'classic');

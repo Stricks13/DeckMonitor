@@ -6,5 +6,8 @@
     "test:home": "node tests/home.cjs",
     "test:atelier": "node tests/atelier.cjs"
   },
-  "devDependencies": { "playwright": "1.66.0" }
+  "devDependencies": {
+    "playwright": "1.66.0"
+  },
+  "version": "0.20.0"
 }

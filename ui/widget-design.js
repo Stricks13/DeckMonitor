@@ -14,7 +14,9 @@ window.WidgetDesign=(()=>{
   profiles:{panel:box.panel,shape:box.shape}
  };
  const zones={'Asia/Seoul':tdText('서울'),'Asia/Tokyo':tdText('도쿄'),'Asia/Shanghai':tdText('상하이'),'Europe/London':tdText('런던'),'Europe/Paris':tdText('파리'),'America/New_York':tdText('뉴욕'),'America/Los_Angeles':tdText('로스앤젤레스'),'UTC':'UTC'};
- for(const id of Widgets.extras)schema[id]=id.startsWith('meter')?gauge('gpu'):id.startsWith('world')?{zone:[tdText('도시'),zones],...box}:box;
+ const memoSizes={'18':tdText('18px (기본)'),'12':'12px','14':'14px','16':'16px','20':'20px','24':'24px','28':'28px','32':'32px'};
+ for(const id of Widgets.extras)schema[id]=id.startsWith('meter')?gauge('gpu'):id.startsWith('world')?{zone:[tdText('도시'),zones],...box}
+   :{fontSize:[tdText('글자 크기 (고정)'),memoSizes],...box};
  function updateWorld(){
    for(const node of document.querySelectorAll('.extra.world'))if(node.dataset.zone)
      node.lastChild.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:node.dataset.zone,hour:'2-digit',minute:'2-digit'});
@@ -42,6 +44,8 @@ window.WidgetDesign=(()=>{
        node.dataset.zone=p.zone;node.firstChild.textContent=zones[p.zone];
      }else if(id.startsWith('memo')){
        node.firstChild.textContent=tdText('메모');node.lastChild.textContent=all[id]?.text||tdText('디자인에서 메모를 입력하세요');
+       // Fixed px size: memo text does not grow/shrink with the window.
+       node.lastChild.style.setProperty('font-size',(p.fontSize||'18')+'px','important');
      }else if(id==='date'||id==='clock'){
        node.dataset.format=p.format;
        const t=id==='clock'?$('time'):node;

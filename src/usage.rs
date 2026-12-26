@@ -1,7 +1,9 @@
 use std::sync::Mutex;
 use windows::Win32::{Foundation::FILETIME,System::{SystemInformation::{GlobalMemoryStatusEx,MEMORYSTATUSEX},Threading::GetSystemTimes}};
 type Sample=(u64,u64,u64);
-static LAST:Mutex<Option<Sample>>=Mutex::new(None);
+// The mobile clients and desktop poll independently. Share a recent
+// measurement so nearly simultaneous reads do not reset each other's delta.
+static LAST:Mutex<Option<(Sample,std::time::Instant,Option<u64>)>>=Mutex::new(None);
 fn ticks(t:FILETIME)->u64{((t.dwHighDateTime as u64)<<32)|t.dwLowDateTime as u64}
 fn percent((i,k,u):Sample,(pi,pk,pu):Sample)->Option<u64>{
  let all=k.checked_sub(pk)?+u.checked_sub(pu)?;
@@ -18,7 +20,17 @@ pub fn usage()->Result<serde_json::Value,String>{
  GlobalMemoryStatusEx(&mut m).map_err(|e|e.to_string())?;
  }
  let sample=(ticks(i),ticks(k),ticks(u));
- let cpu=LAST.lock().unwrap().replace(sample).and_then(|prev|percent(sample,prev));
+ let cpu={
+  let mut last=LAST.lock().unwrap();
+  match *last{
+   Some((_,at,Some(value))) if at.elapsed().as_millis()<200=>Some(value),
+   previous=>{
+    let value=previous.and_then(|(prev,_,_)|percent(sample,prev));
+    *last=Some((sample,std::time::Instant::now(),value));
+    value
+   }
+  }
+ };
  let total=m.ullTotalPhys;
  let used=total-m.ullAvailPhys;
  Ok(serde_json::json!({"ramfree":m.ullAvailPhys as f64/1073741824.0,"cpu":cpu,"ram":(used*100+total/2)/total.max(1),"used":used as f64/1073741824.0,"total":total as f64/1073741824.0}))

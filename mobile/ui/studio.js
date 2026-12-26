@@ -1,0 +1,449 @@
+"use strict";
+const root=document.documentElement, body=document.body;
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const color=v=>/^#[0-9a-f]{6}$/i.test(v);
+const blank=()=>({cols:0,rows:0,order:[],wide:[],fit:"cover",x:0,y:0,zoom:1,sensor:"top",media:"bottom",volume:"auto"});
+const defaults={portrait:blank(),landscape:blank(),style:"theme",tone:"aqua",accent:"#63e6d8",opacity:50,blur:12,radius:20,font:14,size:28,dim:22,
+ direction:0,full:false,night:false,start:"22:00",end:"07:00",brightness:15,idle:0,chargingOnly:false,dock:false,clockBg:false,clockSize:100,clockPos:"center",drift:true,gestures:true,rules:"",tiles:{}};
+let prefs={...JSON.parse(JSON.stringify(defaults)),...store.get("studio",{})},pcColors=null,editing=false,plugged=false,lastTouch=Date.now(),lastApp="",locked=false;
+const horizontal=()=>innerWidth>innerHeight;
+function layout(){return horizontal()?prefs.landscape:prefs.portrait}
+function save(){
+ try{localStorage.setItem("dm.studio",JSON.stringify(prefs));}
+ catch{toast("저장 공간이 부족해요. 이미지 아이콘을 줄여 주세요");}
+}
+function insert(parent,html){parent.insertAdjacentHTML("beforeend",html);return parent.lastElementChild}
+function group(name,key){
+ const el=document.createElement("details");el.className="card glass prefs";
+ el.innerHTML='<summary>'+glyph(key)+name+'</summary>';
+ $("#diag").before(el);return el;
+}
+const controls=[];
+function field(parent,key,title,type,options,local=false){
+ const row=insert(parent,'<label class="setrow"><span>'+title+'</span></label>');
+ const el=insert(row, type==="select"?'<select></select>':type==="textarea"?'<textarea rows="3" maxlength="1600" placeholder="chrome.exe=기본"></textarea>':'<input type="'+type+'">');
+ el.id="pref-"+key;
+ if(type==="select")for(const [k,v] of Object.entries(options))el.add(new Option(v,k));
+ if(type==="range"){[el.min,el.max]=options;insert(row.firstChild,'<small></small>')}
+ const source=()=>local?layout():prefs;
+ const sync=()=>{
+   if(type==="checkbox")el.checked=source()[key];else el.value=source()[key];
+   if(type==="range")row.querySelector("small").textContent=el.value;
+ };
+ controls.push(sync);sync();
+ el.oninput=()=>{
+   source()[key]=type==="checkbox"?el.checked:typeof source()[key]==="number"?+el.value:el.value;
+   if(type==="range")sync();
+   if(["accent","tone"].includes(key)){settings.followTheme=false;saveSettings();$('[data-set="followTheme"]').classList.remove("on")}
+   if(key==="rules")lastApp="";if(key==="dock")lastPower=false;
+   save();refresh();
+ };
+}
+function button(el,id,label,fn){
+ const b=insert(el,'<button class="ghost" id="'+id+'">'+label+'</button>');b.onclick=fn;return b;
+}
+const wallpaper=$("#bgInfo").closest(".card");
+button(wallpaper,"gallery","사진 · GIF · 동영상 선택",()=>$("#fileWall").click());
+const swatch=insert(wallpaper,'<label class="setrow">단색 배경<input type="color" value="#17213b"></label>').lastElementChild;
+swatch.onchange=()=>setWall({solid:swatch.value}).catch(()=>toast("배경 저장 실패"));
+button(wallpaper,"compose","배경 구도 편집",()=>compose(true));
+button(wallpaper,"resetWall","기본 배경으로 복원",()=>setWall(null).catch(()=>toast("배경 저장 실패")));
+field(wallpaper,"dim","배경 어둡게","range",[0,95]);
+const theme=group("테마 · 버튼 스타일","star");
+theme.append($('[data-set="followTheme"]').closest(".setrow"));
+field(theme,"tone","모바일 테마","select",{aqua:"아쿠아",violet:"바이올렛",sunset:"선셋",mono:"모노"});
+field(theme,"accent","강조색 직접 선택","color");
+field(theme,"style","내부 아이콘","select",{theme:"A · 테마 라인",white:"B · 화이트 라인",duo:"C · 컬러 듀오"});
+insert(theme,'<div id="sample">'+["youtube","steam","discord","files","up"].map(k=>'<span data-key="'+k+'">'+glyph(k)+'</span>').join("")+'</div>');
+for(const [k,t,a,b] of [["opacity","패널 불투명도",0,100],["blur","흐림",0,30],["radius","모서리",0,36],["size","아이콘 크기",16,44],["font","글자 크기",10,21]])field(theme,k,t,"range",[a,b]);
+const arrangement=group("화면 방향 · 배치","rotate");
+field(arrangement,"direction","화면 방향","select",["자동 회전","세로","가로","역세로","역가로"]);
+field(arrangement,"full","전체 화면","checkbox");
+insert(arrangement,'<p class="sub" id="which"></p>');
+$("#colsSel").closest(".setrow").remove();
+if(settings.cols&&!store.get("studio",null)){
+ prefs.portrait.cols=prefs.landscape.cols=settings.cols;save();
+}
+settings.cols=0;
+field(arrangement,"cols","열 수","select",{0:"자동",2:2,3:3,4:4,5:5,6:6,7:7,8:8},true);
+field(arrangement,"rows","한 화면의 행 수","select",{0:"자동",1:1,2:2,3:3,4:4,5:5,6:6},true);
+field(arrangement,"sensor","센서","select",{top:"위",bottom:"아래",hide:"숨김"},true);
+field(arrangement,"media","미디어","select",{top:"위",bottom:"아래",hide:"숨김"},true);
+field(arrangement,"volume","볼륨","select",{auto:"자동",left:"왼쪽",right:"오른쪽",bottom:"아래",hide:"숨김"},true);
+field(arrangement,"gestures","밀어서 폴더 · 볼륨 조절","checkbox");
+insert(arrangement,'<p class="sub">덱 상단 연필로 버튼 순서 · 너비 · 아이콘을 바꿔요. 덱을 좌우로 밀면 폴더가 바뀌고, 재생 제목을 위아래로 밀면 볼륨이 조절돼요.</p>');
+const clock=group("시계 · 야간 · 충전 거치","clock");
+field(clock,"clockBg","시계에 배경 표시","checkbox");
+field(clock,"clockSize","시계 크기","range",[50,145]);
+field(clock,"clockPos","시계 위치","select",{start:"위",center:"가운데",end:"아래"});
+field(clock,"drift","번인 완화 · 1분마다 이동","checkbox");
+field(clock,"idle","미사용 시 시계","select",{0:"사용 안 함",30:"30초",60:"1분",300:"5분",600:"10분",1800:"30분"});
+field(clock,"chargingOnly","화면 꺼짐 방지 · 충전 중만","checkbox");
+field(clock,"dock","충전 연결 시 시계 자동 시작","checkbox");
+field(clock,"night","야간 자동 밝기","checkbox");
+field(clock,"start","시작","time");field(clock,"end","종료","time");
+field(clock,"brightness","야간 밝기 (%)","range",[2,80]);
+const profile=group("PC 앱별 자동 전환","monitor");
+insert(profile,'<p class="sub">PC 모바일 연결 설정에서 활성 앱 이름 공유를 허용하세요. 한 줄에 하나씩 실행 파일명=덱 폴더명을 입력합니다.</p>');
+field(profile,"rules","전환 규칙","textarea");
+insert(profile,'<p id="foreground"></p>');
+const backup=group("설정 백업 · 복원","files");
+insert(backup,'<p class="sub">테마, 배치, 구도, 시계, 앱 전환 규칙과 버튼 아이콘을 포함합니다. 배경 원본과 연결 정보는 제외합니다.</p>');
+button(backup,"export","설정 파일 저장",exportPrefs);
+button(backup,"import","파일에서 복원",()=>$("#filePrefs").click());
+insert(body,'<input hidden type="file" id="filePrefs" accept="application/json"><input hidden type="file" id="fileWall" accept="image/*,video/*"><input hidden type="file" id="fileIcon" accept="image/*">');
+insert($(".sensorline"),'<span id="latency"></span>');
+for(const [q,k,t=""] of [["#edit","edit"],["#rotate","rotate"],["#lock","lock"],[".logo","monitor"],["#qrBtn span[style]","qr"],[".playrow>span","music"],[".volrow>span","up"],["#rail>span","up"],["[data-media='media.prev']","prev"],["[data-media='media.next']","next"],["#wolBtn","power","PC 켜기 (WoL)"],["#clockBtn","clock","시계 모드"],["[data-nav=deck]","homeDock","덱"],["[data-nav=detail]","sound","볼륨·센서"],["[data-nav=settings]","options","설정"]]){
+ $(q).innerHTML=glyph(k)+" "+t;
+}
+const palettes={aqua:["#63e6d8","#57b8ff","#10233a"],violet:["#d4acff","#8895ff","#312449"],sunset:["#ffb585","#ff7b98","#432230"],mono:["#ffffff","#acb9c4","#15181e"]};
+$("#pref-tone").addEventListener("input",()=>{prefs.accent=palettes[prefs.tone][0];$("#pref-accent").value=prefs.accent;save();paint()});
+function paint(){
+ const [,second,base]=palettes[prefs.tone], pc=settings.followTheme?pcColors:null;
+ const accent=color(pc?.accent)?pc.accent:prefs.accent;
+ const vars={accent,accent2:color(pc?.accent2)?pc.accent2:second,panel:base+Math.round(prefs.opacity*2.55).toString(16).padStart(2,"0"),tileAlpha:prefs.opacity/500};
+ for(const k of ["blur","radius","size","font"])vars[k]=prefs[k]+"px";
+ for(const [k,v] of Object.entries(vars))root.style.setProperty("--"+k,v);
+ body.dataset.style=prefs.style;
+}
+function ordered(arr){
+ const order=layout().order;
+ const rank=id=>order.includes(id)?order.indexOf(id):Infinity;
+ return [...arr].sort((a,b)=>rank(a.id)-rank(b.id));
+}
+function drawIcon(el,b){
+ const choice=prefs.tiles[b.id];
+ if(typeof choice==="string"&&choice.startsWith("data:image/png;base64,")){
+   const img=new Image();img.src=choice;el.append(img);return;
+ }
+ const raw=choice||b.iconKey||b.id.split(":").pop().replace(/^btn_/,"");
+ const k=({volup:"up",voldown:"down",night:"dim",m1:"youtube",m2:"play",m3:"music",m4:"sound",m5:"mediaDock",m6:"capture",s_lock:"lock",s_task:"monitor"})[raw]||raw;
+ el.dataset.key=k;el.innerHTML=glyph(k);
+}
+const sheet=insert(body,'<dialog id="sheet"></dialog>');
+function openSheet(title){
+ sheet.replaceChildren();insert(sheet,"<h3></h3>").textContent=title;
+ button(sheet,"cancel","닫기",()=>sheet.close());
+ sheet.showModal();
+}
+function editTile(b){
+ const l=layout(),ids=ordered(deck.folders[activeFolder].buttons).map(x=>x.id);
+ openSheet(b.label);
+ const end=()=>{save();renderDeck();sheet.close()};
+ for(const [step,title] of [[-1,"앞으로"],[1,"뒤로"]]){
+   const i=ids.indexOf(b.id);
+   button(sheet,"step"+step,title,()=>{
+     ids.splice(i,1);ids.splice(i+step,0,b.id);
+     l.order=l.order.filter(id=>!ids.includes(id)).concat(ids);end();
+   }).disabled=!ids[i+step];
+ }
+ button(sheet,"wide",l.wide.includes(b.id)?"한 칸으로":"두 칸으로",()=>{
+   l.wide=l.wide.includes(b.id)?l.wide.filter(id=>id!==b.id):[...l.wide,b.id];end();
+ });
+ if(b.kind==="sensor")return;
+ const select=k=>{if(k)prefs.tiles[b.id]=k;else delete prefs.tiles[b.id];end()};
+ button(sheet,"original","기본 아이콘",()=>select(null));
+ button(sheet,"upload","사진으로 지정",()=>{
+   const input=$("#fileIcon");input.value="";
+   input.onchange=async()=>{
+     if(!input.files[0])return;
+     const img=new Image();img.src=URL.createObjectURL(input.files[0]);
+     try{
+       await img.decode();const c=document.createElement("canvas");c.width=c.height=96;
+       const scale=96/Math.max(img.width,img.height),w=img.width*scale,h=img.height*scale;
+       c.getContext("2d").drawImage(img,(96-w)/2,(96-h)/2,w,h);select(c.toDataURL());
+     }catch{toast("이미지를 열 수 없어요")}finally{URL.revokeObjectURL(img.src)}
+   };input.click();
+ });
+ const list=insert(sheet,'<div class="choices"></div>');
+ for(const k of Object.keys(icons))button(list,"symbol-"+k,glyph(k),()=>select(k)).ariaLabel=k;
+}
+$("#edit").onclick=()=>{
+ editing=!editing;$("#edit").classList.toggle("active",editing);
+ toast(editing?"편집할 버튼을 누르세요 · 연필로 완료":"편집 완료");
+};
+$("#rotate").onclick=()=>{
+ openSheet("화면 방향");
+ for(const opt of $("#pref-direction").options)button(sheet,"mode"+opt.value,opt.text,()=>{
+   prefs.direction=Number(opt.value);save();sheet.close();refresh();controls.forEach(f=>f());
+ });
+};
+let gesture;
+$("#buttonGrid").addEventListener("touchstart",e=>{gesture=e.touches.length===1?e.touches[0]:null},{passive:true});
+$("#buttonGrid").addEventListener("touchend",e=>{
+ if(!gesture||editing||!prefs.gestures)return;
+ const dx=e.changedTouches[0].clientX-gesture.clientX,dy=e.changedTouches[0].clientY-gesture.clientY;
+ if(Math.abs(dx)>Math.max(60,Math.abs(dy)*2)){
+   const n=deck.folders.length;activeFolder=(activeFolder+(dx>0?-1:1)+n)%n;renderDeck();
+ }
+ gesture=null;
+});
+let drag;
+const track=$("#mediaTitle").parentNode;
+track.style.touchAction="none";
+track.onpointerdown=e=>{drag={y:e.clientY,v:audio.master*100};track.setPointerCapture(e.pointerId)};
+track.onpointermove=e=>{if(drag&&prefs.gestures&&Math.abs(e.clientY-drag.y)>6)onMasterVol(clamp(Math.round(drag.v+(drag.y-e.clientY)/2),0,100))};
+track.onlostpointercapture=()=>drag=null;
+function telemetry(p){
+ const [rx,tx]=p.network||[];
+ $("#rates").textContent=(rx!=null?"↓ "+rx.toFixed(2)+"   ↑ "+tx.toFixed(2)+" MiB/s":"네트워크 정보 없음")+(p.battery!=null?" · 배터리 "+p.battery+"%":"");
+ $("#power").disabled=!(currentPc?.pin&&p.powerAllowed&&ready);
+ const app=p.foreground||"";
+ $("#foreground").textContent=app?"활성 앱 · "+app:"앱 이름 공유 대기 중";
+ if(lastApp===app||editing||!deck)return;
+ lastApp=app;
+ const normalize=s=>s.trim().toLowerCase().replace(/\.exe$/,"");
+ for(const line of prefs.rules.split("\n")){
+   const [process,name]=line.split("=");
+   if(app&&normalize(process)===normalize(app)){
+     const i=deck.folders.findIndex(f=>f.name===name?.trim());
+     if(i>=0){activeFolder=i;renderDeck();break}
+   }
+ }
+}
+function hold(el,fn){
+ let timer;
+ el.oncontextmenu=e=>e.preventDefault();
+ const cancel=()=>{clearTimeout(timer);el.classList.remove("holding")};
+ el.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   el.setPointerCapture(e.pointerId);el.classList.add("holding");
+   timer=setTimeout(()=>{cancel();if(!document.hidden&&el.getClientRects().length)fn()},1800);
+ };
+ el.onpointermove=e=>{const r=el.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cancel()};
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=cancel;
+ const off=()=>window.removeEventListener("blur",cancel);
+ el.addEventListener("pointerdown",()=>window.addEventListener("blur",cancel));
+ el.addEventListener("lostpointercapture",off);
+}
+button($("#wolBtn").parentNode,"power","PC 잠금 · 전원 제어",()=>{
+ const session=ws;
+ openSheet("PC 전원 제어");
+ insert(sheet,'<p class="sub">저장하지 않은 작업을 잃을 수 있어요. 실행할 버튼을 1.8초 동안 누르세요.</p>');
+ for(const [action,name] of Object.entries({lock:"잠금",sleep:"절전",restart:"재시작",shutdown:"종료"})){
+   const b=button(sheet,"do-"+action,name,null);
+   hold(b,()=>{
+     if(sheet.open&&session===ws&&ready&&currentPc?.pin&&sensors.powerAllowed)send("power",{action});
+     sheet.close();
+   });
+ }
+}).disabled=true;
+insert($("#power").parentNode,'<p class="sub">전원 제어는 보안 연결 후 PC에서 기기별로 허용하세요.</p>');
+const guard=insert(body,'<div id="guard" hidden><button class="ghost">길게 눌러 잠금 해제</button></div>');
+$("#lock").onclick=()=>{guard.hidden=false;locked=true};
+hold(guard.firstChild,()=>{guard.hidden=true;locked=false;lastTouch=Date.now()});
+setInterval(()=>{if(ready&&!demo&&!document.hidden)send("ping",{stamp:Date.now()});else $("#latency").textContent=""},5000);
+
+// Wallpaper blobs are private to the WebView origin. Commit after successful decoding.
+function wallStore(record){
+ return new Promise((resolve,reject)=>{
+   const open=indexedDB.open("DeckWall",1);
+   open.onupgradeneeded=()=>open.result.createObjectStore("media");
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{
+     const db=open.result,tx=db.transaction("media",record===undefined?"readonly":"readwrite"),data=tx.objectStore("media");
+     const op=record===undefined?data.get(1):record?data.put(record,1):data.delete(1);
+     tx.oncomplete=()=>{db.close();resolve(op.result)};
+     tx.onabort=()=>{db.close();reject(tx.error)};
+   };
+ });
+}
+let wallVersion=0,wallTimer,composing=false;
+function wallMessage(meta){
+ bgMeta=meta;
+ if(wallTimer){
+   clearTimeout(wallTimer);wallTimer=null;
+   if(meta.kind==="none")toast("PC에서 파일 배경을 지정하세요");else fetchBackground();
+ }else if(meta.kind!=="none"&&!composing&&!locked&&!clockOn())maybeAskBackground();
+}
+function requestWall(){
+ if(demo)return fetchBackground();
+ if(!ready)return toast("PC 연결을 확인하세요");
+ clearTimeout(wallTimer);toast("PC 배경 확인 중…");
+ wallTimer=setTimeout(()=>{wallTimer=null;toast("PC 배경 응답이 없어요. 다시 시도하세요")},15000);
+ send("background.request",{});
+}
+async function setWall(record,restore=false){
+ const version=++wallVersion;
+ let node,url;
+ try{
+   if(restore)record=await wallStore();
+   if(record?.blob){
+     const file=record.blob;
+     if(file.size>256*1024*1024)throw Error("최대 256MB까지 지원해요");
+     url=URL.createObjectURL(file);
+     node=document.createElement(record.video?"video":"img");
+     await new Promise((resolve,reject)=>{
+       if(record.video){node.loop=node.muted=node.playsInline=true;node.onloadeddata=resolve}
+       else node.onload=resolve;
+       node.onerror=()=>reject(Error("기기에서 재생할 수 없는 파일이에요"));
+       node.src=url;
+     });
+   }
+   if(version!==wallVersion){if(url)URL.revokeObjectURL(url);return}
+   if(!restore){
+     await wallStore(record);
+     if(version!==wallVersion){if(url)URL.revokeObjectURL(url);return}
+     for(const side of [prefs.portrait,prefs.landscape])Object.assign(side,{x:0,y:0,zoom:1,fit:"cover"});
+     save();
+   }
+   $("#bg").replaceChildren(...(node?[node]:[]));
+   $("#bg").style.background=record?.solid||(node?"#000":"");
+   if(backgroundUrl)URL.revokeObjectURL(backgroundUrl);backgroundUrl=url;
+   $("#bgInfo").textContent=record?.name||(record?.solid?"단색":"기본 배경");
+   frame();playWall();
+ }catch(e){if(url)URL.revokeObjectURL(url);throw e}
+}
+$("#fileWall").onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{await setWall({blob:f.slice(0,f.size,f.type),video:f.type.startsWith("video"),name:f.name});compose(true)}
+ catch(err){toast("배경 저장 실패 · "+err.message)}
+ e.target.value="";
+};
+const editor=insert(body,'<div id="editor" hidden><div id="surface"></div><div class="bar"><select id="fit"><option value="cover">채우기</option><option value="contain">맞추기</option><option value="none">원본</option></select><input type="range" min="0.25" max="5" step=".01" id="zoom"><button id="resetFrame">초기화</button><button id="done">완료</button></div></div>');
+function frame(){
+ const node=$("#bg").firstElementChild,l=layout();
+ if(node){
+   const width=node.videoWidth||node.naturalWidth,height=node.videoHeight||node.naturalHeight;
+   const ratio=l.fit==="none"?1:(l.fit==="cover"?Math.max:Math.min)(innerWidth/width,innerHeight/height);
+   const w=width*ratio*l.zoom,h=height*ratio*l.zoom;
+   const offset=(value,limit)=>l.fit==="cover"&&l.zoom>=1?clamp(value,-limit,limit):value;
+   node.style.width=w+"px";node.style.height=h+"px";
+   node.style.margin="0";node.style.position="absolute";
+   node.style.left=((innerWidth-w)/2+offset(l.x*innerWidth,Math.max(0,(w-innerWidth)/2)))+"px";
+   node.style.top=((innerHeight-h)/2+offset(l.y*innerHeight,Math.max(0,(h-innerHeight)/2)))+"px";
+ }
+ $("#zoom").value=l.zoom;$("#fit").value=l.fit;
+}
+function compose(on){
+ if(on&&!$("#bg").firstChild)return toast("사진이나 영상을 먼저 선택하세요");
+ composing=on;editor.hidden=!on;body.classList.toggle("composing",on);
+ if(on)toast("드래그로 이동 · 두 손가락으로 확대");
+ save();frame();playWall();
+}
+$("#done").onclick=()=>compose(false);
+$("#fit").onchange=e=>{layout().fit=e.target.value;frame()};
+$("#zoom").oninput=e=>{layout().zoom=+e.target.value;frame()};
+$("#resetFrame").onclick=()=>{Object.assign(layout(),{x:0,y:0,zoom:1,fit:"cover"});frame()};
+const points=new Map(),surface=$("#surface");
+function midpoint(){
+ const [a,b=a]=[...points.values()];
+ return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+}
+surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);points.set(e.pointerId,e)};
+surface.onlostpointercapture=e=>points.delete(e.pointerId);
+surface.onpointermove=e=>{
+ if(!points.has(e.pointerId))return;
+ const before=midpoint();points.set(e.pointerId,e);const after=midpoint(),l=layout();
+ l.x=clamp(l.x+(after.x-before.x)/innerWidth,-2,2);
+ l.y=clamp(l.y+(after.y-before.y)/innerHeight,-2,2);
+ if(before.d>1)l.zoom=clamp(l.zoom*after.d/before.d,.25,5);
+ frame();
+};
+const clockOn=()=>$("#clockScreen").classList.contains("on");
+let night=false,displayState="",dockStarted=false;
+function playWall(){
+ const hide=clockOn()&&!prefs.clockBg;
+ body.classList.toggle("clocking",clockOn());
+ $("#clockScreen").style.background=hide?"black":"transparent";
+ $("#bg").style.visibility=hide?"hidden":"";
+ root.style.setProperty("--shade",composing?0:Math.min(.96,prefs.dim/100+(night?.32:0)));
+ const v=$("#bg video");
+ if(v){if(hide||document.hidden)v.pause();else v.play().catch(()=>{})}
+}
+function moveClock(){
+ tickClock();
+ const t=Math.floor(Date.now()/60000);
+ $("#clockScreen").style.justifyContent=prefs.clockPos;
+ for(const el of $("#clockScreen").children)el.style.transform=prefs.drift?"translate("+Math.round(Math.sin(t)*10)+"px,"+Math.round(Math.cos(t)*9)+"px)":"";
+ $("#clockTime").style.fontSize=Math.min(innerWidth*.21,innerHeight*.29)*prefs.clockSize/100+"px";
+}
+function switchClock(on){
+ $("#clockScreen").classList.toggle("on",on);
+ if(!on)dockStarted=false;
+ lastTouch=Date.now();playWall();moveClock();keepAwake();
+}
+$("#clockBtn").onclick=()=>switchClock(true);
+$("#clockScreen").onclick=()=>switchClock(false);
+document.addEventListener("pointerdown",()=>lastTouch=Date.now(),true);
+document.addEventListener("keydown",()=>lastTouch=Date.now(),true);
+document.addEventListener("visibilitychange",()=>{displayState="";playWall();if(!document.hidden)updateDisplay()});
+function updateDisplay(){
+ const now=new Date().toTimeString().slice(0,5),{start,end}=prefs;
+ night=prefs.night&&(start>end?now>=start||now<end:now>=start&&now<end);
+ const args=[prefs.direction,prefs.full,night?prefs.brightness:-1];
+ if(displayState!==String(args)){native?.display?.(...args);displayState=String(args);playWall()}
+}
+function tick(){
+ if(document.hidden)return;
+ const power=!!native?.plugged?.();
+ if(plugged!==power){
+   plugged=power;keepAwake();
+   if(!power){lastPower=false;if(dockStarted)switchClock(false)}
+ }
+ updateDisplay();
+ if(clockOn()){moveClock();return}
+ if(sheet.open||composing||locked||editing||$("#modal").classList.contains("on")||$("#manual").open||document.activeElement.matches("input,textarea,select"))return;
+ if(prefs.dock&&power&&!dockStarted&&lastPower!==true){dockStarted=true;switchClock(true)}
+ else if(prefs.idle&&Date.now()-lastTouch>prefs.idle*1000)switchClock(true);
+ lastPower=power;
+}
+let lastPower=false;
+function arrangeRows(){
+ const grid=$("#buttonGrid"),h=grid.clientHeight,rows=layout().rows;
+ grid.style.gridAutoRows=rows&&h?Math.max(56,(h-4-(rows-1)*parseFloat(getComputedStyle(grid).rowGap))/rows)+"px":"";
+}
+new ResizeObserver(arrangeRows).observe($("#buttonGrid"));
+function refresh(){
+ const l=layout();
+ $("#which").textContent=(horizontal()?"가로":"세로")+" 배치 · 방향별로 저장됩니다";
+ for(const k of ["media","sensor","volume"])body.dataset[k]=l[k];
+ applyAdaptive();paint();frame();playWall();updateDisplay();moveClock();renderDeck();arrangeRows();keepAwake();
+}
+addEventListener("resize",()=>{controls.forEach(f=>f());refresh()});
+function exportPrefs(){
+ const data=JSON.stringify({format:"deck-1",prefs,follow:settings.followTheme});
+ if(data.length>3900000)return toast("백업 크기를 줄이려면 사진 아이콘을 줄여 주세요");
+ if(native?.exportSettings)return native.exportSettings(data);
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="DeckMonitor.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function validated(data){
+ const check=ok=>{if(!ok)throw Error("format")};
+ check(data.format==="deck-1"&&typeof data.follow==="boolean");
+ function copy(schema,input){
+   const out={};
+   for(const [key,d] of Object.entries(schema)){
+     const v=input[key],el=$("#pref-"+key);
+     check(typeof d===typeof v&&v!==null);
+     if(Array.isArray(d))check(Array.isArray(v)&&v.length<=2000&&v.every(id=>typeof id==="string"&&id.length<=256));
+     else if(key==="tiles"){
+       check(!Array.isArray(v));
+       for(const [id,k] of Object.entries(v))check(id.length<=256&&typeof k==="string"&&(Object.keys(icons).includes(k)||/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(k)));
+     }else if(typeof d==="object"){out[key]=copy(d,v);continue}
+     else if(el?.tagName==="SELECT")check([...el.options].some(o=>o.value===String(v)));
+     else if(el?.type==="range")check(Number.isInteger(v)&&v>=+el.min&&v<=+el.max);
+     else if(key==="fit")check(["cover","contain","none"].includes(v));
+     else if(key==="zoom")check(v>=.25&&v<=5);
+     else if(key==="x"||key==="y")check(Math.abs(v)<=2);
+     else if(key==="accent")check(color(v));
+     else if(key==="rules")check(v.length<=1600);
+     else if(el?.type==="time")check(/^([01]\d|2[0-3]):[0-5]\d$/.test(v));
+     else check(typeof d==="boolean");
+     out[key]=v;
+   }
+   return out;
+ }
+ return copy(defaults,data.prefs);
+}
+$("#filePrefs").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value="";
+ try{
+   if(file.size>4000000)throw Error();
+   const data=JSON.parse(await file.text()),next=validated(data);
+   if(!confirm("현재 화면 설정을 백업 내용으로 바꿀까요?"))return;
+   prefs=next;settings.followTheme=data.follow;saveSettings();save();
+   $('[data-set="followTheme"]').classList.toggle("on",data.follow);
+   controls.forEach(f=>f());refresh();toast("설정을 복원했어요");
+ }catch{toast("유효한 DeckMonitor 설정 파일을 선택하세요")}
+};
+refresh();setWall(null,true).catch(()=>toast("배경을 다시 선택해 주세요"));tick();setInterval(tick,2000);

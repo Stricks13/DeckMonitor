@@ -2,15 +2,31 @@ let idleTimer;
 const times=[60,180,300,0];
 let delay=Number(localStorage.getItem('idleSeconds')??60);
 if(!times.includes(delay))delay=60;
+function compactIdleOn(){
+ try{return localStorage.getItem('touchdeck-idle-compact')!=='off'}catch{return true}
+}
+function paintIdleClock(){
+ const copy=(from,to)=>{const a=$(from),b=$(to);if(a&&b)b.textContent=a.textContent};
+ copy('day','idleDay');copy('time','idleTime');
+ copy('seconds','idleSeconds');copy('date','idleDate');
+ const hint=$('idleHint');if(hint)hint.textContent=tdText('누르면 돌아갑니다');
+}
 function rest(on){
+ // One idle-clock overlay for every layout. The classic header is
+ // display:none in G/H/I/compact, which used to leave only wallpaper.
+ paintIdleClock();
  document.body.classList.toggle('rest',on);
- for(const node of document.querySelectorAll('#grid,.gauge,footer,#options,#profiles'))node.inert=on;
+ const clock=$('idleClock');
+ if(clock)clock.setAttribute('aria-hidden',String(!on));
+ for(const node of document.querySelectorAll('#grid,.gauge,footer,#options,#profiles,.lx-root,.lx-chrome'))node.inert=on;
  if(on)clearTimeout(idleTimer);else schedule();
 }
 function schedule(){
  clearTimeout(idleTimer);
  if(!delay||document.body.classList.contains('rest'))return;
+ if(document.body.dataset.layout==='compact'&&!compactIdleOn())return;
  idleTimer=setTimeout(()=>{
+ if(document.body.dataset.layout==='compact'&&!compactIdleOn())return;
  if(document.body.classList.contains("arranging")||editMode||document.querySelector('dialog[open]')||document.body.classList.contains('dim'))return schedule();
  rest(true);
  },delay*1000)
@@ -21,4 +37,5 @@ $('rest').onclick=()=>{$('settings').close();rest(true)};
 $('wake').onclick=()=>rest(false);
 document.addEventListener('keydown',e=>{if(document.body.classList.contains('rest')){e.preventDefault();e.stopImmediatePropagation();rest(false)}else schedule()},true);
 document.addEventListener('pointerdown',schedule,true);
-showDelay();schedule();
+setInterval(()=>{if(document.body.classList.contains('rest'))paintIdleClock()},500);
+paintIdleClock();showDelay();schedule();

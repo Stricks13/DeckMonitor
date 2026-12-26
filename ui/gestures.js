@@ -1,9 +1,10 @@
 // Strata gesture handler, corrected after review for multi-pointer and click ordering.
 window.bindHomeGestures=function(api){
  const points=new Map();
- let hold,hx,hy,suppress=false,multi=false,span=0;
+ let hold,hx,hy,suppress=false,multi=false,span=0,pressEl=null;
+ const LONG_PRESS_MS=2000;
  const distance=()=>{const [a,b]=points.values();return Math.hypot(a.x-b.x,a.y-b.y)};
- function cancel(){clearTimeout(hold);hold=null}
+ function cancel(){clearTimeout(hold);hold=null;pressEl?.classList.remove('long-pressing');pressEl=null}
  function clear(){if(points.size)suppress=true;points.clear();cancel();multi=false}
  document.addEventListener('pointerdown',e=>{
    if(!points.size)suppress=false;
@@ -11,11 +12,13 @@ window.bindHomeGestures=function(api){
    points.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(points.size===1){
      hx=e.clientX;hy=e.clientY;
+     pressEl=e.target.closest('[data-index],[data-slot],[data-arrange]');
+     pressEl?.classList.add('long-pressing');
      hold=setTimeout(()=>{
        cancel();suppress=true;
        const target=document.elementFromPoint(hx,hy);
        if(api.active()&&target&&e.target.isConnected&&target.closest('[data-index],[data-slot]')===e.target.closest('[data-index],[data-slot]'))api.enter(target)
-     },500);
+     },LONG_PRESS_MS);
    }else{
      cancel();multi=suppress=true;span=points.size===2?distance():0;
    }

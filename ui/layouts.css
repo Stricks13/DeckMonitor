@@ -1,0 +1,1583 @@
+/* ui/layouts.css — switchable layouts G/H/I/compact + window chrome (0.18.5) */
+:root{
+  --lx-ink:#fff7ea; --lx-dim:rgba(255,240,220,.72); --lx-faint:rgba(255,240,220,.5);
+  --lx-warm:#ffb37a; --lx-warm2:#ffd9a8; --lx-mint:#8ce9d9; --lx-blue:#b6c8ff;
+  /* sensor identity colours stay distinct in every theme (the aqua
+     theme accent is nearly the CPU mint, which hid the GPU line) */
+  --lx-cpu:#3fe0bd; --lx-gpu:#ff9e57; --lx-ram:#8fb7ff;
+  --lx-panel:rgba(10,16,38,.52); --lx-panel-line:rgba(255,255,255,.14);
+  --lx-shadow:0 2px 18px rgba(2,8,28,.75);
+}
+body[data-layout="g"] :is(header,#grid,#profiles,footer.transport,#options,.gauge,.extra,#housing),
+body[data-layout="h"] :is(header,#grid,#profiles,footer.transport,#options,.gauge,.extra,#housing),
+body[data-layout="i"] :is(header,#grid,#profiles,footer.transport,#options,.gauge,.extra,#housing),
+body[data-layout="compact"] :is(header,#grid,#profiles,footer.transport,#options,.gauge,.extra,#housing){
+  display:none!important;
+}
+/* classic widgets are position:fixed via .placed and header/#grid use
+   display:contents, so hiding the containers alone leaves them on screen */
+body[data-layout="g"] .placed,body[data-layout="h"] .placed,
+body[data-layout="i"] .placed,body[data-layout="compact"] .placed{display:none!important}
+.lx-root{position:fixed;inset:0;z-index:6;color:var(--lx-ink);
+  font-family:"Segoe UI Variable Text","Segoe UI","Malgun Gothic",sans-serif}
+.lx-page{position:absolute;inset:0;overflow:hidden}
+.lx-root button{color:inherit}
+.lx-root .num{font-variant-numeric:tabular-nums}
+.lx-ic{display:inline-flex;flex:none}
+.lx-ic svg{width:100%;height:100%}
+.lx-panel{background:var(--lx-panel);border:1px solid var(--lx-panel-line);
+  border-radius:2.6vmin;backdrop-filter:blur(22px) saturate(1.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2.4vmin 6vmin rgba(2,8,28,.35);
+  padding:2.6vmin}
+.lx-panel-title{font-size:1.55vmin;letter-spacing:.3em;color:var(--lx-dim);
+  font-weight:600;margin-bottom:1.6vmin;text-transform:uppercase}
+.lx-empty{color:var(--lx-faint);font-size:1.7vmin;margin:.6vmin 0}
+.lx-wide-btn{width:100%;min-height:5.2vmin;border-radius:1.6vmin;
+  background:rgba(255,255,255,.09);border:1px solid var(--lx-panel-line);
+  font-size:1.8vmin;font-weight:600}
+.lx-wide-btn:hover{background:rgba(255,255,255,.16)}
+
+/* clock */
+.lx-clock{text-shadow:var(--lx-shadow)}
+.lx-time{font-weight:200;line-height:.95;letter-spacing:-.02em;display:flex;align-items:baseline;gap:1.6vmin}
+.lx-sec{font-weight:300;color:var(--lx-warm2);letter-spacing:.08em}
+.lx-date{font-weight:300;letter-spacing:.34em;color:rgba(255,243,226,.94);
+  display:flex;align-items:center;gap:2vmin}
+.lx-date::before{content:"";width:6vmin;height:1px;flex:none;
+  background:linear-gradient(90deg,var(--lx-warm),transparent)}
+
+/* apps & folders */
+.lx-apps{display:flex}
+.lx-app{position:relative;overflow:hidden;flex-direction:column;gap:.7vmin;border-radius:1.8vmin;padding:1vmin .4vmin;
+  min-width:0;text-shadow:var(--lx-shadow)}
+.lx-app:hover{background:rgba(255,255,255,.1)}
+.lx-app-ic{display:inline-flex;width:3.6vmin;height:3.6vmin}
+.lx-app-ic :is(svg,img){width:100%;height:100%;object-fit:contain}
+.lx-app-label{font-size:1.55vmin;font-weight:500;color:rgba(255,247,234,.92);
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lx-app-cluster{flex:1;min-height:7vmin}
+.lx-app-shelf{flex:1;min-height:8.6vmin;justify-content:center}
+.lx-app-shelf .lx-app-ic{width:4vmin;height:4vmin}
+.lx-app-tile{min-height:11vmin;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.09)}
+.lx-folder{gap:.8vmin;border-radius:99px;padding:.9vmin 1.7vmin;min-height:5vmin;
+  font-size:1.7vmin;color:var(--lx-dim);text-shadow:var(--lx-shadow);white-space:nowrap}
+.lx-folder:hover{background:rgba(255,255,255,.1);color:#fff}
+.lx-folder.active{background:rgba(255,217,168,.92);color:#2a1c10;font-weight:700;text-shadow:none}
+.lx-folder-ic{display:inline-flex;width:2.4vmin;height:2.4vmin}
+.lx-folder-ic :is(svg,img){width:100%;height:100%;object-fit:contain}
+.lx-folders{display:flex;gap:.6vmin;flex-wrap:wrap;align-items:center}
+.lx-folder-timeline{position:relative;padding-top:1.6vmin}
+.lx-folder-timeline::before{content:"";position:absolute;top:.55vmin;left:2vmin;right:2vmin;
+  height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+.lx-folder-timeline .lx-folder-ic{display:none}
+.lx-folder-timeline{flex-direction:column;gap:.5vmin;border-radius:1.4vmin}
+.lx-folder-timeline::after{content:"";order:-1;width:.9vmin;height:.9vmin;border-radius:50%;
+  background:rgba(255,255,255,.45)}
+.lx-folder-timeline.active{background:transparent;color:#fff}
+.lx-folder-timeline.active::after{background:var(--lx-warm2);
+  box-shadow:0 0 0 .7vmin rgba(255,200,140,.25),0 0 2vmin rgba(255,190,120,.8)}
+.lx-folder-list{width:100%;justify-content:flex-start;border-radius:1.6vmin}
+.lx-folder-rail{flex-direction:column;gap:.5vmin;width:100%;border-radius:1.8vmin;
+  padding:1.4vmin .2vmin;font-size:1.5vmin}
+.lx-folder-rail .lx-folder-ic{width:3vmin;height:3vmin}
+
+/* media */
+.lx-eq{display:inline-flex;align-items:flex-end;gap:.45vmin;height:3.4vmin;flex:none}
+.lx-eq b{width:.55vmin;border-radius:1vmin;background:var(--lx-warm2);height:35%}
+.lx-eq b:nth-child(2n){height:70%}.lx-eq b:nth-child(3n){height:100%}
+.lx-eq.live b{animation:lx-bars .7s infinite alternate ease-in-out}
+.lx-eq.live b:nth-child(2n){animation-delay:-.25s}
+.lx-eq.live b:nth-child(3n){animation-delay:-.45s}
+@keyframes lx-bars{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.still .lx-eq.live b{animation:none}
+.lx-song{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lx-media-ctl{display:flex;align-items:center;gap:.6vmin;flex:none}
+.lx-ctl{width:6vmin;height:6vmin;border-radius:50%}
+.lx-ctl svg{width:3vmin;height:3vmin}
+.lx-ctl:hover{background:rgba(255,255,255,.12)}
+.lx-playbtn{background:rgba(255,237,210,.94);color:#2a1c10}
+.lx-playbtn:hover{background:#fff}
+.lx-media-ctl-big .lx-ctl{width:8vmin;height:8vmin}
+.lx-media-ctl-big .lx-ctl svg{width:4vmin;height:4vmin}
+.lx-now-label{font-size:1.6vmin;letter-spacing:.42em;color:var(--lx-dim);text-transform:uppercase}
+.lx-gear{width:6vmin;height:6vmin;border-radius:50%;flex:none;
+  background:rgba(10,16,38,.45);border:1px solid var(--lx-panel-line);backdrop-filter:blur(14px)}
+.lx-gear svg{width:3vmin;height:3vmin}
+.lx-art{width:16vmin;height:16vmin;border-radius:3.4vmin;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(255,179,122,.85),rgba(182,164,255,.75));
+  box-shadow:0 3vmin 7vmin rgba(2,8,28,.45)}
+.lx-art .lx-ic{width:7vmin;height:7vmin;color:#fff}
+.lx-art-small{width:7vmin;height:7vmin;border-radius:2vmin}
+.lx-art-small .lx-ic{width:3.4vmin;height:3.4vmin}
+
+/* sensors */
+.lx-tags{display:flex;gap:5vmin}
+.lx-tag{display:flex;align-items:baseline;gap:1.2vmin;text-shadow:var(--lx-shadow)}
+.lx-dot{width:.9vmin;height:.9vmin;border-radius:50%;align-self:center;flex:none}
+.lx-tag b{font-size:1.6vmin;letter-spacing:.32em;font-weight:600}
+.lx-tag-val{font-size:4.2vmin;font-weight:200}
+.lx-tag-sub{font-size:1.7vmin;color:var(--lx-dim)}
+.lx-bar-row{display:flex;align-items:center;gap:1.4vmin;margin:.9vmin 0}
+.lx-bar-label{width:7vmin;font-size:1.6vmin;letter-spacing:.18em;color:var(--lx-dim);flex:none}
+.lx-bar-track{flex:1;height:.7vmin;border-radius:1vmin;background:rgba(255,255,255,.16);overflow:hidden}
+.lx-bar-fill{display:block;height:100%;width:0;border-radius:1vmin;transition:width .6s ease}
+.lx-fill-cpu{background:var(--lx-cpu)}.lx-fill-gpu{background:var(--lx-gpu)}
+.lx-fill-ram{background:var(--lx-ram)}.lx-fill-vrampercent{background:#d3a6ff}
+.lx-bar-val{width:8vmin;text-align:right;font-size:1.9vmin;flex:none}
+.lx-line{fill:none;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.lx-line-gpu{stroke:var(--lx-gpu)}.lx-line-cpu{stroke:var(--lx-cpu)}
+.lx-line-ram{stroke:var(--lx-ram);opacity:.72}
+.lx-graph-svg{width:100%;height:16vmin;display:block}
+.lx-rings{display:flex;gap:2vmin;justify-content:space-around}
+.lx-ring-box{display:flex;flex-direction:column;align-items:center;gap:1vmin}
+.lx-ring-wrap{position:relative;width:24vmin;height:24vmin}
+.lx-ring{width:100%;height:100%;transform:rotate(-90deg)}
+.lx-ring circle{fill:none;stroke-width:7}
+.lx-ring-bg{stroke:rgba(255,255,255,.13)}
+.lx-ring-fg{stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.lx-ring-gpu{stroke:var(--lx-gpu)}.lx-ring-cpu{stroke:var(--lx-cpu)}
+.lx-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:.4vmin}
+.lx-ring-center strong{font-size:6.4vmin;font-weight:200;line-height:1}
+.lx-ring-center small{font-size:1.6vmin;color:var(--lx-dim);letter-spacing:.24em}
+.lx-ring-cap{display:flex;gap:1.6vmin;align-items:baseline}
+.lx-ring-cap b{letter-spacing:.34em;font-size:1.8vmin}
+.lx-ring-cap span{color:var(--lx-dim);font-size:1.9vmin}
+
+/* audio */
+.lx-master{display:flex;align-items:center;gap:1.4vmin}
+.lx-master-input{flex:1;accent-color:var(--lx-warm);height:4.4vmin;cursor:pointer}
+.lx-master-val{font-size:1.9vmin;min-width:7vmin;text-align:right}
+.lx-master.vertical{flex-direction:column;height:34vmin}
+.lx-master.vertical .lx-master-input{writing-mode:vertical-lr;direction:rtl;
+  width:4.4vmin;height:100%;flex:none}
+.lx-master.vertical .lx-master-val{text-align:center;order:-1;font-size:3.6vmin;font-weight:200}
+.lx-mixer-list{display:flex;flex-direction:column;gap:.4vmin}
+.lx-mix-row{display:flex;align-items:center;gap:1.2vmin;min-height:5.4vmin}
+.lx-mix-name{width:13vmin;flex:none;font-size:1.8vmin;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.lx-mix-input{flex:1;accent-color:var(--lx-warm);height:4.4vmin;cursor:pointer;min-width:6vmin}
+.lx-mix-val{width:7.5vmin;text-align:right;font-size:1.7vmin;flex:none}
+.lx-mix-mute{flex:none;min-height:4.4vmin;padding:0 1.4vmin;border-radius:1.2vmin;
+  background:rgba(255,255,255,.09);font-size:1.55vmin}
+.lx-outputs-list{display:flex;flex-wrap:wrap;gap:.8vmin}
+.lx-output{min-height:5vmin;padding:.6vmin 1.8vmin;border-radius:99px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);
+  font-size:1.7vmin;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lx-output.active{background:rgba(255,217,168,.92);color:#2a1c10;font-weight:700}
+
+/* ── G ── */
+.lx-g-shade{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(3,8,26,.44),transparent 30%),
+  linear-gradient(0deg,rgba(3,8,26,.8),transparent 36%),
+  linear-gradient(90deg,rgba(3,8,26,.36),transparent 34%,transparent 82%,rgba(3,8,26,.44))}
+.lx-g-clock{position:absolute;left:6vmin;top:5vmin}
+.lx-g-clock .lx-time{font-size:19vmin}
+.lx-g-clock .lx-sec{font-size:4.6vmin}
+.lx-g-clock .lx-date{font-size:2.4vmin;margin-top:2.4vmin}
+.lx-wordmark{position:absolute;left:2.6vmin;top:50%;transform:translateY(-50%) rotate(180deg);
+  writing-mode:vertical-rl;font-size:1.5vmin;letter-spacing:.62em;color:rgba(255,240,220,.5)}
+.lx-rail{position:absolute;right:4.5vmin;top:16vmin;width:15vmin;display:flex;
+  flex-direction:column;align-items:center;gap:2vmin;text-shadow:var(--lx-shadow)}
+.lx-rail-label{font-size:1.6vmin;letter-spacing:.4em;color:var(--lx-dim)}
+.lx-rail-device{flex-direction:column;gap:.7vmin;padding:1.2vmin;border-radius:1.8vmin;max-width:100%}
+.lx-rail-device:hover{background:rgba(255,255,255,.1)}
+.lx-rail-device .lx-ic{width:3.4vmin;height:3.4vmin}
+.lx-rail-device .lx-device-name{font-size:1.8vmin;max-width:14vmin;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.lx-rail-device small{font-size:1.4vmin;color:var(--lx-faint);letter-spacing:.14em}
+.lx-rail-mixer{min-height:4.8vmin;padding:0 1.8vmin;border-radius:99px;
+  background:rgba(255,255,255,.1);border:1px solid var(--lx-panel-line);font-size:1.6vmin}
+.lx-horizon{position:absolute;left:0;right:0;bottom:26vmin;height:14vmin;pointer-events:none}
+.lx-horizon .lx-tags{position:absolute;left:6vmin;top:-6.5vmin}
+.lx-horizon-svg{width:100%;height:100%;opacity:.85}
+.lx-g-bottom{position:absolute;left:0;right:0;bottom:0;padding:2vmin 5vmin 3vmin;
+  display:flex;align-items:flex-end;gap:2vmin 3vmin;flex-wrap:wrap;
+  border-top:1px solid rgba(255,255,255,.16)}
+.lx-g-media{display:flex;align-items:center;gap:1.8vmin;min-width:0;flex:none;max-width:34vw}
+.lx-song-box{display:flex;flex-direction:column;gap:.3vmin;min-width:0}
+.lx-song-box .lx-song{font-size:2.3vmin}
+.lx-song-sub{font-size:1.5vmin;letter-spacing:.26em;color:var(--lx-dim)}
+.lx-g-folders{flex:none}
+.lx-g-apps{order:4;flex:1 1 100%;justify-content:space-between;gap:.4vmin;min-width:0}
+.lx-g-bottom .lx-gear{margin-left:auto}
+.lx-g-apps .lx-app{flex:1;max-width:13vmin;min-height:8vmin}
+
+/* ── H ── */
+.lx-h-shade,.lx-i-shade{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(3,8,26,.5),rgba(3,8,26,.18) 34%,rgba(3,8,26,.62))}
+.lx-h-top{position:absolute;top:0;left:0;right:0;padding:2.6vmin 4vmin;
+  display:flex;align-items:center;gap:3vmin}
+.lx-h-clock .lx-time{font-size:6.4vmin}
+.lx-h-clock .lx-sec{font-size:2.2vmin}
+.lx-h-clock .lx-date{font-size:1.7vmin;margin-top:.6vmin;letter-spacing:.26em}
+.lx-h-clock .lx-date::before{display:none}
+.lx-h-tabs{margin:0 auto;display:flex;gap:.6vmin;padding:.7vmin;border-radius:99px;
+  background:rgba(10,16,38,.55);border:1px solid var(--lx-panel-line);backdrop-filter:blur(18px)}
+.lx-h-tab{gap:1vmin;min-height:6vmin;padding:0 3vmin;border-radius:99px;
+  font-size:2vmin;color:var(--lx-dim)}
+.lx-h-tab .lx-ic{width:2.8vmin;height:2.8vmin}
+.lx-h-tab.active{background:linear-gradient(120deg,#ffb37a,#ffd9a8);color:#2a1c10;font-weight:700}
+.lx-h-device{gap:1.2vmin;min-height:6vmin;padding:0 2.4vmin;border-radius:99px;
+  background:rgba(10,16,38,.55);border:1px solid var(--lx-panel-line);
+  backdrop-filter:blur(18px);font-size:1.9vmin;max-width:26vw}
+.lx-h-device .lx-ic{width:2.8vmin;height:2.8vmin;flex:none}
+.lx-h-device .lx-device-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lx-h-pane{position:absolute;inset:13vmin 4vmin 3vmin}
+.lx-h-pane[hidden]{display:none}
+.lx-shelf{gap:.6vmin;padding:1.2vmin 2vmin;border-radius:3vmin;
+  background:rgba(10,16,38,.55);border:1px solid var(--lx-panel-line);backdrop-filter:blur(20px)}
+.lx-h-home{display:flex;flex-direction:column;align-items:flex-start;gap:3vmin}
+.lx-h-home-clock .lx-time{font-size:17vmin}
+.lx-h-home-clock .lx-sec{font-size:4.2vmin}
+.lx-h-home-clock .lx-date{font-size:2.3vmin;margin-top:2vmin}
+.lx-h-home-media{display:flex;align-items:center;gap:2.2vmin;max-width:70vw}
+.lx-h-home-media .lx-song{font-size:3vmin}
+.lx-h-home .lx-shelf{align-self:stretch;margin-top:auto}
+.lx-h-game{display:grid;grid-template-columns:52vmin 1fr 52vmin;gap:3vmin;
+  grid-template-rows:1fr auto}
+.lx-h-game-left{display:flex;flex-direction:column;gap:3vmin;min-height:0}
+.lx-h-game-center{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2.6vmin;text-align:center;min-width:0;text-shadow:var(--lx-shadow)}
+.lx-song-big{font-size:4.6vmin;font-weight:300}
+.lx-h-game-right{overflow:hidden;display:flex;flex-direction:column;gap:2.4vmin}
+.lx-h-shelf{grid-column:1/-1}
+.lx-h-media{display:grid;grid-template-columns:1fr 56vmin;gap:3vmin;grid-template-rows:1fr auto}
+.lx-h-media-main{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2.8vmin;text-align:center;min-width:0;text-shadow:var(--lx-shadow)}
+.lx-song-huge{font-size:6vmin;font-weight:300;max-width:90%}
+.lx-h-media-side{display:flex;flex-direction:column;gap:2.2vmin;overflow:hidden}
+.lx-h-media .lx-h-shelf{grid-column:1/-1}
+.lx-h-work{display:grid;grid-template-columns:1fr 58vmin;gap:3vmin}
+.lx-h-work-left{display:flex;flex-direction:column;gap:2vmin;overflow:hidden}
+.lx-h-work-left .lx-folders{flex-direction:row}
+.lx-work-apps{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:1.4vmin;flex:1;min-height:0}
+.lx-work-apps .lx-app-tile{min-height:0}
+.lx-h-work-right{display:flex;flex-direction:column;gap:2.4vmin;min-height:0;overflow:hidden}
+.lx-work-media{display:flex;align-items:center;gap:2vmin}
+.lx-work-media .lx-song{flex:1;font-size:2.4vmin;min-width:0}
+
+/* ── I ── */
+.lx-i{display:grid;grid-template-columns:13vmin 1fr 50vmin;gap:2.6vmin;
+  padding:2.6vmin;box-sizing:border-box}
+.lx-i-rail{display:flex;flex-direction:column;align-items:center;gap:2vmin;
+  padding:2vmin 1vmin;border-radius:3vmin;background:rgba(10,16,38,.55);
+  border:1px solid var(--lx-panel-line);backdrop-filter:blur(20px)}
+.lx-i-logo{width:7vmin;height:7vmin;border-radius:2.2vmin;display:grid;place-items:center;
+  background:linear-gradient(145deg,#ffb37a,#ff9d8a);color:#2a1c10}
+.lx-i-logo .lx-ic{width:4vmin;height:4vmin}
+.lx-i-folders{flex-direction:column;flex-wrap:nowrap;flex:1;width:100%;overflow:hidden}
+.lx-i-rail .lx-gear{margin-top:auto}
+.lx-i-stage{display:flex;flex-direction:column;gap:2.6vmin;min-width:0}
+.lx-i-clock{margin-top:1vmin}
+.lx-i-clock .lx-time{font-size:15vmin}
+.lx-i-clock .lx-sec{font-size:4vmin}
+.lx-i-clock .lx-date{font-size:2.2vmin;margin-top:1.6vmin}
+.lx-i-cards{display:grid;grid-template-columns:1.25fr 1fr;gap:2.6vmin;margin-top:auto}
+.lx-i-media{display:flex;flex-direction:column;gap:1.4vmin}
+.lx-i-media .lx-song{font-size:3.2vmin}
+.lx-i-media-row{display:flex;align-items:center;justify-content:space-between}
+.lx-i-sys-nums{display:flex;gap:5vmin}
+.lx-i-sys-cell{display:flex;flex-direction:column;gap:.4vmin}
+.lx-i-sys-cell small{letter-spacing:.3em;color:var(--lx-dim);font-size:1.6vmin}
+.lx-i-sys-cell strong{font-size:6vmin;font-weight:200;line-height:1}
+.lx-i-graph{height:9vmin}
+.lx-i-inspector{display:flex;flex-direction:column;gap:2.6vmin;overflow:hidden}
+.lx-i-media-mini{display:flex;align-items:center;gap:1.8vmin}
+.lx-i-media-mini .lx-song{flex:1;font-size:2.2vmin;min-width:0}
+
+/* module panels (mixer / monitor) as overlay in new layouts */
+body[data-layout="g"] #inlineDeck,body[data-layout="h"] #inlineDeck,
+body[data-layout="i"] #inlineDeck,body[data-layout="compact"] #inlineDeck{
+  left:auto!important;right:3vmin;top:10vmin!important;width:min(86vmin,92vw)!important;
+  height:78vh!important;z-index:60;padding:2.6vmin;border-radius:3vmin;
+  background:rgba(9,14,34,.88);border:1px solid var(--lx-panel-line);
+  backdrop-filter:blur(26px);box-shadow:0 4vmin 10vmin rgba(2,8,28,.55);overflow:auto}
+body.rest .lx-root,body.rest .lx-chrome{display:none!important}
+/* Unified idle clock for classic/G/H/I/compact. The classic header is
+   hidden in the new layouts, so rest mode uses this overlay instead. */
+#idleClock{display:none}
+body.rest header{opacity:0!important;pointer-events:none!important}
+body.rest #idleClock{position:fixed;inset:0;z-index:90;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;pointer-events:none;color:#fff7ea;
+  text-shadow:0 2px 24px rgba(2,8,28,.82),0 1px 4px rgba(2,8,28,.9);
+  font-family:"Segoe UI Variable Display","Segoe UI","Malgun Gothic",sans-serif}
+body.rest #wake{z-index:95}
+#idleDay{font-size:clamp(13px,2.2vmin,24px);font-weight:700;
+  letter-spacing:.42em;color:#ffdfab;margin-bottom:1.5vmin}
+.idleTimeRow{display:flex;align-items:baseline;justify-content:center;
+  line-height:.95;font-variant-numeric:tabular-nums}
+#idleTime{font-size:min(27vw,34vh);font-weight:200;letter-spacing:-.035em}
+#idleSeconds{font-size:min(6vw,7vh);font-weight:300;color:#ffdda7;
+  margin-left:2vmin}
+#idleDate{margin-top:2.2vmin;font-size:clamp(16px,3vmin,34px);
+  font-weight:500;letter-spacing:.04em}
+#idleHint{margin-top:5vmin;font-size:clamp(12px,1.8vmin,18px);
+  color:rgba(255,247,234,.68);letter-spacing:.08em}
+
+/* chrome */
+.lx-chrome{position:fixed;top:1.6vmin;right:1.6vmin;z-index:80;display:flex;gap:.8vmin}
+body[data-layout="h"] .lx-chrome{top:auto;bottom:1.6vmin;right:1.6vmin}
+body[data-layout="i"] .lx-chrome{top:auto;bottom:1.6vmin;right:1.6vmin}
+.lx-chrome-btn{gap:.9vmin;min-height:5vmin;padding:0 2vmin;border-radius:99px;
+  background:rgba(9,14,34,.62);border:1px solid var(--lx-panel-line);
+  backdrop-filter:blur(16px);color:var(--lx-ink);font-size:1.7vmin;font-weight:600;
+  box-shadow:0 1vmin 3vmin rgba(2,8,28,.35)}
+.lx-chrome-btn:hover{background:rgba(30,42,80,.78)}
+.lx-chrome-btn .lx-ic{width:2.6vmin;height:2.6vmin}
+.lx-min-btn{padding:0 1.8vmin;font-size:2.4vmin}
+/* Six-dot grip: always a fixed-size, discoverable grab target. */
+.lx-drag-handle{flex:none;width:34px;height:40px;border-radius:12px;
+  display:grid;grid-template-columns:repeat(2,5px);grid-template-rows:repeat(3,5px);
+  place-content:center;gap:5px 6px;box-sizing:border-box;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);
+  color:var(--lx-ink);cursor:move;touch-action:none;user-select:none;
+  -webkit-user-select:none}
+.lx-drag-handle i{width:5px;height:5px;border-radius:50%;
+  background:currentColor;opacity:.72;pointer-events:none}
+.lx-drag-handle:hover{background:rgba(255,255,255,.15)}
+.lx-drag-handle:active{cursor:grabbing;background:rgba(255,179,122,.24)}
+.lx-chrome-drag{display:none;align-self:stretch;height:auto;min-height:40px}
+body.windowed .lx-chrome-drag{display:grid}
+body[data-layout="compact"] .lx-chrome-drag{display:none!important}
+.lx-dragbar{position:fixed;top:0;left:0;right:0;
+  height:clamp(18px,3.2vmin,34px);z-index:70;display:none}
+body.windowed .lx-dragbar{display:block;cursor:move}
+.lx-resize{position:fixed;z-index:75;display:none}
+body.windowed .lx-resize{display:block}
+.lx-resize-north{top:0;left:2vmin;right:2vmin;height:1vmin;cursor:ns-resize}
+.lx-resize-south{bottom:0;left:2vmin;right:2vmin;height:1vmin;cursor:ns-resize}
+.lx-resize-east{right:0;top:2vmin;bottom:2vmin;width:1vmin;cursor:ew-resize}
+.lx-resize-west{left:0;top:2vmin;bottom:2vmin;width:1vmin;cursor:ew-resize}
+.lx-resize-north-east{top:0;right:0;width:2.4vmin;height:2.4vmin;cursor:nesw-resize}
+.lx-resize-north-west{top:0;left:0;width:2.4vmin;height:2.4vmin;cursor:nwse-resize}
+.lx-resize-south-east{bottom:0;right:0;width:2.4vmin;height:2.4vmin;cursor:nwse-resize}
+.lx-resize-south-west{bottom:0;left:0;width:2.4vmin;height:2.4vmin;cursor:nesw-resize}
+
+/* switcher */
+.lx-switcher{position:fixed;inset:0;z-index:120;display:grid;place-items:center;
+  background:rgba(3,7,22,.55);backdrop-filter:blur(10px)}
+.lx-switcher-card{width:min(118vmin,94vw);max-height:92vh;overflow:auto;
+  background:rgba(10,16,38,.92);border:1px solid var(--lx-panel-line);
+  border-radius:3.4vmin;padding:3.4vmin;color:var(--lx-ink);
+  box-shadow:0 5vmin 12vmin rgba(2,8,28,.6)}
+.lx-switcher-card h2{margin:0 0 2.6vmin;font-size:3vmin;font-weight:650;text-align:left}
+.lx-switcher-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1.8vmin}
+.lx-switcher-item{flex-direction:column;align-items:stretch;gap:1vmin;text-align:left;
+  padding:1.8vmin;border-radius:2.4vmin;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);color:var(--lx-ink)}
+.lx-switcher-item:hover{background:rgba(255,255,255,.12)}
+.lx-switcher-item.active{border-color:var(--lx-warm);background:rgba(255,179,122,.14)}
+.lx-switcher-item strong{font-size:2.1vmin}
+.lx-switcher-item small{font-size:1.55vmin;color:var(--lx-dim);line-height:1.45}
+.lx-diagram{position:relative;display:block;height:11vmin;border-radius:1.4vmin;
+  background:linear-gradient(160deg,#1c2c58,#3a2c54 60%,#7a4a3a);overflow:hidden}
+.lx-diagram i{position:absolute;background:rgba(255,247,234,.85);border-radius:.5vmin}
+.lx-diagram-classic i:nth-child(1){left:8%;top:12%;width:34%;height:16%}
+.lx-diagram-classic i:nth-child(2){right:8%;top:10%;width:36%;height:62%}
+.lx-diagram-classic i:nth-child(3){left:8%;bottom:12%;width:84%;height:12%}
+.lx-diagram-classic i:nth-child(4){left:8%;top:40%;width:30%;height:20%}
+.lx-diagram-g i:nth-child(1){left:7%;top:10%;width:42%;height:24%}
+.lx-diagram-g i:nth-child(2){right:6%;top:22%;width:2.5%;height:48%}
+.lx-diagram-g i:nth-child(3){left:6%;right:6%;bottom:9%;width:auto;height:3%}
+.lx-diagram-g i:nth-child(4){left:6%;bottom:20%;width:56%;height:4%}
+.lx-diagram-h i:nth-child(1){left:32%;top:8%;width:36%;height:13%;border-radius:99px}
+.lx-diagram-h i:nth-child(2){left:7%;top:32%;width:26%;height:42%}
+.lx-diagram-h i:nth-child(3){right:7%;top:32%;width:26%;height:42%}
+.lx-diagram-h i:nth-child(4){left:24%;bottom:8%;width:52%;height:13%;border-radius:99px}
+.lx-diagram-i i:nth-child(1){left:6%;top:10%;width:9%;height:80%}
+.lx-diagram-i i:nth-child(2){left:22%;top:12%;width:38%;height:22%}
+.lx-diagram-i i:nth-child(3){right:6%;top:10%;width:26%;height:80%}
+.lx-diagram-i i:nth-child(4){left:22%;bottom:10%;width:44%;height:14%;border-radius:99px}
+.lx-switcher-foot{display:flex;flex-wrap:wrap;gap:1.2vmin;margin-top:2.6vmin}
+.lx-switcher-foot .lx-wide-btn{width:auto;flex:1;min-width:20vmin;padding:0 2vmin}
+.lx-switcher-close{width:100%;margin-top:1.6vmin;min-height:5.6vmin;border-radius:1.6vmin;
+  background:rgba(255,217,168,.94);color:#2a1c10;font-weight:700;font-size:1.9vmin}
+
+/* ── responsive: mid ── */
+body[data-size="mid"] .lx-g-clock .lx-time{font-size:16vmin}
+body[data-size="mid"] .lx-h-game{grid-template-columns:44vmin 1fr 44vmin}
+body[data-size="mid"] .lx-i{grid-template-columns:12vmin 1fr 44vmin}
+body[data-size="mid"] .lx-ring-wrap{width:20vmin;height:20vmin}
+body[data-size="mid"] .lx-switcher-grid{grid-template-columns:repeat(2,1fr)}
+
+/* ── responsive: narrow / portrait ── */
+body[data-size="narrow"] .lx-chrome{top:1vmin;right:1vmin}
+body[data-size="narrow"] .lx-chrome-btn{min-height:44px;padding:0 14px;font-size:14px}
+body[data-size="narrow"] .lx-layout-name{display:none}
+body[data-size="narrow"] .lx-switcher-grid{grid-template-columns:repeat(2,1fr)}
+body[data-size="narrow"] .lx-panel{padding:16px;border-radius:18px}
+body[data-size="narrow"] .lx-panel-title{font-size:12px;margin-bottom:10px}
+/* G narrow */
+body[data-size="narrow"] .lx-g-clock{left:20px;top:52px}
+body[data-size="narrow"] .lx-g-clock .lx-time{font-size:17vw}
+body[data-size="narrow"] .lx-g-clock .lx-sec{font-size:5vw}
+body[data-size="narrow"] .lx-g-clock .lx-date{font-size:13px;letter-spacing:.2em;margin-top:10px}
+body[data-size="narrow"] .lx-wordmark{display:none}
+body[data-size="narrow"] .lx-rail{right:14px;top:150px;width:76px;gap:10px}
+body[data-size="narrow"] .lx-master.vertical{height:170px}
+body[data-size="narrow"] .lx-master.vertical .lx-master-val{font-size:22px}
+body[data-size="narrow"] .lx-rail-device .lx-device-name{font-size:12px;max-width:72px}
+body[data-size="narrow"] .lx-rail-mixer{font-size:12px;min-height:40px;padding:0 10px}
+body[data-size="narrow"] .lx-horizon{bottom:238px;height:90px}
+body[data-size="narrow"] .lx-horizon .lx-tags{left:20px;top:-44px;gap:22px}
+body[data-size="narrow"] .lx-tag-val{font-size:26px}
+body[data-size="narrow"] .lx-tag b{font-size:11px}
+body[data-size="narrow"] .lx-tag-sub{display:none}
+body[data-size="narrow"] .lx-g-bottom{flex-wrap:wrap;padding:12px 16px 16px;gap:12px}
+body[data-size="narrow"] .lx-g-media{max-width:100%;flex:1 1 100%}
+body[data-size="narrow"] .lx-g-folders{order:2}
+body[data-size="narrow"] .lx-g-apps{order:3;flex:1 1 100%;display:grid;
+  grid-template-columns:repeat(6,1fr)}
+body[data-size="narrow"] .lx-g-apps .lx-app{max-width:none;min-height:58px}
+body[data-size="narrow"] .lx-app-ic{width:24px;height:24px}
+body[data-size="narrow"] .lx-app-label{font-size:11px}
+body[data-size="narrow"] .lx-folder{min-height:40px;font-size:13px;padding:6px 12px}
+body[data-size="narrow"] .lx-ctl{width:46px;height:46px}
+body[data-size="narrow"] .lx-gear{width:46px;height:46px}
+/* H narrow */
+body[data-size="narrow"] .lx-h-top{padding:48px 14px 8px;gap:10px;flex-wrap:wrap}
+body[data-size="narrow"] .lx-h-clock .lx-time{font-size:38px}
+body[data-size="narrow"] .lx-h-clock .lx-date{display:none}
+body[data-size="narrow"] .lx-h-tabs{order:3;width:100%;justify-content:space-between}
+body[data-size="narrow"] .lx-h-tab{min-height:46px;padding:0 14px;font-size:15px;flex:1;justify-content:center}
+body[data-size="narrow"] .lx-h-device{display:none}
+body[data-size="narrow"] .lx-h-pane{inset:150px 14px 14px}
+body[data-size="narrow"] .lx-h-game{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;gap:14px}
+body[data-size="narrow"] .lx-h-game-left{flex-direction:row;gap:14px}
+body[data-size="narrow"] .lx-rings{flex:1}
+body[data-size="narrow"] .lx-ring-wrap{width:104px;height:104px}
+body[data-size="narrow"] .lx-ring-center strong{font-size:30px}
+body[data-size="narrow"] .lx-graph-panel{display:none}
+body[data-size="narrow"] .lx-h-game-center{gap:12px}
+body[data-size="narrow"] .lx-song-big{font-size:26px}
+body[data-size="narrow"] .lx-h-game-right .lx-outputs{display:none}
+body[data-size="narrow"] .lx-h-media{grid-template-columns:1fr;grid-template-rows:1fr auto auto;gap:14px}
+body[data-size="narrow"] .lx-art{width:104px;height:104px}
+body[data-size="narrow"] .lx-song-huge{font-size:32px}
+body[data-size="narrow"] .lx-h-media-side .lx-mixer{display:none}
+body[data-size="narrow"] .lx-h-work{grid-template-columns:1fr;grid-template-rows:1fr auto;gap:14px}
+body[data-size="narrow"] .lx-work-apps{grid-template-columns:repeat(3,1fr)}
+body[data-size="narrow"] .lx-h-work-right .lx-mixer,
+body[data-size="narrow"] .lx-h-work-right .lx-outputs{display:none}
+body[data-size="narrow"] .lx-h-home-clock .lx-time{font-size:19vw}
+body[data-size="narrow"] .lx-shelf{display:grid;grid-template-columns:repeat(6,1fr);padding:8px}
+body[data-size="narrow"] .lx-app-shelf{min-height:56px}
+body[data-size="narrow"] .lx-mix-name{width:84px;font-size:14px}
+/* I narrow */
+body[data-size="narrow"] .lx-i{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;
+  padding:52px 14px 14px;gap:14px}
+body[data-size="narrow"] .lx-i-rail{flex-direction:row;padding:8px 12px;border-radius:18px}
+body[data-size="narrow"] .lx-i-logo{width:44px;height:44px;border-radius:13px}
+body[data-size="narrow"] .lx-i-folders{flex-direction:row;overflow-x:auto}
+body[data-size="narrow"] .lx-folder-rail{flex-direction:row;width:auto;padding:8px 12px}
+body[data-size="narrow"] .lx-i-rail .lx-gear{margin:0}
+body[data-size="narrow"] .lx-i-clock .lx-time{font-size:17vw}
+body[data-size="narrow"] .lx-i-clock .lx-date{font-size:13px}
+body[data-size="narrow"] .lx-i-cards{grid-template-columns:1fr;gap:14px}
+body[data-size="narrow"] .lx-i-sys{display:none}
+body[data-size="narrow"] .lx-i-inspector{gap:14px}
+body[data-size="narrow"] .lx-i-inspector .lx-mixer,
+body[data-size="narrow"] .lx-i-inspector .lx-i-media-mini{display:none}
+body[data-size="narrow"] .lx-bar-label{width:52px;font-size:12px}
+body[data-size="narrow"] .lx-bar-val{width:56px;font-size:14px}
+body[data-size="narrow"] .lx-i>*{min-width:0}
+body[data-size="narrow"] .lx-i-stage,body[data-size="narrow"] .lx-i-cards{min-width:0}
+body[data-size="narrow"] .lx-shelf{grid-template-columns:repeat(6,minmax(0,1fr))}
+body[data-size="narrow"] .lx-i-inspector .lx-wide-btn{display:none}
+body[data-size="narrow"] .lx-i-inspector{gap:10px}
+body[data-size="narrow"] .lx-i-clock .lx-time{font-size:15vw}
+.lx-chrome{align-items:flex-start}
+body[data-size="narrow"] .lx-chrome{bottom:auto}
+/* reserve a chrome row under H/I so the shelf is never covered */
+body[data-layout="h"]:not([data-size="narrow"]) .lx-h-pane{bottom:10.5vmin}
+body[data-layout="i"]:not([data-size="narrow"]) .lx-i{padding-bottom:10vmin}
+body[data-layout="g"] #toast,body[data-layout="h"] #toast,body[data-layout="i"] #toast,
+body[data-layout="compact"] #toast{
+  left:50%;right:auto;bottom:auto;top:9vmin;transform:translateX(-50%);z-index:90;text-align:center}
+body[data-size="narrow"] .lx-g-bottom .lx-gear{order:2;margin-left:auto}
+body[data-size="narrow"] .lx-g-folders{order:3;flex:1 1 100%}
+body[data-size="narrow"] .lx-g-apps{order:4}
+/* classic layout in narrow/portrait windows: reflow the placed widgets
+   into a stacked arrangement instead of squeezing the wide placement */
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) .clock.placed{
+  left:6vw!important;top:52px!important;width:70vw!important;height:11vh!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #date.placed{
+  left:6vw!important;top:calc(52px + 11.5vh)!important;width:80vw!important;height:5vh!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) :is(#cpuGauge,#ramGauge,#extra-meter0).placed{
+  top:calc(52px + 17vh)!important;width:28.5vw!important;height:8.5vh!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #extra-meter0{left:5vw!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #ramGauge{left:35.75vw!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #cpuGauge{left:66.5vw!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button.placed{
+  width:28.5vw!important;height:10.5vh!important;
+  left:calc(5vw + var(--lx-col,0)*30.75vw)!important;
+  top:calc(52px + 27vh + var(--lx-row,0)*11.5vh)!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="0"]{--lx-col:0;--lx-row:0}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="1"]{--lx-col:1;--lx-row:0}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="2"]{--lx-col:2;--lx-row:0}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="3"]{--lx-col:0;--lx-row:1}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="4"]{--lx-col:1;--lx-row:1}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="5"]{--lx-col:2;--lx-row:1}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="6"]{--lx-col:0;--lx-row:2}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="7"]{--lx-col:1;--lx-row:2}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="8"]{--lx-col:2;--lx-row:2}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="9"]{--lx-col:0;--lx-row:3}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="10"]{--lx-col:1;--lx-row:3}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="11"]{--lx-col:2;--lx-row:3}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) footer.transport.placed{
+  left:5vw!important;top:auto!important;bottom:13.5vh!important;
+  width:90vw!important;height:7vh!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #profiles.placed{
+  left:5vw!important;top:auto!important;bottom:2.5vh!important;
+  width:90vw!important;height:10vh!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #options.placed{
+  left:auto!important;right:5vw!important;top:auto!important;bottom:21.5vh!important;
+  width:48px!important;height:48px!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge .sensorArt,
+body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge .trend{display:none!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge{
+  flex-direction:column;gap:2px;justify-content:center}
+body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge .metricName{
+  position:static!important;font-size:12px;letter-spacing:.14em}
+body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge [data-meter]{
+  position:static!important;width:auto!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge .value{font-size:26px!important}
+body[data-size="narrow"] .lx-h-work{grid-template-rows:minmax(0,1fr) auto}
+body[data-size="narrow"] .lx-h-work-left .lx-folders{flex-direction:row;flex-wrap:wrap}
+body[data-size="narrow"] .lx-h-work-left .lx-folder-list{width:auto}
+body[data-size="narrow"] .lx-work-apps{grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(4,minmax(0,1fr))}
+body[data-size="narrow"] .lx-work-sensors{display:none}
+body[data-size="narrow"] .lx-h-work-right{gap:12px}
+
+/* ── compact deck: stream-deck buttons in a small window ── */
+/* solid glass by default; wallpaper only when the user opts in (배경) */
+body[data-layout="compact"]:not(.compact-bg) :is(#scene,#stars,#shade){display:none!important}
+body[data-layout="compact"] .lx-root{z-index:72}
+body[data-layout="compact"] #inlineDeck{z-index:90;width:min(560px,94vw)!important;
+  right:12px;top:64px!important;height:min(78vh,640px)!important}
+.lx-compact{display:flex;flex-direction:column;
+  background:linear-gradient(165deg,#101a36 0%,#0a1128 55%,#13102e 100%)}
+body.compact-bg .lx-compact{background:linear-gradient(180deg,rgba(4,9,26,.55),rgba(4,9,26,.72))}
+.lx-compact-top{display:flex;align-items:center;gap:8px;flex:none;
+  padding:10px 12px 8px;min-height:56px;box-sizing:border-box;
+  border-bottom:1px solid rgba(255,255,255,.1)}
+/* leave room for the chrome buttons (layout / window / minimize) */
+body[data-layout="compact"] .lx-compact-top{padding-right:372px}
+.lx-compact-folder-wrap{position:relative;flex:1 1 auto;min-width:0;display:flex;
+  align-items:center;gap:4px}
+.lx-compact-folders{flex:1;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;min-width:0}
+/* edge fades hint at off-screen tabs; they never take the hit */
+.lx-compact-folder-wrap::before,.lx-compact-folder-wrap::after{
+  content:"";position:absolute;top:0;bottom:0;width:34px;z-index:2;
+  pointer-events:none;opacity:0;transition:opacity .15s}
+.lx-compact-folder-wrap::before{left:42px;
+  background:linear-gradient(90deg,rgba(10,17,40,.92),transparent)}
+.lx-compact-folder-wrap::after{right:42px;
+  background:linear-gradient(270deg,rgba(10,17,40,.92),transparent)}
+body.compact-bg .lx-compact-folder-wrap::before{
+  background:linear-gradient(90deg,rgba(4,9,26,.75),transparent)}
+body.compact-bg .lx-compact-folder-wrap::after{
+  background:linear-gradient(270deg,rgba(4,9,26,.75),transparent)}
+.lx-compact-folder-wrap.can-scroll-left::before,
+.lx-compact-folder-wrap.can-scroll-right::after{opacity:1}
+/* Chevrons own a fixed slot beside the tabs (not an overlay): a real
+   38x42 touch target that never vanishes mid-press — at the ends it
+   only greys out. The old 26px display:none overlay ate clicks. */
+.lx-compact-folder-nav{flex:0 0 0;width:0;height:42px;border-radius:12px;
+  padding:0;overflow:hidden;opacity:0;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+  color:var(--lx-ink);font-size:24px;line-height:1;cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:width .15s,flex-basis .15s,opacity .15s,background .1s,transform .1s}
+.lx-compact-folder-wrap.has-overflow .lx-compact-folder-nav{
+  flex-basis:38px;width:38px;opacity:1;pointer-events:auto}
+.lx-compact-folder-nav:hover:not(:disabled){background:rgba(255,255,255,.17)}
+.lx-compact-folder-nav:active:not(:disabled),
+.lx-compact-folder-nav.pressing:not(:disabled){
+  background:rgba(255,179,122,.85);color:#2a1c10;transform:scale(.93)}
+.lx-compact-folder-nav:disabled{opacity:.3;cursor:default}
+.lx-compact-folders::-webkit-scrollbar{display:none}
+.lx-folder-compacttabs{min-height:40px;padding:6px 14px;font-size:14px;flex:none;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.lx-folder-compacttabs .lx-folder-ic{width:18px;height:18px}
+.lx-folder-compacttabs.active{background:linear-gradient(120deg,#ffb37a,#ffd9a8);
+  color:#2a1c10;border-color:transparent}
+.lx-compact-drag{flex:0 0 34px;align-self:center;min-width:34px;z-index:4}
+/* mini sensor line in the compact top bar: CPU/RAM/GPU at a glance */
+.lx-compact-sensors{display:flex;align-items:center;gap:14px;flex:none;
+  white-space:nowrap;font-size:12.5px;color:var(--lx-dim);cursor:move;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.lx-compact-sensors[hidden]{display:none}
+.lx-compact-sensor{display:inline-flex;align-items:baseline;gap:5px}
+.lx-compact-sensor-dot{width:6px;height:6px;border-radius:50%;flex:none;
+  align-self:center;background:var(--lx-cpu)}
+.lx-compact-sensor-ram .lx-compact-sensor-dot{background:var(--lx-ram)}
+.lx-compact-sensor-gpu .lx-compact-sensor-dot{background:var(--lx-gpu)}
+.lx-compact-sensor-name{font-size:11px;font-weight:700;letter-spacing:.08em;
+  color:var(--lx-faint)}
+.lx-compact-sensor-val{font-size:13.5px;font-weight:700;color:var(--lx-ink)}
+.lx-compact-sensor-temp{font-size:11px;color:var(--lx-faint)}
+.lx-compact-sensor.warm :is(.lx-compact-sensor-val,.lx-compact-sensor-temp){color:#ffc476}
+.lx-compact-sensor.hot :is(.lx-compact-sensor-val,.lx-compact-sensor-temp){color:#ff817b}
+.lx-compact-sensor-btn svg{width:21px;height:21px}
+.lx-compact-sensor-btn.active{background:rgba(255,217,168,.92);color:#2a1c10;
+  border-color:transparent}
+.lx-compact-grid{flex:1;min-height:0;display:grid;gap:10px;padding:12px;
+  grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr}
+.lx-app-deck{min-height:0;border-radius:16px;gap:6px;padding:8px 4px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 16px rgba(2,8,28,.35);
+  transition:background .15s,transform .1s}
+.lx-app-deck:hover{background:rgba(255,255,255,.13)}
+.lx-app-deck:active{transform:scale(.96);background:rgba(255,179,122,.22)}
+.lx-app-deck .lx-app-ic{width:40px;height:40px}
+.lx-app-deck .lx-app-label{font-size:13px;font-weight:600}
+.lx-compact-strip{display:flex;align-items:center;gap:10px;flex:none;
+  padding:8px 12px 12px;border-top:1px solid rgba(255,255,255,.1)}
+.lx-compact-media{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.lx-compact-media .lx-eq{height:22px}
+.lx-compact-media .lx-song{font-size:14px;flex:1;min-width:0}
+.lx-media-ctl-compact .lx-ctl{width:42px;height:42px}
+.lx-media-ctl-compact .lx-ctl svg{width:21px;height:21px}
+.lx-compact-vol{display:flex;align-items:center;gap:4px;flex:none}
+.lx-compact-vol-btn{width:42px;height:42px;border-radius:50%;flex:none;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.lx-compact-vol-btn:hover{background:rgba(255,255,255,.15)}
+.lx-compact-vol-btn svg{width:21px;height:21px}
+.lx-vol-val{min-width:44px;text-align:center;font-size:14px;font-weight:600}
+.lx-compact-bg-btn{min-height:42px;padding:0 14px;border-radius:99px;flex:none;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  font-size:13px;font-weight:600;color:var(--lx-dim)}
+.lx-compact-bg-btn.active{background:rgba(255,217,168,.92);color:#2a1c10}
+.lx-compact-strip .lx-gear{width:42px;height:42px}
+.lx-compact-strip .lx-gear svg{width:21px;height:21px}
+/* chrome sits inside the compact top bar */
+body[data-layout="compact"] .lx-chrome{top:8px;right:10px;bottom:auto;z-index:85;
+  max-width:calc(100vw - 20px)}
+body[data-layout="compact"] .lx-chrome-btn{flex:none;white-space:nowrap}
+body[data-layout="compact"] .lx-chrome-btn{min-height:40px;padding:0 14px;font-size:13.5px}
+body[data-layout="compact"] .lx-chrome-btn .lx-ic{width:18px;height:18px}
+/* grid columns follow window width */
+@media (max-width:860px){
+  body[data-layout="compact"] .lx-compact-top{padding-right:258px;flex-wrap:wrap;
+    row-gap:4px}
+  body[data-layout="compact"] .lx-layout-name{display:none}
+  .lx-folder-compacttabs{padding:6px 11px;font-size:13px}
+  /* sensors drop to their own slim line under the folder tabs; the
+     grip stays first and fixed-size so it can never be squeezed out */
+  .lx-compact-drag{order:1}
+  .lx-compact-folder-wrap{order:2}
+  .lx-compact-sensors{order:3;flex:1 1 100%;padding:2px 2px 3px}
+}
+@media (max-width:560px){
+  /* minimum window: rows keep a usable height and the grid scrolls
+     instead of squashing buttons until labels clip */
+  .lx-compact-grid{grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;
+    grid-auto-rows:minmax(64px,1fr);overflow-y:auto}
+  .lx-app-deck{gap:3px;padding:6px 4px;overflow:hidden}
+  .lx-app-deck .lx-app-ic{width:26px;height:26px;flex:none}
+  .lx-app-deck .lx-app-label{font-size:11.5px;max-width:100%;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lx-compact-media .lx-song{display:none}
+  .lx-compact-media .lx-eq{display:none}
+  body[data-layout="compact"] .lx-layout-name{display:none}
+  /* abbreviated sensors (no temperatures) + a tighter bottom strip so
+     the sensor toggle fits beside media/volume at 480px */
+  .lx-compact-sensors{gap:11px;font-size:12px}
+  .lx-compact-sensor-temp{display:none}
+  .lx-compact-strip{gap:5px;padding-left:8px;padding-right:8px}
+  .lx-compact-media{gap:4px;flex:none}
+  .lx-media-ctl-compact .lx-ctl{width:34px;height:34px}
+  .lx-compact-vol{gap:2px}
+  .lx-compact-vol-btn{width:34px;height:34px}
+  .lx-vol-val{display:none}
+  /* text buttons shrink to short labels so nothing overlaps */
+  .lx-compact-hotkey-btn{padding:0 8px;font-size:11.5px}
+  .lx-compact-bg-btn{min-height:34px;padding:0 9px;font-size:11.5px}
+  .lx-compact-strip .lx-gear{width:34px;height:34px}
+}
+@media (min-width:900px){
+  .lx-compact-grid{grid-template-columns:repeat(5,1fr)}
+}
+@media (min-width:1200px){
+  .lx-compact-grid{grid-template-columns:repeat(6,1fr);gap:12px;padding:16px}
+  .lx-app-deck .lx-app-ic{width:48px;height:48px}
+  .lx-app-deck .lx-app-label{font-size:14px}
+}
+@media (max-height:540px){
+  .lx-compact-top{min-height:50px;padding-top:8px;padding-bottom:6px}
+  .lx-compact-strip{padding-top:6px;padding-bottom:9px}
+  .lx-app-deck .lx-app-ic{width:30px;height:30px}
+  .lx-app-deck .lx-app-label{font-size:12px}
+}
+/* switcher diagram for compact */
+.lx-diagram-compact i:nth-child(1){left:7%;top:8%;width:86%;height:12%}
+.lx-diagram-compact i:nth-child(2){left:7%;top:28%;width:26%;height:34%}
+.lx-diagram-compact i:nth-child(3){left:37%;top:28%;width:26%;height:34%}
+.lx-diagram-compact i:nth-child(4){right:7%;top:28%;width:26%;height:34%}
+body[data-size="narrow"] .lx-switcher-grid{grid-template-columns:repeat(2,1fr)}
+
+/* ── editors in small windows (0.18.2) ──
+   The button editor used to assume a full-screen canvas: in a compact
+   760x560 window the classic grid preview ran off-screen, the palette's
+   bottom rows were clipped with no scroll, and the layout chrome sat on
+   top of it. Keep the editor fully usable in place at small sizes. */
+body.studio .lx-chrome,body.arranging .lx-chrome{display:none!important}
+@media (max-width:1100px){
+  body.studio #studio{left:12px;top:12px;bottom:12px;height:auto;
+    width:min(620px,calc(100vw - 236px));padding:14px;gap:8px;
+    border-radius:18px;overflow:hidden}
+  body.studio #grid{position:fixed;right:12px;top:12px;bottom:12px;
+    width:200px;height:auto;display:grid;gap:8px;padding:10px;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(4,minmax(0,1fr));
+    background:rgba(10,16,38,.55);border:1px solid rgba(255,255,255,.14);
+    border-radius:18px;backdrop-filter:blur(18px)}
+  body.studio #grid button{width:100%!important;height:100%!important;
+    min-width:0;min-height:0;gap:3px;border-radius:12px;padding:4px 2px}
+  body.studio #grid button :is(svg,img){width:26px;height:26px;max-height:55%}
+  body.studio #grid button span{font-size:11px;max-width:96%}
+  body.studio #grid .sensor .value{font-size:15px}
+  body.studio #grid .sensor small{font-size:9px}
+  #studio h2{font-size:16px}
+  #studio .top,#studio .tabs{flex-wrap:wrap;gap:6px}
+  #studio button,#caption{height:38px;min-height:38px;font-size:13.5px;
+    padding:0 10px;border-radius:11px}
+  #studio #guide{flex:1 1 100%;order:3;margin-left:0;max-width:none;
+    font-size:12.5px}
+  #studio .tabs button{flex:1 1 22%}
+  #studio .linkrow button{flex:1 1 30%}
+  #studio #palette{grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-auto-rows:minmax(54px,auto);gap:6px;overflow-y:auto;
+    touch-action:pan-y;padding-right:2px;min-height:0}
+  #studio #palette button{min-height:54px;font-size:12px;gap:2px;padding:4px 2px}
+  #studio #palette svg{width:22px;height:22px}
+  #studio #palette.monitoring{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dockEditor{max-height:94vh;overflow-y:auto;touch-action:pan-y}
+  #canvasEdit .controls{max-height:36vh;overflow-y:auto;touch-action:pan-y}
+  #widgetDesign{width:min(94vw,435px);left:3vw}
+  #widgetDesign.right{right:3vw}
+}
+@media (max-width:640px){
+  body.studio #grid{left:8px;right:8px;top:8px;bottom:auto;width:auto;
+    height:96px;grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;padding:8px;
+    border-radius:14px}
+  body.studio #grid button{border-radius:10px;gap:1px}
+  body.studio #grid button :is(svg,img){width:18px;height:18px}
+  body.studio #grid button span{font-size:10px}
+  body.studio #studio{left:8px;right:8px;top:112px;bottom:8px;width:auto;
+    padding:12px;border-radius:14px}
+  #studio h2{font-size:15px}
+  #studio button,#caption{height:36px;min-height:36px;font-size:13px}
+  #studio #palette{grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-auto-rows:minmax(50px,auto)}
+  #studio #palette button{min-height:50px}
+  dialog{width:94vw;padding:16px}
+  #settings .menu{grid-template-columns:1fr}
+}
+@media (max-width:1100px) and (max-height:540px){
+  body.studio #studio{padding:10px;gap:6px}
+  #studio button,#caption{height:34px;min-height:34px}
+  #studio #palette{grid-auto-rows:minmax(46px,auto)}
+  #studio #palette button{min-height:46px}
+}
+
+@media (max-width:640px){
+  /* one-line control rows + a scrolling panel, save row pinned */
+  body.studio #studio{overflow-y:auto;touch-action:pan-y}
+  #studio .top,#studio .tabs{flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;flex:none}
+  #studio .top::-webkit-scrollbar,#studio .tabs::-webkit-scrollbar{display:none}
+  #studio #guide{display:none}
+  #studio #caption{flex:1 0 140px}
+  #studio .tabs button,#studio .linkrow button{flex:1 0 auto}
+  #studio #palette{flex:none;overflow:visible}
+  #studio .top:last-child{position:sticky;bottom:-12px;padding:8px 0 12px;
+    background:linear-gradient(180deg,transparent,#0d1830 38%)}
+}
+@media (max-width:640px){
+  body.studio #grid{height:84px}
+  body.studio #grid button :is(svg,img){width:16px!important;height:16px!important}
+  body.studio #grid button span{font-size:9.5px;line-height:1.15}
+  body.studio #studio{top:100px}
+  #studio button,#caption{height:33px;min-height:33px}
+  #studio #palette{grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-auto-rows:minmax(46px,auto)}
+  #studio #palette button{min-height:46px;font-size:11px}
+  #studio #palette svg{width:18px;height:18px}
+}
+@media (max-width:640px){
+  /* strip tiles are too short for icon+label; the name identifies them */
+  body.studio #grid button :is(svg,img){display:none}
+  body.studio #grid button span{font-size:11px;font-weight:600}
+}
+
+/* ── overlap fixes (0.18.2) ──
+   The dock-pill / gauge-chip / seconds-pill overlaps reported on the
+   classic screen came from the Aurora layer restyling it; Aurora is now
+   disabled while classic is shown, so classic renders with the original
+   CSS only. What remains here is for the new layouts: the G volume rail
+   had no panel behind it, the horizon graph painted over the device
+   name, and long device names overflowed the rail. */
+#profiles button.designed>*{position:relative;z-index:1}
+
+/* G volume rail gets a glass panel and sits above the horizon graph */
+.lx-rail{z-index:3;padding:2vmin 1.2vmin;border-radius:2.6vmin;
+  background:rgba(9,14,34,.62);border:1px solid var(--lx-panel-line);
+  backdrop-filter:blur(22px) saturate(1.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2vmin 6vmin rgba(2,8,28,.4)}
+.lx-horizon{z-index:1}
+.lx-g-bottom{z-index:2}
+.lx-rail-device{width:100%;min-width:0}
+.lx-rail-device .lx-device-name{display:block;width:100%;max-width:100%;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.3;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden}
+.lx-rail-mixer{width:100%;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+
+/* overlay panels (mixer / outputs / monitor) in small windows */
+@media (max-width:1100px){
+  body[data-layout="g"] #inlineDeck,body[data-layout="h"] #inlineDeck,
+  body[data-layout="i"] #inlineDeck,body[data-layout="compact"] #inlineDeck{
+    left:12px!important;right:12px;top:64px!important;width:auto!important;
+    height:min(78vh,calc(100vh - 76px))!important;z-index:90;
+    padding:16px;border-radius:18px;background:rgba(9,14,34,.95);
+    overflow-y:auto;touch-action:pan-y}
+  #inlineDeck .moduleBar,#inlineDeck .mixTabs{flex-wrap:wrap}
+  #inlineDeck .outputDevice{height:auto;min-height:52px;padding:10px 12px;
+    white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:left}
+  #inlineDeck .mixRow{height:auto;min-height:76px;padding:8px 0}
+  .lx-switcher-foot .lx-wide-btn{min-width:140px}
+}
+
+/* G narrow: flow the page so clock / horizon / bottom never overlap */
+body[data-size="narrow"] .lx-g{display:flex;flex-direction:column}
+body[data-size="narrow"] .lx-g-clock{position:relative;left:auto;top:auto;
+  padding:54px 20px 0;flex:none}
+body[data-size="narrow"] .lx-rail{right:12px;top:132px;width:96px;
+  padding:12px 8px;gap:8px;border-radius:18px}
+body[data-size="narrow"] .lx-master.vertical{height:min(170px,26vh)}
+body[data-size="narrow"] .lx-rail-device .lx-device-name{font-size:11.5px}
+body[data-size="narrow"] .lx-horizon{position:relative;left:auto;right:auto;
+  bottom:auto;height:64px;margin-top:auto;flex:none}
+body[data-size="narrow"] .lx-horizon .lx-tags{left:20px;top:-40px}
+body[data-size="narrow"] .lx-g-bottom{position:relative;flex:none}
+@media (max-width:900px) and (max-height:620px){
+  body[data-size="narrow"] .lx-horizon{display:none}
+  body[data-size="narrow"] .lx-g-clock{padding-top:50px}
+  body[data-size="narrow"] .lx-g-clock .lx-time{font-size:13vw}
+  body[data-size="narrow"] .lx-rail{top:108px}
+  body[data-size="narrow"] .lx-master.vertical{height:104px}
+}
+
+/* Classic fullscreen keeps the original screen clean: the layout/window
+   buttons only appear when the pointer visits the top-right corner
+   (settings and Ctrl+L / F11 always work). Windowed classic keeps them. */
+body[data-layout="classic"]:not(.windowed) .lx-chrome{
+  opacity:0;pointer-events:none;transition:opacity .25s}
+body[data-layout="classic"]:not(.windowed).chrome-show .lx-chrome,
+body[data-layout="classic"]:not(.windowed) .lx-chrome:focus-within{
+  opacity:1;pointer-events:auto}
+
+@media (max-width:900px) and (max-height:620px){
+  body[data-size="narrow"] .lx-g-bottom{gap:8px;padding:10px 118px 12px 14px}
+  body[data-size="narrow"] .lx-g-folders{flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;max-width:100%}
+  body[data-size="narrow"] .lx-g-folders::-webkit-scrollbar{display:none}
+  body[data-size="narrow"] .lx-folder{min-height:36px;font-size:12.5px;padding:5px 11px}
+  body[data-size="narrow"] .lx-g-apps{gap:6px}
+  body[data-size="narrow"] .lx-g-apps .lx-app{min-height:46px}
+  body[data-size="narrow"] .lx-app-ic{width:20px;height:20px}
+  body[data-size="narrow"] .lx-app-label{font-size:10.5px}
+  body[data-size="narrow"] .lx-ctl{width:40px;height:40px}
+  body[data-size="narrow"] .lx-rail{gap:6px;padding:10px 8px}
+  body[data-size="narrow"] .lx-master.vertical{height:88px}
+  body[data-size="narrow"] .lx-rail-device small{display:none}
+  body[data-size="narrow"] .lx-rail-mixer{min-height:36px}
+}
+
+/* ── placement-editor toolbar wrapping (0.18.3) ──
+   The bar used to wrap wherever it ran out of room, leaving 저장 alone
+   on a second line. Now it first shrinks to stay on one line, then
+   wraps into balanced rows whose items stretch to fill the row, so
+   취소/저장 always end the last row at the right edge together. */
+@media (max-width:1400px){
+  #canvasEdit .controls{gap:2px;padding:6px}
+  #canvasEdit .controls :is(button,select){
+    padding:0 6px;font-size:12.5px;min-height:42px;white-space:nowrap}
+  #canvasEdit .controls select{max-width:104px}
+}
+@media (max-width:1220px){
+  #canvasEdit:not(.previewing) .controls{width:min(97vw,1120px)}
+  #canvasEdit:not(.previewing) .controls>:is(button,select){
+    flex:1 1 10.5%;min-width:0;padding:0 5px;
+    overflow:hidden;text-overflow:ellipsis}
+  #canvasEdit:not(.previewing) .controls select{max-width:none}
+}
+@media (max-width:760px){
+  #canvasEdit .controls{max-height:calc(100vh - 24px)}
+  #canvasEdit:not(.previewing) .controls>:is(button,select){
+    flex-basis:15%;font-size:12.5px;min-height:40px}
+}
+@media (max-width:520px){
+  #canvasEdit:not(.previewing) .controls>:is(button,select){
+    flex-basis:18%;font-size:11.5px;min-height:38px;padding:0 3px}
+}
+
+/* ── thin scrollbars everywhere (0.18.3) ──
+   Visible but slim: 5px, translucent, a little stronger on hover.
+   Areas that deliberately hide theirs (folder tab strips with fades,
+   studio tab rows) keep their own display:none rules above. */
+*{scrollbar-width:thin;scrollbar-color:rgba(170,205,245,.38) transparent}
+*::-webkit-scrollbar{width:5px;height:5px}
+*::-webkit-scrollbar-thumb{background:rgba(170,205,245,.38);border-radius:99px}
+*::-webkit-scrollbar-thumb:hover{background:rgba(170,205,245,.62)}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* ── transparent panels, top chrome, bottom dock, themes (0.18.3) ──
+   Panels were originally transparent glass; the opaque backgrounds
+   added for overlap fixes are replaced by a user-chosen opacity
+   (settings > 패널 불투명도, default 16%) plus text shadow / blur.
+   Overlaps themselves are fixed by placement below, not by covering. */
+body{
+  --lx-accent:var(--glow,#ffb37a);
+  --lx-accent-ink:#191423;
+  --lx-panel-bg:color-mix(in srgb,var(--veil,#0a1026)
+    calc(var(--lx-panel-alpha,.08)*100%),transparent);
+  --lx-panel-bg:rgb(from var(--veil,#0a1026) r g b / var(--lx-panel-alpha,.08));
+}
+.lx-panel,.lx-shelf,.lx-h-tabs,.lx-h-device,.lx-i-rail,.lx-rail,
+body[data-layout="g"] #inlineDeck,body[data-layout="h"] #inlineDeck,
+body[data-layout="i"] #inlineDeck,body[data-layout="compact"] #inlineDeck{
+  background:var(--lx-panel-bg);
+  backdrop-filter:blur(18px) saturate(1.15);
+  -webkit-backdrop-filter:blur(18px) saturate(1.15);
+  text-shadow:0 1px 3px rgba(2,6,20,.85),0 0 12px rgba(2,6,20,.55);
+}
+.lx-rail{box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+@media (max-width:1100px){
+  body[data-layout="g"] #inlineDeck,body[data-layout="h"] #inlineDeck,
+  body[data-layout="i"] #inlineDeck,body[data-layout="compact"] #inlineDeck{
+    background:var(--lx-panel-bg)}
+}
+/* volume bar must end before the device icon, never run into it */
+.lx-master.vertical{height:auto;gap:1vmin}
+.lx-master.vertical .lx-master-input{height:26vmin;flex:none}
+.lx-rail-device{margin-top:1vmin}
+body[data-size="narrow"] .lx-master.vertical .lx-master-input{
+  height:min(150px,24vh)}
+
+/* overlay panels stay inside the screen and clear the shelf/chrome */
+body[data-layout="g"] #inlineDeck,body[data-layout="h"] #inlineDeck,
+body[data-layout="i"] #inlineDeck,body[data-layout="compact"] #inlineDeck{
+  top:76px!important;right:16px;bottom:16px;height:auto!important;
+  width:min(720px,48vw)!important;max-height:calc(100dvh - 92px);
+  overflow-y:auto;overscroll-behavior:contain;z-index:60}
+body[data-layout="h"] #inlineDeck{bottom:216px;max-height:calc(100dvh - 292px)}
+body[data-layout="g"] #inlineDeck{bottom:27vmin;max-height:calc(100dvh - 76px - 27vmin)}
+body[data-layout="compact"] #inlineDeck{
+  top:64px!important;bottom:76px;width:min(560px,94vw)!important;
+  max-height:calc(100dvh - 140px)}
+@media (max-width:1100px){
+  body[data-layout="g"] #inlineDeck,body[data-layout="h"] #inlineDeck,
+  body[data-layout="i"] #inlineDeck,body[data-layout="compact"] #inlineDeck{
+    left:12px!important;right:12px;width:auto!important}
+  body[data-layout="h"] #inlineDeck{bottom:104px}
+}
+/* detailed-monitor labels/values never invade the next column */
+#monitorPanel .readings{
+  grid-template-columns:repeat(auto-fit,minmax(112px,1fr));
+  column-gap:18px;row-gap:14px}
+#monitorPanel .reading{min-width:0}
+#monitorPanel .reading span{white-space:normal;overflow-wrap:anywhere;
+  line-height:1.25}
+#monitorPanel .reading strong{white-space:nowrap}
+#monitorPanel .reading[data-signal=ring]{padding-left:36px}
+#monitorPanel .reading[data-signal=ring] .sensorArt{
+  width:28px;height:28px;left:0}
+#monitorPanel .reading[data-signal=line]{padding-right:34%}
+#monitorPanel .reading[data-signal=line] .sensorArt{
+  width:30%;right:0}
+
+/* layout/window buttons live at the top in every layout */
+body[data-layout="h"] .lx-chrome,body[data-layout="i"] .lx-chrome{
+  top:1.6vmin;bottom:auto;right:1.6vmin}
+.lx-h-top{padding-right:min(370px,36vw)}
+.lx-i{padding-top:78px}
+.lx-rail{top:max(88px,16vmin)}
+body[data-size="narrow"] .lx-h-top{padding:64px 14px 8px}
+body[data-size="narrow"] .lx-i{padding-top:64px}
+
+/* dock/shelf sits at the very bottom */
+body[data-layout="h"]:not([data-size="narrow"]) .lx-h-pane{bottom:1.2vmin}
+body[data-layout="i"]:not([data-size="narrow"]) .lx-i{padding-bottom:1.2vmin}
+.lx-g-bottom{padding-bottom:1.6vmin}
+.lx-h-game .lx-h-shelf,.lx-h-media .lx-h-shelf{align-self:end}
+.lx-i-shelf{margin-top:auto}
+
+/* themes (물빛/노을역/달빛 호수/흑요석) drive the new layouts too:
+   --glow/--lit/--veil are set per mood on body; classic is untouched
+   because these selectors only match the overlay-layout elements. */
+.lx-clock .lx-time{color:var(--lit,var(--lx-ink))}
+.lx-clock .lx-sec{color:var(--lx-accent)}
+.lx-date::before{background:linear-gradient(90deg,var(--lx-accent),transparent)}
+.lx-folder.active,.lx-h-tab.active,.lx-folder-compacttabs.active{
+  background:var(--lx-accent);color:var(--lx-accent-ink)}
+.lx-folder-timeline.active{background:transparent;color:#fff}
+.lx-folder-timeline.active::after{background:var(--lx-accent)}
+.lx-playbtn{background:var(--lx-accent);color:var(--lx-accent-ink)}
+.lx-eq b{background:var(--lx-accent)}
+.lx-master-input,.lx-mix-input{accent-color:var(--lx-accent)}
+.lx-compact-sensor-btn.active,.lx-compact-bg-btn.active{
+  background:var(--lx-accent);color:var(--lx-accent-ink)}
+.lx-i-logo{background:var(--lx-accent);color:var(--lx-accent-ink)}
+#monitorPanel h3{color:var(--lx-accent)}
+
+/* compact hotkey badge on the button corner */
+.lx-app{position:relative}
+.lx-hotkey-badge{position:absolute;top:6px;right:6px;z-index:2;
+  padding:2px 6px;border-radius:999px;font-size:10px;font-weight:700;
+  letter-spacing:.02em;color:var(--lx-ink);
+  background:rgba(8,12,28,.55);border:1px solid rgba(255,255,255,.18);
+  pointer-events:none;white-space:nowrap}
+@media (max-width:560px){.lx-hotkey-badge{font-size:8.5px;padding:1px 4px;top:4px;right:4px}}
+/* button-editor shortcut row */
+#studio .hotkeyRow{align-items:center;gap:8px;flex-wrap:wrap}
+#studio .hotkeyLabel{font-size:13px;opacity:.85;flex:none}
+#studio #hotkeyCapture{min-width:150px;font-weight:700}
+#studio #hotkeyCapture.listening{outline:2px solid var(--lx-accent,#ffb37a)}
+#studio #hotkeyWarn{color:#ff9d8a;font-size:12.5px;font-weight:600}
+#hotkeyConflictDialog{width:min(440px,92vw);padding:24px;border-radius:22px;
+  color:var(--lx-ink,#edf4ff);background:rgba(10,18,36,.96);
+  border:1px solid rgba(255,255,255,.18);box-shadow:0 30px 90px rgba(2,8,28,.6);
+  font:16px 'Segoe UI','Malgun Gothic',sans-serif}
+#hotkeyConflictDialog::backdrop{background:rgba(3,7,22,.55);backdrop-filter:blur(8px)}
+#hotkeyConflictDialog h2{margin:0 0 12px;font-size:23px;letter-spacing:-.02em}
+#hotkeyConflictDialog p{margin:0;color:#c4d2e4;line-height:1.55}
+.hotkeyConflictActions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.hotkeyConflictActions button{min-height:46px;padding:0 22px;border-radius:13px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);
+  color:inherit;font:inherit;font-weight:700;cursor:pointer}
+#hotkeyConflictApply{background:var(--lx-accent,#ffb37a);
+  color:var(--lx-accent-ink,#2a1c10);border-color:transparent}
+#pref-hotkey-status{margin:6px 2px 0;color:#a8b9cb;font-size:13px;line-height:1.45}
+#pref-hotkey-status[data-state="failed"],
+#pref-hotkey-status[data-state="error"]{color:#ffab9d}
+/* settings toggle rows */
+#settings .prefRow{display:block;margin-top:8px}
+#settings .prefRow button{width:100%;text-align:left}
+#settings .prefRow button[aria-checked="true"]{
+  border-color:color-mix(in srgb,var(--lx-accent,#ffb37a) 65%,transparent)}
+
+/* spatial layout never spills past the bottom edge */
+.lx-i{grid-template-rows:minmax(0,1fr)}
+.lx-i>*{min-height:0}
+.lx-i-inspector{overflow-y:auto}
+.lx-i-stage{min-height:0}
+.lx-i-shelf{flex:none}
+/* solid-color background (settings > 배경 종류) */
+body.solid-bg{background:var(--solid-bg,#0b1026)}
+body.solid-bg :is(#scene,#stars){display:none!important}
+#settings .solidRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+#settings .solidRow .swatch{width:34px;height:34px;min-height:34px;border-radius:10px;
+  border:2px solid rgba(255,255,255,.35);padding:0;flex:none}
+#settings .solidRow .swatch.active{border-color:var(--lx-accent,#ffb37a);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--lx-accent,#ffb37a) 55%,transparent)}
+#settings .solidRow input[type="color"]{width:44px;height:34px;padding:0;border:0;
+  background:transparent;cursor:pointer;flex:none}
+#settings .solidRow .solidLabel{font-size:14px;opacity:.9}
+
+/* detailed-monitor readings: fewer, wider columns so labels breathe */
+#monitorPanel .readings{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+#monitorPanel .reading span{font-size:13.5px;letter-spacing:.01em}
+#monitorPanel strong{font-size:17px}
+/* narrow H: pane starts below the mode tabs, scrolls internally */
+body[data-size="narrow"] .lx-h-pane{top:196px;overflow-y:auto}
+
+@media (max-height:700px){
+  body[data-size="narrow"] .lx-i-cards{display:none}
+  body[data-size="narrow"] .lx-i-clock .lx-time{font-size:11vw}
+  body[data-size="narrow"] .lx-i{gap:10px;padding-bottom:10px}
+}
+
+@media (max-height:700px){
+  body[data-size="narrow"] .lx-i-inspector{max-height:36vh;overflow-y:auto}
+  body[data-size="narrow"] .lx-i-stage{overflow:hidden}
+}
+
+/* ── classic dock/chrome + presets + hotkey display (0.18.4) ──
+   Classic keeps its original visual design, but the dock now sits at
+   the very bottom and the layout/window buttons stay visible at the
+   top, like every other layout. Placement editing is untouched. */
+body[data-layout="classic"]:not(.arranging):not(.studio) #profiles.placed{
+  top:auto!important;bottom:1.2vmin!important}
+body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow)
+  #profiles.placed{bottom:8px!important}
+body[data-layout="classic"] .lx-chrome{
+  top:1.6vmin;bottom:auto;right:1.6vmin;opacity:1!important;
+  pointer-events:auto!important}
+.lx-compact-hotkey-btn{width:auto!important;padding:0 12px;font-size:12.5px;
+  font-weight:700;white-space:nowrap}
+.lx-compact-hotkey-btn.active{background:var(--lx-accent);color:var(--lx-accent-ink)}
+.lx-compact-hotkey-btn.hotkey-failed{background:#e5484d!important;color:#fff!important}
+.lx-presets{width:min(640px,94vw);max-height:92dvh;overflow:auto;
+  padding:24px;border-radius:26px;color:var(--lx-ink,#edf4ff);
+  background:rgba(10,18,36,.94);border:1px solid var(--lx-panel-line,#ffffff2a);
+  box-shadow:0 30px 90px rgba(2,8,28,.6);
+  font:16px 'Segoe UI','Malgun Gothic',sans-serif}
+.lx-presets::backdrop{background:rgba(3,7,22,.55);backdrop-filter:blur(8px)}
+.lx-presets-head h2{margin:0;font-size:26px;letter-spacing:-.03em}
+.lx-presets-head p{margin:8px 0 18px;color:#a8b9cb;font-size:14px;line-height:1.5}
+.lx-presets-list{display:flex;flex-direction:column;gap:10px}
+.lx-preset-row{display:flex;align-items:center;gap:10px;padding:14px;
+  border-radius:18px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1)}
+.lx-preset-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lx-preset-copy small{color:#a8b9cb;font-size:13px}
+.lx-preset-rename{min-width:0;padding:6px 9px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+  color:inherit;font:inherit;font-weight:650}
+.lx-presets-btn{min-height:44px;padding:0 16px;border-radius:13px;flex:none;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09);
+  color:inherit;font:inherit;font-weight:650;cursor:pointer}
+.lx-presets-btn.primary{background:var(--lx-accent,#94edef);
+  color:var(--lx-accent-ink,#10202c);border-color:transparent}
+.lx-presets-btn.danger{color:#ffaba6}
+.lx-presets-save{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.lx-presets-name{flex:1;min-width:170px;padding:0 14px;border-radius:13px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+  color:inherit;font:inherit}
+@media (max-width:560px){
+  .lx-preset-row{flex-wrap:wrap}.lx-preset-copy{flex:1 1 100%}
+  .lx-presets-btn{flex:1}
+}
+.lx-presets{text-align:left}
+.lx-preset-copy{text-align:left}
+.lx-preset-copy b{font-size:17px}
+
+/* sensor dots/lines share one identity colour per sensor */
+.lx-tag-cpu .lx-dot{background:var(--lx-cpu)!important}
+.lx-tag-gpu .lx-dot{background:var(--lx-gpu)!important}
+.lx-tag-ram .lx-dot{background:var(--lx-ram)!important}
+.lx-horizon-svg .lx-line{stroke-width:3.2;filter:drop-shadow(0 1px 3px rgba(2,6,20,.8))}
+
+/* G volume popup: only a small button normally, panel on demand */
+.lx-volume-fab{position:absolute;right:4.5vmin;top:max(88px,16vmin);z-index:5;
+  display:flex;align-items:center;gap:1vmin;min-height:56px;padding:0 18px;
+  border-radius:99px;background:var(--lx-panel-bg);
+  border:1px solid var(--lx-panel-line);backdrop-filter:blur(18px);
+  color:var(--lx-ink);font-size:16px;font-weight:700;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(2,8,28,.35)}
+.lx-volume-fab .lx-ic{width:24px;height:24px}
+.lx-volume-fab:hover{background:rgba(255,255,255,.14)}
+.lx-volume-fab.active{background:var(--lx-accent);color:var(--lx-accent-ink)}
+.lx-rail[hidden]{display:none!important}
+.lx-rail.open{display:flex;z-index:6;top:calc(max(88px,16vmin) + 68px)}
+.lx-rail.open .lx-master.vertical .lx-master-input{height:20vmin}
+.lx-rail-head{display:flex;align-items:center;justify-content:space-between;
+  width:100%;gap:10px}
+.lx-rail-close{width:34px;height:34px;border-radius:50%;flex:none;
+  background:rgba(255,255,255,.09);border:1px solid var(--lx-panel-line);
+  color:var(--lx-ink);font-size:20px;line-height:1}
+body[data-size="narrow"] .lx-volume-fab{right:12px;top:132px;min-height:50px;
+  padding:0 14px;font-size:14px}
+body[data-size="narrow"] .lx-rail{top:192px}
+@media (max-width:900px) and (max-height:620px){
+  body[data-size="narrow"] .lx-volume-fab{top:108px}
+  body[data-size="narrow"] .lx-rail{top:166px}
+}
+
+/* 2-second long-press progress for edit mode (classic + new layouts) */
+#grid button{position:relative}
+.long-pressing::after{content:"";position:absolute;left:8%;right:8%;
+  bottom:6px;height:4px;border-radius:99px;pointer-events:none;z-index:3;
+  background:var(--lx-accent,#94edef);transform-origin:left center;
+  animation:lx-long-press 2s linear forwards;
+  box-shadow:0 1px 6px rgba(2,8,28,.55)}
+@keyframes lx-long-press{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* compact top: drag grip + folder tabs share one line at every width;
+   the folder strip scrolls in the remaining space instead of wrapping
+   under the grip. Sensors may take a second slim line, never a third. */
+.lx-compact-folder-wrap{flex:1 1 0;min-width:0}
+.lx-compact-drag{flex:0 0 34px}
+.lx-media-ctl .lx-ctl{flex:none}
+/* compact bottom strip: shrink in steps so controls never overlap —
+   song/eq first, then volume %, then text buttons, then sizes. */
+@media (max-width:1000px){
+  .lx-compact-media .lx-eq{display:none}
+  .lx-compact-media .lx-song{max-width:180px}
+}
+@media (max-width:860px){
+  .lx-vol-val{display:none}
+  .lx-compact-media .lx-song{max-width:120px}
+  .lx-compact-hotkey-btn{padding:0 9px}
+  .lx-compact-bg-btn{padding:0 10px}
+}
+@media (max-width:700px){
+  .lx-compact-media .lx-song{display:none}
+  .lx-compact-media{flex:none}
+  .lx-compact-strip{gap:6px}
+}
+.lx-app-sensor-val{font-size:24px;font-weight:750;line-height:1.05;
+  color:var(--lx-accent,#8ce9d9);font-variant-numeric:tabular-nums}
+.lx-app-deck .lx-app-sensor-val{font-size:22px}
+@media (max-width:560px){.lx-app-deck .lx-app-sensor-val{font-size:17px}}
+
+/* user-chosen settings gear position (overrides widget placement) */
+body[data-gear-pos="bottom-left"] #options,
+body[data-gear-pos="bottom-right"] #options,
+body[data-gear-pos="top-right"] #options,
+body[data-gear-pos="top-left"] #options{
+  position:fixed!important;width:52px!important;height:52px!important;
+  z-index:95!important;inset:auto!important}
+body[data-gear-pos="bottom-left"] #options{left:14px!important;bottom:14px!important}
+body[data-gear-pos="bottom-right"] #options{right:14px!important;bottom:14px!important}
+body[data-gear-pos="top-right"] #options{right:14px!important;top:14px!important}
+body[data-gear-pos="top-left"] #options{left:14px!important;top:14px!important}
+/* narrow portrait: dock labels overlap, show icons only */
+@media (max-width:640px){
+  #profiles button span{display:none}
+  #profiles button{min-width:0}
+}
+
+/* ── per-mode element design (0.18.7) ──
+   Only properties the user customized in the current mode get a
+   dm-* class on body (see mode-design.js); everything else keeps
+   the theme look. Blur 0% really removes the backdrop blur. */
+.dm-row{display:flex;align-items:center;gap:12px;margin:14px 0}
+.dm-row span{flex:0 0 110px}
+.dm-row input{flex:1}
+.dm-row output{flex:0 0 76px;text-align:right;font-variant-numeric:tabular-nums}
+#modeDesign select{margin:6px 8px 6px 0;padding:8px 10px;border-radius:10px}
+body.dm-media-blur.home:not(.studio) :is(footer.transport.placed,footer.transport,.lx-g-media,.lx-compact-strip,.lx-h-home-media,.lx-i-media,.lx-work-media,.lx-compact-media){
+  backdrop-filter:blur(var(--dm-media-blur))!important;
+  -webkit-backdrop-filter:blur(var(--dm-media-blur))!important}
+body.dm-media-alpha.home:not(.studio) :is(footer.transport.placed,footer.transport,.lx-g-media,.lx-compact-strip,.lx-h-home-media,.lx-i-media,.lx-work-media,.lx-compact-media){
+  background:color-mix(in srgb,var(--veil,#0a1026) calc(var(--dm-media-alpha)*1%),transparent)!important}
+body.dm-media-radius.home:not(.studio) :is(footer.transport.placed,footer.transport,.lx-g-media,.lx-compact-strip,.lx-h-home-media,.lx-i-media,.lx-work-media,.lx-compact-media){
+  border-radius:var(--dm-media-radius)!important}
+body.dm-panel-blur.home:not(.studio) :is(.lx-panel,.lx-shelf,.gauge,.extra,.lx-rail,.lx-i-rail,.lx-h-tabs,.lx-h-device,.lx-horizon,.lx-i-section,.lx-compact-top,.lx-compact-grid,.lx-h-game-center,.lx-h-media-main){
+  backdrop-filter:blur(var(--dm-panel-blur))!important;
+  -webkit-backdrop-filter:blur(var(--dm-panel-blur))!important}
+body.dm-panel-alpha.home:not(.studio) :is(.lx-panel,.lx-shelf,.gauge,.extra,.lx-rail,.lx-i-rail,.lx-h-tabs,.lx-h-device,.lx-horizon,.lx-i-section,.lx-compact-top,.lx-compact-grid,.lx-h-game-center,.lx-h-media-main){
+  background:color-mix(in srgb,var(--veil,#0a1026) calc(var(--dm-panel-alpha)*1%),transparent)!important}
+body.dm-panel-radius.home:not(.studio) :is(.lx-panel,.lx-shelf,.gauge,.extra,.lx-rail,.lx-i-rail,.lx-h-tabs,.lx-h-device,.lx-horizon,.lx-i-section,.lx-compact-top,.lx-compact-grid,.lx-h-game-center,.lx-h-media-main){
+  border-radius:var(--dm-panel-radius)!important}
+body.dm-dock-blur.home:not(.studio) :is(#profiles.placed,#profiles,.lx-g-bottom,.lx-h-shelf,.lx-i-shelf,.lx-compact-top,.lx-i-rail){
+  backdrop-filter:blur(var(--dm-dock-blur))!important;
+  -webkit-backdrop-filter:blur(var(--dm-dock-blur))!important}
+body.dm-dock-alpha.home:not(.studio) :is(#profiles.placed,#profiles,.lx-g-bottom,.lx-h-shelf,.lx-i-shelf,.lx-compact-top,.lx-i-rail){
+  background:color-mix(in srgb,var(--veil,#0a1026) calc(var(--dm-dock-alpha)*1%),transparent)!important}
+body.dm-dock-radius.home:not(.studio) :is(#profiles.placed,#profiles,.lx-g-bottom,.lx-h-shelf,.lx-i-shelf,.lx-compact-top,.lx-i-rail){
+  border-radius:var(--dm-dock-radius)!important}
+body.dm-tile-blur.home:not(.studio) :is(#grid button,.lx-app){
+  backdrop-filter:blur(var(--dm-tile-blur))!important;
+  -webkit-backdrop-filter:blur(var(--dm-tile-blur))!important}
+body.dm-tile-alpha.home:not(.studio) :is(#grid button,.lx-app){
+  background:color-mix(in srgb,var(--veil,#0a1026) calc(var(--dm-tile-alpha)*1%),transparent)!important}
+body.dm-tile-radius.home:not(.studio) :is(#grid button,.lx-app){
+  border-radius:var(--dm-tile-radius)!important}
+
+body.dm-media-font.home:not(.studio) :is(footer.transport.placed,footer.transport,.lx-g-media,.lx-compact-strip,.lx-h-home-media,.lx-i-media,.lx-work-media,.lx-compact-media){zoom:var(--dm-media-font)}
+body.dm-panel-font.home:not(.studio) :is(.lx-panel,.lx-shelf,.gauge,.extra,.lx-rail,.lx-i-rail,.lx-h-tabs,.lx-h-device,.lx-horizon,.lx-i-section,.lx-compact-top,.lx-compact-grid,.lx-h-game-center,.lx-h-media-main){zoom:var(--dm-panel-font)}
+body.dm-dock-font.home:not(.studio) :is(#profiles.placed,#profiles,.lx-g-bottom,.lx-h-shelf,.lx-i-shelf,.lx-compact-top,.lx-i-rail){zoom:var(--dm-dock-font)}
+body.dm-tile-font.home:not(.studio) :is(#grid button,.lx-app){zoom:var(--dm-tile-font)}
+
+/* background framing: preview must stay sharp (0.18.7) */
+#wallFit::backdrop{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#wallFit{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(13,22,40,.92)}
+body.wall-fitting #shade{opacity:0!important}
+body.wall-fitting:not(.wall-fit-show-ui) :is(header,#grid,#profiles,footer.transport,#options,.gauge,.extra,.lx-root,.lx-chrome,#housing){opacity:0!important;pointer-events:none!important;transition:none!important}
+
+/* button editor in narrow windows: full-cover sheet, no squeezed
+   preview strip overlapping at the top (0.18.7) */
+body.studio #shade{background:rgba(3,8,20,.74)!important;opacity:1!important}
+@media (max-width:640px){
+  body.studio #grid{display:none!important}
+  body.studio :is(.gauge,.extra,header,#date){display:none!important}
+  body.studio #studio{left:8px;right:8px;top:8px;bottom:8px;width:auto;
+    height:auto;overflow:hidden}
+  body.studio #studio #palette{overflow-y:auto;min-height:0;touch-action:pan-y}
+}
+
+/* classic in short windows: reflow to fill the width instead of
+   squeezing the tall placement into the left/top (0.18.7).
+   A saved short-bucket arrangement wins over this auto reflow. */
+@media (max-height:560px){
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) .clock.placed{
+    left:4vw!important;top:42px!important;width:52vw!important;height:15vh!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #date.placed{
+    left:4vw!important;top:calc(42px + 16vh)!important;width:60vw!important;height:6vh!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) :is(#cpuGauge,#ramGauge,#extra-meter0).placed{
+    top:calc(42px + 23vh)!important;width:29.3vw!important;height:9vh!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #extra-meter0{left:4vw!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #ramGauge{left:35.3vw!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #cpuGauge{left:66.7vw!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button.placed{
+    width:14.4vw!important;height:15vh!important;
+    left:calc(4vw + var(--lx-scol,0)*15.5vw)!important;
+    top:calc(42px + 34vh + var(--lx-srow,0)*16.5vh)!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="0"]{--lx-scol:0;--lx-srow:0}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="1"]{--lx-scol:1;--lx-srow:0}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="2"]{--lx-scol:2;--lx-srow:0}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="3"]{--lx-scol:3;--lx-srow:0}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="4"]{--lx-scol:4;--lx-srow:0}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="5"]{--lx-scol:5;--lx-srow:0}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="6"]{--lx-scol:0;--lx-srow:1}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="7"]{--lx-scol:1;--lx-srow:1}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="8"]{--lx-scol:2;--lx-srow:1}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="9"]{--lx-scol:3;--lx-srow:1}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="10"]{--lx-scol:4;--lx-srow:1}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="11"]{--lx-scol:5;--lx-srow:1}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) footer.transport.placed{
+    left:4vw!important;top:auto!important;bottom:12.5vh!important;
+    width:92vw!important;height:9vh!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #profiles.placed{
+    left:4vw!important;top:auto!important;bottom:1.5vh!important;
+    width:92vw!important;height:10vh!important}
+  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #options.placed{
+    left:auto!important;right:4vw!important;top:auto!important;bottom:23vh!important;
+    width:44px!important;height:44px!important}
+  body[data-size][data-layout="classic"]:not(.studio) .gauge .sensorArt,
+  body[data-size][data-layout="classic"]:not(.studio) .gauge .trend{display:none!important}
+  body[data-size][data-layout="classic"]:not(.studio) .gauge{
+    flex-direction:column;gap:1px;justify-content:center}
+  body[data-size][data-layout="classic"]:not(.studio) .gauge .metricName{
+    position:static!important;font-size:11px;letter-spacing:.12em}
+  body[data-size][data-layout="classic"]:not(.studio) .gauge [data-meter]{
+    position:static!important;width:auto!important}
+  body[data-size][data-layout="classic"]:not(.studio) .gauge .value{font-size:20px!important}
+}
+
+/* short windows, every layout: shrink rings/clocks/panes so nothing
+   overlaps the media bar (0.18.7) */
+@media (max-height:560px){
+  body[data-size] .lx-h-top{padding:42px 12px 4px;gap:8px}
+  body[data-size] .lx-h-clock .lx-time{font-size:28px}
+  body[data-size] .lx-h-clock .lx-date{display:none}
+  body[data-size] .lx-h-tab{min-height:36px;padding:0 12px;font-size:14px}
+  body[data-size] .lx-h-pane{inset:100px 12px 8px}
+  body[data-size] .lx-h-game{gap:8px}
+  body[data-size] .lx-ring-wrap{width:72px;height:72px}
+  body[data-size] .lx-ring-center strong{font-size:21px}
+  body[data-size] .lx-ring-cap{font-size:11px}
+  body[data-size] .lx-graph-panel{display:none}
+  body[data-size] .lx-h-game-center{gap:6px}
+  body[data-size] .lx-song-big{font-size:18px}
+  body[data-size] .lx-h-game-right .lx-mixer{display:none}
+  body[data-size] .lx-shelf{padding:6px}
+  body[data-size] .lx-app-shelf{min-height:40px}
+  body[data-size] .lx-h-home-clock .lx-time{font-size:15vh}
+  body[data-size] .lx-h-home{gap:10px}
+  body[data-size] .lx-art{width:72px;height:72px}
+  body[data-size] .lx-song-huge{font-size:24px}
+  body[data-size] .lx-g-clock .lx-time,body[data-size] .lx-g .lx-time{font-size:13vh}
+  body[data-size] .lx-g-apps .lx-app{min-height:52px}
+  body[data-size] .lx-i{padding-top:46px;gap:8px}
+  body[data-size] .lx-i-clock .lx-time{font-size:11vh}
+  body[data-size] .lx-i-cards{gap:8px}
+  body[data-size] .lx-i-inspector{gap:8px}
+}
+@media (max-height:560px) and (max-width:900px){
+  body[data-size] .lx-h-pane{inset:142px 10px 6px}
+  body[data-size] .lx-h-tab{min-height:32px}
+  body[data-size] .lx-ring-wrap{width:50px;height:50px}
+  body[data-size] .lx-ring-center strong{font-size:17px}
+  body[data-size] .lx-ring-cap span{display:none}
+  body[data-size] .lx-h-game-right{display:none}
+  body[data-size] .lx-h-game{grid-template-rows:auto auto auto;gap:6px}
+  body[data-size] .lx-song-big{font-size:16px}
+  body[data-size] .lx-app-shelf{min-height:30px}
+  body[data-size] .lx-app-shelf .lx-app-label{font-size:10px}
+}
+@media (max-height:560px) and (max-width:900px){
+  body[data-size] .lx-h-game{overflow:hidden;
+    grid-template-rows:minmax(0,auto) minmax(0,1fr) minmax(0,auto)}
+  body[data-size] .lx-h-game-center{min-height:0;overflow:hidden}
+  body[data-size] .lx-h-game-center .lx-eq{display:none}
+}
+
+/* tile text never clips: values shrink (label-fit.js), labels ellipsis */
+#grid button.sensor :is(strong,small),.lx-app-sensor-val,.lx-app-label{
+  white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+
+/* editor/settings panels: transparent glass + blur, tied to the
+   panel-opacity setting with a readability floor (0.18.7) */
+#studio,#settings,.lx-presets,#modeDesign{
+  background:linear-gradient(145deg,
+    color-mix(in srgb,#6885ad calc(max(18%,var(--lx-panel-alpha,.16)*60%)),transparent),
+    color-mix(in srgb,#101f3d calc(max(52%,var(--lx-panel-alpha,.16)*100%)),transparent) 60%,
+    color-mix(in srgb,#202b47 calc(max(46%,var(--lx-panel-alpha,.16)*90%)),transparent))!important;
+  backdrop-filter:blur(22px) saturate(140%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(140%)!important;
+  text-shadow:0 1px 3px rgba(2,6,20,.55)}
+body.studio #shade{background:rgba(3,8,20,.42)!important}
+@media (max-height:560px) and (max-width:900px){
+  body[data-size] .lx-h-top{flex-wrap:nowrap;padding:42px 10px 4px}
+  body[data-size] .lx-h-tabs{order:0;width:auto;flex:1}
+  body[data-size] .lx-h-tab{padding:0 8px;font-size:13px}
+  body[data-size] .lx-h-clock .lx-time{font-size:24px}
+  body[data-size] .lx-h-pane{inset:96px 10px 6px}
+}
+@media (max-height:560px){
+  body[data-size] .lx-h-game .lx-shelf{grid-template-columns:repeat(12,minmax(0,1fr))}
+  body[data-size] .lx-h-game .lx-app-shelf{min-height:38px;padding:4px 2px}
+  body[data-size] .lx-h-game .lx-app-shelf .lx-app-label{font-size:10px}
+  body[data-size] .lx-ring-cap{display:none}
+  body[data-size] .lx-h-game-left .lx-bars{display:none}
+}
+
+/* ── element editing + top-bar reservation + glass panels (0.18.8) ──
+   Panels are transparent glass by default (8% veil); the chrome row
+   (drag grip / layout / edit / window / minimize) owns the top-right
+   corner in every layout, and layout content starts below it or
+   reserves its measured width, so nothing slides underneath. */
+.lx-panel,.lx-shelf,.lx-h-tabs,.lx-h-device,.lx-i-rail,.lx-rail{
+  backdrop-filter:blur(14px) saturate(1.15);
+  -webkit-backdrop-filter:blur(14px) saturate(1.15)}
+/* H: top content row sits below the chrome row */
+body[data-layout="h"] .lx-h-top{padding:68px 4vmin 1vmin}
+body[data-layout="h"]:not([data-size="narrow"]) .lx-h-pane{
+  inset:max(13vmin,180px) 4vmin 1.2vmin}
+body[data-size="narrow"][data-layout="h"] .lx-h-top{padding:64px 14px 8px}
+/* I: stage/inspector start below the chrome row */
+body[data-layout="i"] .lx-i{padding-top:64px}
+body[data-size="narrow"][data-layout="i"] .lx-i{padding-top:64px}
+/* G: volume button/popup clear the chrome row */
+.lx-volume-fab{top:max(72px,16vmin)}
+.lx-rail.open{top:calc(max(72px,16vmin) + 68px)}
+/* compact: reserve the chrome's measured width in the top bar */
+body[data-layout="compact"] .lx-compact-top{
+  padding-right:calc(var(--lx-chrome-w,372px) + 24px)}
+@media (max-width:860px){
+  body[data-layout="compact"] .lx-compact-top{
+    padding-right:calc(var(--lx-chrome-w,258px) + 20px)}
+}
+/* placed (moved/resized) elements float at their stored rectangle */
+.lx-el-placed{position:fixed!important;z-index:35;margin:0!important;
+  max-width:none!important;max-height:none!important;overflow:auto}
+.lx-el-placed.lx-el-glass{background:var(--lx-panel-bg);
+  border:1px solid var(--lx-panel-line);border-radius:18px;
+  backdrop-filter:blur(14px) saturate(1.15);
+  -webkit-backdrop-filter:blur(14px) saturate(1.15);padding:14px}
+/* edit mode: every editable element gets a dashed outline + name */
+body.lx-element-editing [data-el-id]{
+  outline:2px dashed rgba(140,233,217,.75);outline-offset:-2px;
+  cursor:move;touch-action:none;pointer-events:auto!important}
+body.lx-element-editing [data-el-id].lx-el-selected{
+  outline:3px solid var(--lx-accent,#ffb37a);outline-offset:-3px;z-index:40}
+body.lx-element-editing .lx-el-ghost{opacity:.45}
+.lx-el-label{position:absolute;top:4px;left:4px;z-index:45;pointer-events:none;
+  padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;
+  letter-spacing:.04em;color:#10202c;background:rgba(140,233,217,.92);
+  white-space:nowrap}
+.lx-el-selected > .lx-el-label{background:var(--lx-accent,#ffb37a)}
+.lx-el-resize{position:absolute;right:2px;bottom:2px;z-index:45;display:none;
+  width:30px;height:30px;place-items:center;border-radius:9px;
+  font-size:16px;color:#10202c;background:var(--lx-accent,#ffb37a);
+  cursor:nwse-resize;touch-action:none;user-select:none}
+.lx-el-selected > .lx-el-resize{display:grid}
+.lx-el-toolbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  z-index:130;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  justify-content:center;max-width:min(1060px,96vw);padding:10px 14px;
+  border-radius:20px;color:var(--lx-ink,#edf4ff);
+  background:color-mix(in srgb,#101f3d 72%,transparent);
+  border:1px solid var(--lx-panel-line,rgba(255,255,255,.16));
+  backdrop-filter:blur(20px) saturate(1.3);
+  -webkit-backdrop-filter:blur(20px) saturate(1.3);
+  box-shadow:0 18px 50px rgba(2,8,28,.55);
+  font:14px 'Segoe UI','Malgun Gothic',sans-serif}
+.lx-el-toolbar-title{font-size:15px;cursor:move;touch-action:none;user-select:none}
+.lx-el-select{min-height:40px;border-radius:11px;padding:0 10px;
+  color:inherit;background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.18);font:inherit;font-weight:650}
+.lx-el-slider{display:flex;align-items:center;gap:6px}
+.lx-el-slider input{width:96px;accent-color:var(--lx-accent,#ffb37a)}
+.lx-el-slider output{min-width:38px;font-variant-numeric:tabular-nums}
+.lx-el-btn{min-height:40px;padding:0 14px;border-radius:11px;flex:none;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);
+  color:inherit;font:inherit;font-weight:650;cursor:pointer}
+.lx-el-btn:hover{background:rgba(255,255,255,.16)}
+.lx-el-done{background:var(--lx-accent,#ffb37a);color:var(--lx-accent-ink,#2a1c10);
+  border-color:transparent}
+@media (max-width:760px){
+  .lx-el-toolbar{bottom:8px;gap:7px;padding:8px 10px}
+  .lx-el-slider input{width:64px}
+  .lx-el-toolbar-title{display:none}
+}
+#pref-hotkey-test-result{margin:6px 2px 0;color:#a8b9cb;font-size:13px;
+  line-height:1.45;white-space:pre-line}
+/* classic arranging toolbar: 취소/저장 stay together at the right end
+   of the last row, never centred or split across rows */
+#canvasEdit .controls #cancelHome{margin-left:auto}
+
+/* ── overlay stacking (0.18.9) ─────────────────────────────────────
+   The mixer / outputs / detailed-monitor panel (#inlineDeck) was
+   painted BEHIND the compact deck: the late "overlay panels stay
+   inside the screen" rule above set z-index:60, under the compact
+   root (72) and chrome (85). With the wallpaper on, the translucent
+   compact container let the panel ghost through the button grid;
+   with it off, the solid container hid the panel completely — so
+   the 배경 toggle looked like it controlled the panel too.
+   One stacking scale for every layout, highest last:
+     layout root 6 (compact 72) < drag/resize 70/75 < chrome 80/85
+     < overlay panel 110 < button editor 115 < layout switcher 120
+     < element toolbar 130 < toast 140 < dialogs (top layer)     */
+body[data-layout="g"] #inlineDeck,body[data-layout="h"] #inlineDeck,
+body[data-layout="i"] #inlineDeck,body[data-layout="compact"] #inlineDeck{
+  z-index:110;
+  /* a popup over busy tiles needs a floor of cover to stay readable,
+     even when the user keeps resting panels near-transparent */
+  background:rgba(9,14,34,.55);
+  background:rgb(from var(--veil,#0a1026) r g b /
+    max(var(--lx-panel-alpha,.08),.38));
+  backdrop-filter:blur(26px) saturate(1.2);
+  -webkit-backdrop-filter:blur(26px) saturate(1.2);
+  border:1px solid var(--lx-panel-line);
+  box-shadow:0 24px 70px rgba(2,8,28,.6)}
+/* button editor and toast must also clear the compact root (72) */
+#studio{z-index:115}
+#toast{z-index:140}
+
+/* 0.19.0 features: macro editor, first-run wizard */
+.macroBox{margin:10px 0;padding:12px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(10,20,40,.35);backdrop-filter:blur(14px)}
+.macroList{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.macroStep{display:flex;align-items:center;gap:6px}
+.macroStep span{flex:1}
+.macroControls{display:flex;gap:6px;flex-wrap:wrap}
+.wizardBox{position:fixed;inset:auto 50% 8% auto;transform:translateX(50%);z-index:200;width:min(520px,92vw);padding:22px;border-radius:20px;background:rgba(12,24,48,.72);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.22);color:#eef6ff;box-shadow:0 18px 60px rgba(0,0,0,.45)}
+.wizardRow{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* Pairing stays in the top layer, independent of the settings scroll position. */
+#settings #compSection{padding:16px 20px;text-align:left;line-height:1.4}
+#compSection h3{font-size:18px;margin:0 0 10px}
+#settings #compSection button,#compQr button{border:0;border-radius:13px;min-height:44px;padding:9px 14px;width:auto;text-align:center;cursor:pointer;background:#ffffff18;color:white;font:inherit}
+#settings #compSection #compPair{width:100%;background:#8ceada;color:#062a30;font-weight:700}
+#compStatus,#compError,.compLegacy{display:block;margin-top:8px;font-size:14px;color:#c3d8ea;overflow-wrap:anywhere}
+#compError{color:#ffc59f}
+#compSection .compControls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px}
+#compPort{width:92px;padding:6px;border-radius:8px;border:1px solid #ffffff45;color:white;background:#09182b}
+#compSection #compLegacy{width:17px;height:17px;vertical-align:middle}
+#compQr{position:fixed;inset:0;margin:auto;width:min(440px,94vw);height:fit-content;max-height:96vh;padding:16px;box-sizing:border-box;border-radius:20px;background:#102238;color:#f2fbff;text-align:center;border:1px solid #ffffff30;line-height:1.35}
+#compQr::backdrop{background:#020917bf}
+#compQr .compQrHeader{display:flex;align-items:center;justify-content:space-between;font-size:19px}
+#compQr button{font-size:15px;min-width:68px}
+#compQr p,#compQrInfo,#compTime{font-size:14px;margin:6px 0;color:#d6e7f3}
+#compQrInfo{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#compQr #compTime{color:#90eddc;margin-bottom:0}
+#compQrCanvas{display:block;margin:8px auto;width:min(360px,82vw,calc(96vh - 180px));height:auto;aspect-ratio:1;image-rendering:pixelated;background:white}
+@media(max-height:510px){
+ #compQr{padding:10px 14px}
+ #compQr p{display:none}
+ #compQrCanvas{width:min(80vw,calc(96vh - 143px))}
+}

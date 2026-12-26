@@ -31,7 +31,7 @@ unsafe fn sessions(device:&IMMDevice)->Result<Vec<(String,u32,ISimpleAudioVolume
  }
  Ok(items)
 }
-unsafe fn process(pid:u32)->String{
+pub(crate) unsafe fn process(pid:u32)->String{
  if pid==0{return "시스템 소리".into()}
  if let Ok(h)=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,false,pid){
   let mut path=[0u16;1024];let mut len=path.len() as u32;
@@ -101,6 +101,40 @@ pub struct PolicyVtbl{
  unused:[usize;10],
  set_default:unsafe extern "system" fn(*mut std::ffi::c_void,PCWSTR,ERole)->HRESULT,
 }
+// Master volume of the default render endpoint. The original UI only had
+// volume up/down media keys, so the new layouts' volume rail needs a real
+// level to display and set.
+fn master() -> std::result::Result<Value, String> {
+    com(|en| unsafe {
+        let device = en.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+        let vol: Endpoints::IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
+        let level = vol.GetMasterVolumeLevelScalar()?;
+        let muted = vol.GetMute()?.as_bool();
+        Ok(json!({"level": (level * 100.).round() as u32, "muted": muted}))
+    }).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn audio_master(level: Option<u8>, muted: Option<bool>) -> std::result::Result<Value, String> {
+    if level.is_some_and(|v| v > 100) {
+        return Err("잘못된 볼륨 요청".into());
+    }
+    if level.is_some() || muted.is_some() {
+        com(|en| unsafe {
+            let device = en.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+            let vol: Endpoints::IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
+            if let Some(v) = level {
+                vol.SetMasterVolumeLevelScalar(v as f32 / 100., std::ptr::null())?;
+            }
+            if let Some(m) = muted {
+                vol.SetMute(m, std::ptr::null())?;
+            }
+            Ok(())
+        }).map_err(|e| e.to_string())?;
+    }
+    master()
+}
+
 #[tauri::command]
 pub async fn audio_output(id:String)->std::result::Result<(),String>{
  com(|en|unsafe{

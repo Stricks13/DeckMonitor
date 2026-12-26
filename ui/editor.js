@@ -90,6 +90,10 @@
         if (Number.isInteger(idx) && idx >= 0 && idx < SLOT_COUNT) {
           meta[idx] = {
             target:parsed[idx].target,style:parsed[idx].style,
+            display:parsed[idx].display,noTap:parsed[idx].noTap,
+            sensorName:parsed[idx].sensorName,
+            hotkey:typeof parsed[idx].hotkey === 'string' || parsed[idx].hotkey === null
+              ? parsed[idx].hotkey : undefined,
             name: sanitizeName(parsed[idx].name || ''),
             icon: typeof parsed[idx].icon === 'string' ? parsed[idx].icon : ''
           };
@@ -131,8 +135,71 @@
     }
     return m;
   }
+  let hotkeyListening=false;
+  function hotkeyConflict(combo,except){
+    const H=window.CompactHotkeys;
+    if(!H||!combo)return -1;
+    for(let i=0;i<SLOT_COUNT;i++){
+      if(i===except)continue;
+      if(H.effective(i,meta(i))===combo)return i;
+    }
+    return -1;
+  }
+  function paintHotkey(){
+    const btn=$('hotkeyCapture'),warn=$('hotkeyWarn');
+    if(!btn||!activeTx)return;
+    const H=window.CompactHotkeys;
+    const combo=H?H.effective(selected,meta(selected)):null;
+    btn.textContent=hotkeyListening?tdText('키를 누르세요… (Esc 취소)')
+      :combo?H.label(combo):tdText('없음');
+    btn.classList.toggle('listening',hotkeyListening);
+    const clash=hotkeyConflict(combo,selected);
+    warn.textContent=clash>=0
+      ?tdText('충돌: ')+(clash+1)+tdText('번 버튼과 겹칩니다'):'';
+  }
+  let pendingHotkey=null;
+  function applyHotkey(combo,clash=-1){
+    if(!activeTx)return;
+    pushSnapshot(layout,activeTx.meta);
+    if(clash>=0)
+      activeTx.meta[clash]={...editable(clash),hotkey:null};
+    if(combo===undefined){
+      const m={...editable(selected)};delete m.hotkey;
+      activeTx.meta[selected]=m;
+    }else{
+      activeTx.meta[selected]={...editable(selected),hotkey:combo};
+    }
+    hotkeyListening=false;
+    preview();
+  }
+  function requestHotkey(combo){
+    const H=window.CompactHotkeys;
+    const effective=combo===undefined
+      ?(H?H.defaults[selected]||null:null):combo;
+    const clash=hotkeyConflict(effective,selected);
+    if(clash<0){applyHotkey(combo);return}
+    hotkeyListening=false;
+    pendingHotkey={combo,clash,selected};
+    const name=viewOf(clash).title||LABELS[layout[clash]]||layout[clash];
+    $('hotkeyConflictText').textContent=
+      tdText('이 단축키는 ')+'\''+name+'\''+
+      tdText(' 버튼에 지정돼 있어요. 적용하면 그 버튼의 단축키가 해제됩니다.');
+    paintHotkey();
+    const dialog=$('hotkeyConflictDialog');
+    if(dialog && !dialog.open)dialog.showModal();
+  }
+  function closeHotkeyConflict(apply){
+    const pending=pendingHotkey;
+    pendingHotkey=null;
+    const dialog=$('hotkeyConflictDialog');
+    if(dialog?.open)dialog.close();
+    if(!pending||!activeTx||pending.selected!==selected){paintHotkey();return}
+    if(apply)applyHotkey(pending.combo,pending.clash);
+    else paintHotkey();
+  }
   function preview(fill=true){
     const v=viewOf(selected);
+    paintHotkey();
     syncDesign();
     renderGrid();
     $('grid').children[selected].classList.add('chosen');
@@ -215,6 +282,24 @@
   $('sensors').onclick=()=>{monitoring=true;symbols=false;preview()};
   $('symbols').onclick=()=>{monitoring=false;symbols=true;preview()};
   $('functions').onclick=()=>{monitoring=false;symbols=false;preview()};
+  $('hotkeyCapture').onclick=()=>{hotkeyListening=true;paintHotkey();
+    $('hotkeyCapture').focus()};
+  $('hotkeyClear').onclick=()=>{if(!activeTx)return;pushSnapshot(layout,activeTx.meta);
+    activeTx.meta[selected]={...editable(selected),hotkey:null};preview()};
+  $('hotkeyReset').onclick=()=>{if(activeTx)requestHotkey(undefined)};
+  $('hotkeyConflictApply').onclick=()=>closeHotkeyConflict(true);
+  $('hotkeyConflictCancel').onclick=()=>closeHotkeyConflict(false);
+  $('hotkeyConflictDialog').addEventListener('cancel',e=>{
+    e.preventDefault();closeHotkeyConflict(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if(!hotkeyListening||!activeTx)return;
+    e.preventDefault();e.stopPropagation();
+    if(e.key==='Escape'){hotkeyListening=false;paintHotkey();return}
+    const combo=window.CompactHotkeys?.comboFromEvent(e);
+    if(!combo)return; // modifier alone: keep listening
+    requestHotkey(combo);
+  },true);
   $('commit').onclick=()=>finish(true);
   $('discard').onclick=()=>finish(false);
 

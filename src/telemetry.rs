@@ -18,7 +18,7 @@ fn rates(prev:&Counts,now:&Counts,seconds:f64)->Option<(f64,f64)>{
  }
  sum
 }
-fn network()->Option<(f64,f64)>{
+pub(crate) fn network()->Option<(f64,f64)>{
  let mut prev=PREV.lock().ok()?;
  let mut ptr=std::ptr::null_mut();
  let mut counts=Counts::new();

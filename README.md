@@ -1,48 +1,55 @@
 # DeckMonitor
 
-[**Download for Windows x64**](https://github.com/Stricks13/DeckMonitor/releases/latest) · [한국어 안내](README.ko.md) · [Buy Me a Coffee](https://buymeacoffee.com/stricks13)
+[한국어](README.ko.md) · [Windows x64 ZIP](https://github.com/Stricks13/DeckMonitor/releases/download/v0.20.0/DeckMonitor-0.20.0-win64.zip) · [Android APK](https://github.com/Stricks13/DeckMonitor/releases/download/v0.20.0/DeckMonitor-0.3.1-android.apk) · [Release notes and checksums](https://github.com/Stricks13/DeckMonitor/releases/tag/v0.20.0)
 
-Turn a spare touchscreen into a Windows dashboard. Keep hardware stats in view, open apps and files, and control music without covering your main display.
+Turn a Windows touchscreen into a control panel, or use a spare Android phone to control your PC over your local network. Launch a shortcut, watch GPU temperature or turn down a single app without leaving your game.
 
-![DeckMonitor showing a clock, system sensors and touch shortcuts](docs/english.jpg)
+[![Windows spatial dashboard beside the Android shortcut deck, using sample data](docs/deckmonitor-en.jpg)](docs/windows-en.jpg)
 
 ## Get started
 
-1. Open **Download for Windows x64** and choose **DeckMonitor-0.16.2-win64.zip** under Assets. Extract the entire archive.
-2. Run **DeckMonitor-0.16.2.exe**. You need the Microsoft Edge WebView2 Runtime.
-3. Press and hold a tile to edit it. Use the gear to change the layout, dock, wallpaper and sensors.
+1. **Windows 0.20.0** — Quit any previous copy from the tray. Extract the whole ZIP and run `DeckMonitor-0.20.0.exe` next to `WebView2Loader.dll`. Microsoft Edge WebView2 Runtime is required. The Windows preview is unsigned.
+2. **Android 0.3.1** — Install the APK on Android 7 or newer with an up-to-date Android System WebView. The companion UI is in Korean. Tap **데모 모드로 둘러보기** to explore without a PC.
+3. **Pair** — On a trusted local network, open the PC settings, find **모바일 연결 · QR** and start the server to show a QR code. Tap **QR 스캔** on the phone. The one-time code expires after two minutes. Keep the PC app running.
 
-The dashboard starts in Korean when your Windows display language is Korean and in English otherwise. Choosing **English** or **한국어** in Settings reloads the app and saves your preference locally. Media titles and custom file names keep their original text.
+The Windows dashboard also works on its own. Choose English or Korean in Settings. If you use login startup, register the new executable after moving it.
 
-## Make it yours
+## Set up your deck
 
-- Group shortcuts into folders on the bottom dock.
-- Choose live graphs or gauges and set temperature colors. Sensor availability depends on your hardware and drivers.
-- Control playback, adjust per-app volume and switch audio outputs.
-- Use a local image or video as your wallpaper.
+| Windows | Android |
+| --- | --- |
+| Choose from five layouts, including a compact deck and a spatial dashboard. | Save separate portrait and landscape layouts, reorder tiles and choose from three icon styles. |
+| Group apps and files in dock folders, assign hotkeys and view live sensor graphs. | Swipe between folders or switch automatically based on the active PC app with permission. |
+| Control playback, individual app volumes and audio outputs. | Adjust PC volume and playback, or switch to a clock while charging. |
+| Pick a local photo or video and adjust the framing. | Import a PC wallpaper or use a local photo, GIF or video. Follow the PC accent or choose your own. |
 
-This is a preview build. Touch behavior and focus during games still need testing on more devices.
+[![Android landscape demo with the volume slider on the right](docs/android-landscape.png)](docs/android-portrait.png)
 
-## Build and test on Windows
+*Screenshots use demo data. Sensor availability depends on hardware and drivers.*
 
-Install stable Rust, Visual Studio C++ Build Tools, the Windows SDK and WebView2. Browser tests use Node.js 22 and Microsoft Edge.
+## Connection and privacy
 
-~~~sh
+- The QR code pins the PC certificate. Keep legacy plaintext compatibility off. Scan only a code displayed on your own PC.
+- Use a trusted private network. The default TCP port is **47821**. Do not forward it to the internet. If the PC address changes, retry discovery or enter the current IP and port under **IP · 포트 직접 지정**.
+- After a timeout, **Wi-Fi로 직접 재연결** opts this PC into a direct Wi-Fi connection outside the VPN where device policy allows it. Certificate checks still apply.
+- Sharing the foreground app name and allowing lock, sleep, restart or shutdown are separate per-device permissions. Both start off. Only grant power control to trusted devices. Save your work before using it.
+
+## Build and test
+
+For Windows, install stable Rust, Visual Studio C++ Build Tools, the Windows SDK and WebView2. Browser tests use Node.js 22 and Edge.
+
+```sh
 cargo build --locked --release
 cargo test --locked
 npm ci --ignore-scripts
 npm test
 npm run test:home
-~~~
+```
 
-The executable is in **target/release/deckmonitor.exe**.
+The Windows executable is in `target/release/`. See the [Android build and test guide](mobile/README.md) for the Gradle project. The APK must be signed with your own key for installation.
 
 ## Redistribution and sales
 
-You need prior permission from the copyright holder to redistribute modified versions of DeckMonitor or to sell the original or any modified version.
+You need prior permission from the copyright holder to redistribute modified versions of DeckMonitor or to sell the original or any modified version. Third-party components are subject to their [respective licenses](NOTICE.md).
 
-Third-party components are subject to their [respective licenses](NOTICE.md).
-
-## Support
-
-If DeckMonitor makes your setup more useful, you can [buy me a coffee](https://buymeacoffee.com/stricks13) to help fund development and hardware testing.
+[Buy Me a Coffee](https://buymeacoffee.com/stricks13)

@@ -1,8 +1,12 @@
 const SignalSettings=(()=>{
  let edit;
  function mount(panel,show){
-   panel.id='signalOptions';
-   panel.innerHTML=tdText(`
+   // Append a section instead of replacing the panel's innerHTML:
+   // the design tab already holds home-edit/theme/reset controls,
+   // and wiping them removed those entries from settings entirely.
+   const section=document.createElement('div');
+   section.id='signalOptions';
+   section.innerHTML=tdText(`
     <div class="clearBars">
      <label>하단 독 투명하게<input type="checkbox" id="clearDock"></label>
      <label>재생바 투명하게<input type="checkbox" id="clearMedia"></label>
@@ -20,6 +24,7 @@ const SignalSettings=(()=>{
     </div>
     <div id="signalMsg" role="status">변경 즉시 저장됩니다.</div>
     <button id="resetSignal">선택한 센서 기본값 복원</button>`);
+   panel.append(section);
    for(const key of ['clearDock','clearMedia']){
      const input=$(key),storage='touchdeck-'+key;
      input.checked=localStorage.getItem(storage)!=='off';
@@ -60,7 +65,7 @@ const SignalSettings=(()=>{
    pick.onchange=render;
    $('resetSignal').onclick=()=>{SensorPrefs.reset(pick.value);render()};
    edit=id=>{pick.value=id;render();show()};
-   $('pref-signals').addEventListener('click',render);
+   $('pref-design').addEventListener('click',render);
    render();
  }
  return {mount,open:id=>edit(id)};

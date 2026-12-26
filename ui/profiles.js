@@ -107,10 +107,15 @@
   function saveProfile(meta) {
     ButtonStore.write(activeProfile, layout, meta);
     profiles[activeProfile] = layout.slice();
+    window.dispatchEvent(new Event("deck-changed"));
   }
 
   // Expose globally so existing editor code can call saveProfile()
   window.saveProfile = saveProfile;
+  window.companionFolders=()=>slots.filter(s=>s.kind==='folder').map(slot=>{
+    const id=folderName(slot.id);
+    return {id,name:DockStore.display(slot)||id,ids:profiles[id]||buildDefault(id)};
+  });
   window.currentProfile=()=>activeProfile;
   window.factoryLayout=()=>activeProfile==='기본'?DEFAULTS.slice():buildDefault(activeProfile);
 
@@ -157,6 +162,7 @@
     openDockEditor(slots,async draft=>{
       await DockStore.save(draft);
       slots=structuredClone(draft);
+      window.dispatchEvent(new Event("deck-changed"));
       for(const name of new Set([...PROFILE_NAMES,...folders()]))if(!profiles[name])profiles[name]=ButtonStore.read(name)?.ids||buildDefault(name);
       if(!folders().includes(activeProfile))switchProfile(folders()[0]||PROFILE_NAMES[0]);
       createNavButtons();

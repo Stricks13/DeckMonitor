@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>DeckMonitor Mobile</title>
+<style>
+:root{--accent:#63e6d8;--accent2:#57b8ff;--text:#f4fbff;--dim:rgba(244,251,255,.62);--panel:rgba(16,35,58,.42);--line:rgba(255,255,255,.16);--cols:3}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:"Noto Sans KR",system-ui,sans-serif}
+html,body{height:100%;overflow:hidden}
+body{color:var(--text);background:#101736}
+#bg{position:fixed;inset:0;background:radial-gradient(600px 340px at 85% -5%,rgba(255,154,92,.35),transparent 60%),radial-gradient(700px 500px at 10% 110%,rgba(64,160,255,.28),transparent 60%),radial-gradient(500px 400px at 90% 90%,rgba(150,90,255,.22),transparent 60%),linear-gradient(180deg,#101736,#1b2350 38%,#3a2a5e 68%,#7a4460);background-size:cover;background-position:center}
+#bg video,#bg img{width:100%;height:100%;object-fit:cover;display:block}
+#app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom))}
+.screen{display:none;flex:1;flex-direction:column;min-height:0}
+.screen.on{display:flex}
+.glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:22px}
+h1{font-size:26px;letter-spacing:-.5px}.sub{color:var(--dim);font-size:14px;line-height:1.55;margin-top:6px}
+.logo{width:72px;height:72px;border-radius:22px;margin:26px auto 16px;background:linear-gradient(145deg,rgba(127,240,212,.3),rgba(90,140,255,.3));border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:32px}
+.qrwrap{margin:22px auto 0;width:min(230px,62vw);aspect-ratio:1;border-radius:28px;position:relative;display:flex;align-items:center;justify-content:center;background:rgba(10,14,30,.45);border:1px solid var(--line);cursor:pointer}
+.corner{position:absolute;width:34px;height:34px;border:4px solid var(--accent)}
+.c1{top:14px;left:14px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}.c2{top:14px;right:14px;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+.c3{bottom:14px;left:14px;border-right:0;border-top:0;border-radius:0 0 0 12px}.c4{bottom:14px;right:14px;border-left:0;border-top:0;border-radius:0 0 12px 0}
+.scanline{position:absolute;left:26px;right:26px;top:52%;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 18px var(--accent)}
+.pcitem{margin-top:14px;padding:15px 17px;display:flex;align-items:center;gap:13px;cursor:pointer}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);flex:none}
+.dot.off{background:#889;box-shadow:none}
+.btn{margin-top:14px;text-align:center;padding:16px;border-radius:20px;background:linear-gradient(90deg,#5fe3c6,#57b8ff);color:#06231f;font-weight:800;font-size:16px;border:0;width:100%;cursor:pointer}
+.ghost{margin-top:10px;text-align:center;padding:14px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);font-weight:600;font-size:15px;width:100%;cursor:pointer}
+input[type=text]{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(10,14,30,.5);color:var(--text);font-size:15px;margin-top:12px}
+.sensorline{display:flex;gap:14px;font-size:13px;white-space:nowrap;font-weight:700;padding:2px 2px 11px;overflow:hidden}
+.sensorline b{font-size:16px}.cpu{color:#63e6d8}.gpu{color:#ffa05c}.ram{color:#7ab8ff}
+.tabs{display:flex;gap:8px;margin-bottom:13px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--dim);flex:none;cursor:pointer}
+.tab.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#06231f;border-color:transparent}
+#deckWrap{flex:1;display:flex;gap:14px;min-height:0}
+#deckMain{flex:1;display:flex;flex-direction:column;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:11px;overflow-y:auto;padding-bottom:4px;scrollbar-width:thin}
+.tile{aspect-ratio:1/.9;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid var(--line);backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;transition:transform .08s,background .15s;user-select:none}
+.tile:active,.tile.pressed{transform:scale(.94);background:rgba(127,240,212,.28)}
+.tile .ic{font-size:27px;line-height:1}.tile .val{font-size:19px;font-weight:800}
+#rail{display:none;width:104px;flex:none;padding:15px 10px;flex-direction:column;align-items:center;gap:11px}
+#rail input[type=range]{writing-mode:vertical-lr;direction:rtl;flex:1;width:34px;accent-color:var(--accent)}
+body.landscape #rail{display:flex}
+body.landscape .tile{aspect-ratio:auto;height:82px}
+.playbar{margin-top:12px;padding:14px 17px}
+.playrow{display:flex;align-items:center;gap:15px}
+.playbtn{width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,#8ff5dc,#57b8ff);border:0;font-size:20px;color:#06231f;flex:none;cursor:pointer}
+.iconbtn{background:none;border:0;color:var(--text);font-size:21px;cursor:pointer;padding:6px}
+.volrow{display:flex;align-items:center;gap:11px;margin-top:12px;font-size:13px}
+input[type=range]{flex:1;accent-color:var(--accent);height:30px}
+.card{padding:17px;margin-bottom:13px}
+.card h3{font-size:13px;letter-spacing:2px;color:var(--dim);margin-bottom:13px;font-weight:700}
+.bar-row{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:14px}
+.bar{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;transition:width .5s}
+.chip{display:inline-block;padding:10px 15px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--line);margin:0 7px 9px 0;font-size:13.5px;cursor:pointer}
+.chip.on{background:#ffe1b8;color:#4a3200;border-color:transparent;font-weight:700}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.09);font-size:15px}
+.setrow small{display:block;color:var(--dim);font-size:12.5px;margin-top:3px}
+.switch{width:52px;height:30px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;flex:none;cursor:pointer;border:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .18s}
+.switch.on{background:linear-gradient(90deg,#5fe3c6,#57b8ff)}.switch.on::after{left:25px}
+nav{display:flex;gap:8px;margin-top:12px}
+nav button{flex:1;padding:12px 4px;border-radius:17px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--dim);font-size:13px;font-weight:700;cursor:pointer}
+nav button.on{background:rgba(127,240,212,.22);color:var(--text)}
+#modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(4,8,20,.62);padding:24px}
+#modal.on{display:flex}
+#modal .box{max-width:380px;width:100%;padding:24px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);z-index:60;background:rgba(10,20,38,.92);border:1px solid var(--line);padding:12px 19px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#clockScreen{align-items:center;justify-content:center;text-align:center;background:#000;position:fixed;inset:0;z-index:40;padding:30px}
+#clockScreen .time{font-size:19vw;font-weight:200;letter-spacing:-2px;color:rgba(220,245,240,.88);line-height:1}
+#clockScreen .date{color:rgba(220,245,240,.5);font-size:17px;margin-top:8px}
+#clockScreen .sens{margin-top:30px;font-size:16px;display:flex;gap:20px}
+.scroll{overflow-y:auto;min-height:0;scrollbar-width:thin}
+.connstat{font-size:12.5px;color:var(--dim)}
+@media(min-width:700px){.tile{font-size:15px}.tile .ic{font-size:31px}h1{font-size:30px}}
+@media(max-height:500px){.sensorline{padding-bottom:7px}.playbar{padding:9px 15px}.volrow{margin-top:5px}}
+#scr-connect .scroll{width:min(100%,460px);margin:auto;padding-bottom:18px}
+.qrwrap{width:min(192px,48vw);min-height:144px}
+.compat{display:flex;justify-content:center;gap:8px;margin:15px 0 6px;color:var(--dim);font-size:13px}
+.sensorline{flex-wrap:wrap;gap:5px 12px;overflow:visible}
+#connStat{white-space:normal;overflow-wrap:anywhere}
+.tile{min-width:0;overflow:hidden}
+.tile span{max-width:92%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#toast{width:max-content;max-width:92vw;white-space:normal}
+#deckMain,.grid{min-height:0}
+.tabs,.playbar,nav{flex-shrink:0}
+@media(max-height:480px) and (orientation:landscape){
+#app{padding:6px 12px}.tabs{margin-bottom:5px}.tab{padding:5px 12px}
+.playbar{margin-top:5px;padding:5px 12px}.volrow{display:none}
+nav{margin-top:5px;padding:3px}nav button{padding:5px}
+#rail{padding:5px;width:72px}#rail input{min-height:0;flex:1}
+}
+@media(max-width:370px){#app{padding:8px}.sensorline{font-size:11px}.sensorline b{font-size:13px}.grid{gap:6px}.playbar{padding:8px}}
+#manual{margin-top:12px;background:#10173066;border:1px solid var(--line);border-radius:17px;padding:0 14px}
+#manual summary{padding:14px 0;cursor:pointer;font-weight:600;font-size:15px}
+#manual label{display:block;font-size:13px;color:var(--dim);min-width:0}
+#manual select,#manual input{margin:5px 0 10px;padding:12px 10px;border-radius:10px;width:100%;background:#16233e;color:white;font-size:15px;border:1px solid var(--line)}
+#manual .address{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:8px}
+#manual p{font-size:13px;line-height:1.5;color:#c6d7e9}
+#ipBtn{margin-bottom:14px}
+#linkStatus:not(:empty){padding:12px 10px;background:#0e1d34bb;color:#e8f5ff;font-size:14px;border-radius:14px;margin:12px 0;overflow-wrap:anywhere;line-height:1.55}
+</style>
+<link rel="stylesheet" href="studio.css"></head>
+<body>
+<div id="bg"></div>
+<div id="app">
+
+  <!-- 연결 -->
+  <section class="screen on" id="scr-connect">
+    <div class="scroll">
+      <div class="logo">🖥️</div>
+      <h1 style="text-align:center">PC와 연결</h1>
+      <p class="sub" style="text-align:center">PC DeckMonitor의 QR 코드를 찍거나,<br>이전에 연결한 PC를 선택하세요.</p>
+      <div class="qrwrap" id="qrBtn"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><span class="scanline"></span><span style="font-size:44px">▦</span><b style="position:absolute;bottom:24px;font-size:14px">QR 스캔</b></div>
+      <label class="compat"><input id="legacy" type="checkbox"> 구버전 PC 호환 · 암호화 없음</label>
+      <div id="linkStatus" role="status"></div>
+      <div id="routeChoice" hidden>
+        <button class="ghost" id="routeBtn"></button>
+        <p class="sub" id="routeHelp"></p>
+      </div>
+      <div id="pcList"></div>
+      <details id="manual">
+        <summary>IP · 포트 직접 지정</summary>
+        <label>연결 대상<select id="manualPc"></select></label>
+        <div class="address">
+          <label>PC의 IPv4 주소<input type="text" id="ipInput" placeholder="192.168.0.15" inputmode="decimal" autocomplete="off"></label>
+          <label>포트<input type="text" id="portInput" value="47821" inputmode="numeric" maxlength="5"></label>
+        </div>
+        <p id="manualHelp"></p>
+        <button class="ghost" id="ipBtn">주소 지정 후 QR 스캔</button>
+      </details>
+      <button class="btn" id="demoBtn">데모 모드로 둘러보기</button>
+      <p class="sub" style="text-align:center;margin-top:14px" id="discoverStat">같은 Wi-Fi에서 PC를 찾는 중…</p>
+    </div>
+  </section>
+
+  <!-- 메인 덱 -->
+  <section class="screen" id="scr-deck">
+    <div class="sensorline">
+      <span><span class="cpu">●</span> CPU <b id="sCpu">--%</b></span>
+      <span><span class="ram">●</span> RAM <b id="sRam">--%</b></span>
+      <span><span class="gpu">●</span> GPU <b id="sGpu">--%</b> <span id="sGpuT" class="dim"></span></span>
+      <span style="margin-left:auto" class="connstat" id="connStat">연결됨</span>
+    </div>
+    <div class="tools"><div class="tabs" id="folderTabs"></div><button id="edit" aria-label="버튼 편집"></button><button id="rotate" aria-label="방향 변경"></button><button id="lock" aria-label="터치 잠금"></button></div>
+    <div id="deckWrap">
+      <div id="deckMain">
+        <div class="grid" id="buttonGrid"></div>
+        <div class="playbar glass">
+          <div class="playrow">
+            <span style="font-size:19px">🎵</span>
+            <div style="flex:1;min-width:0"><div id="mediaTitle" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">재생 대기 중</div><div class="connstat" id="mediaArtist"></div></div>
+            <button class="iconbtn" data-media="media.prev">⏮</button>
+            <button class="playbtn" id="playBtn">▶</button>
+            <button class="iconbtn" data-media="media.next">⏭</button>
+          </div>
+          <div class="volrow"><span>🔊</span><input type="range" id="masterVol" min="0" max="100" value="42"><b id="masterVolVal">42%</b></div>
+        </div>
+      </div>
+      <div id="rail" class="glass"><span>🔊</span><input type="range" id="railVol" min="0" max="100" value="42"><b id="railVolVal">42%</b></div>
+    </div>
+  </section>
+
+  <!-- 볼륨/센서 상세 -->
+  <section class="screen" id="scr-detail">
+    <h1>볼륨 · 센서</h1><p class="sub" style="margin-bottom:16px">PC 상태를 자세히 보고 조절합니다.</p>
+    <div class="scroll">
+      <div class="card glass"><h3>시스템 상태</h3>
+        <div class="bar-row"><span style="width:42px">CPU</span><div class="bar"><i id="bCpu" style="background:#63e6d8"></i></div><b id="bCpuV">--%</b></div>
+        <div class="bar-row"><span style="width:42px">GPU</span><div class="bar"><i id="bGpu" style="background:#ffa05c"></i></div><b id="bGpuV">--%</b></div>
+        <div class="bar-row"><span style="width:42px">RAM</span><div class="bar"><i id="bRam" style="background:#7ab8ff"></i></div><b id="bRamV">--%</b></div>
+        <p id="rates"></p><canvas id="graph" width="640" height="150" style="width:100%;height:76px;margin-top:8px"></canvas>
+      </div>
+      <div class="card glass"><h3>앱별 볼륨</h3><div id="appVols"></div></div>
+      <div class="card glass"><h3>출력 장치</h3><div id="outputs"></div></div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="screen" id="scr-settings">
+    <h1>설정</h1><p class="sub" style="margin-bottom:14px">연결된 PC와 모바일 동작을 정합니다.</p>
+    <div class="scroll">
+      <div class="card glass"><h3>연결된 PC</h3><div id="pcSwitch"></div>
+        <button class="ghost" id="wolBtn">⏻ PC 켜기 (Wake-on-LAN)</button>
+        <button class="ghost" id="addPcBtn">＋ 다른 PC 연결</button>
+      </div>
+      <div class="card glass"><h3>배경</h3>
+        <div class="setrow"><span>PC 배경 가져오기<small id="bgInfo">아직 받지 않음</small></span><button class="ghost" style="width:auto;margin:0;padding:10px 16px" id="bgFetchBtn">받기</button></div>
+        <div class="setrow"><span>Wi-Fi에서만 받기</span><button class="switch on" data-set="wifiOnly"></button></div>
+        <div class="setrow"><span>PC 테마 색상 따라가기</span><button class="switch on" data-set="followTheme"></button></div>
+      </div>
+      <div class="card glass"><h3>동작</h3>
+        <div class="setrow"><span>버튼 진동 피드백</span><button class="switch on" data-set="haptics"></button></div>
+        <div class="setrow"><span>화면 꺼짐 방지</span><button class="switch on" data-set="keepAwake"></button></div>
+        <div class="setrow"><span>자동 재연결</span><button class="switch on" data-set="autoReconnect"></button></div>
+        <div class="setrow"><span>버튼 열 수<small>자동은 화면 폭에 맞춰요</small></span>
+          <select id="colsSel" style="background:rgba(10,14,30,.6);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:9px">
+            <option value="0">자동</option><option value="3">3열</option><option value="4">4열</option><option value="5">5열</option><option value="6">6열</option>
+          </select></div>
+        <button class="ghost" id="clockBtn">🕐 항상 켜진 시계 모드</button>
+        <button class="ghost" id="unpairBtn" style="color:#ff9c9c">이 PC와 연결 해제</button>
+      </div>
+      <p class="connstat" style="text-align:center" id="diag"></p>
+    </div>
+  </section>
+
+  <nav id="mainNav" style="display:none">
+    <button data-nav="deck" class="on">▦ 덱</button>
+    <button data-nav="detail">🎚 볼륨·센서</button>
+    <button data-nav="settings">⚙ 설정</button>
+  </nav>
+</div>
+
+<div id="clockScreen" class="screen">
+  <div class="time" id="clockTime">--:--</div>
+  <div class="date" id="clockDate"></div>
+  <div class="sens"><span class="cpu">CPU <b id="cCpu">--%</b></span><span class="ram">RAM <b id="cRam">--%</b></span><span class="gpu">GPU <b id="cGpu">--%</b></span></div>
+  <p class="sub" style="margin-top:34px">화면을 누르면 돌아갑니다</p>
+</div>
+
+<div id="modal"><div class="box glass">
+  <h1 style="font-size:21px" id="modalTitle"></h1>
+  <p class="sub" id="modalBody"></p>
+  <button class="btn" id="modalYes">가져오기</button>
+  <button class="ghost" id="modalNo">나중에</button>
+</div></div>
+<div id="toast"></div>
+<script src="native.js"></script>
+<script src="symbols.js"></script><script src="app.js"></script><script src="studio.js"></script>
+</body>
+</html>

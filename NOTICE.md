@@ -15,3 +15,8 @@
 ## 공개 전 남은 작업
 
 자체 코드의 라이선스를 결정하고 앱 아이콘과 기본 배경의 배포 범위를 확인합니다. 실제 기기에서 터치와 미디어 공유를 검증하고 바이너리 배포 시 필요한 고지를 함께 준비합니다.
+
+## Android 앱
+
+- 모바일 아이콘 경로에는 [Lucide와 Feather](mobile/android/src/main/assets/Lucide-LICENSE.txt)가 포함됩니다.
+- [ZXing, OkHttp, Okio 고지 및 Apache License 2.0](mobile/android/src/main/assets/NOTICE.txt)

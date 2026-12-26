@@ -20,6 +20,11 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('edit').textContent=tdText('버튼 편집');
  $('applyDefault').textContent=tdText('물빛 테마 미리보기');
  const root=node('div','prefPage'),pages=[];
+ window.PrefHub={
+   panel:id=>pages.find(p=>p.entry.id==='pref-'+id)?.panel,
+   show:id=>{const p=pages.find(p=>p.entry.id==='pref-'+id);if(p)show(p)},
+   root:()=>root
+ };
  menu.prepend(root);
  let current;
  function show(page){
@@ -63,29 +68,26 @@ document.addEventListener('DOMContentLoaded',()=>{
      panel.append(row);
    }
  }
- group('home',tdText('홈과 테마'),tdText('위젯 배치, 화면 배율, 색상과 디자인'),'#84e5dd',
+ group('design',tdText('디자인'),tdText('배치 편집, 테마, 모드별 요소 블러/투명도, 센서 표시'),'#84e5dd',
    'M3 10 12 3l9 7v10H3ZM9 20v-7h6v7',[
-   ['homeEdit',tdText('위젯을 추가하고 위치와 크기를 조절합니다.')],
+   ['homeEdit',tdText('위젯을 추가하고 위치와 크기를 조절합니다. 현재 화면 그대로 편집됩니다.')],
    ['scenes',tdText('현재 배치에서 색상과 버튼 질감을 비교합니다.')],
    ['applyDefault',tdText('저장하면 홈 배치와 위젯이 교체됩니다. 배경은 유지됩니다.')],
    ['resetLayout',tdText('버튼 기능은 유지하고 위치와 크기를 복원합니다.')]]);
- group('keys',tdText('버튼과 터치'),tdText('실행 기능, 하단 독, 마우스 위치 복원'),'#b6a4ff',
+ group('keys',tdText('버튼과 단축키'),tdText('버튼 연결, 하단 독, 컴팩트 단축키와 진단'),'#b6a4ff',
    'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',[
-   ['edit',tdText('현재 폴더의 버튼에 앱, 파일, 센서를 연결합니다.')],
+   ['edit',tdText('현재 폴더의 버튼에 앱, 파일, 센서를 연결하고 단축키를 지정합니다.')],
    ['dockEdit',tdText('폴더와 바로가기를 편집합니다.')],['keepCursor']]);
- group('wall',tdText('배경화면'),tdText('사진과 동영상, 구도, 밝기, 모션'),'#ffbd89',
+ group('wall',tdText('배경'),tdText('사진과 동영상, 구도, 밝기, 모션'),'#ffbd89',
    'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l5-5 4 4 4-5 5 6M9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',[
    ['pick',dialog.querySelector('p').textContent],['wallFitBtn'],['light'],['motion'],['reset']]);
  dialog.querySelector('p').remove();
- group('signals',tdText('센서와 투명도'),tdText('게이지, 실시간 그래프, 온도 색상, 독과 재생바'),'#8ce9d9',
-   'M2 12h5l3-8 4 16 3-8h5',[]);
- SignalSettings.mount(pages.at(-1).panel,()=>{
-   show(pages.find(p=>p.entry.id==='pref-signals'));
+ SignalSettings.mount(window.PrefHub.panel('design'),()=>{
+   show(pages.find(p=>p.entry.id==='pref-design'));
    if(!dialog.open)dialog.showModal();
  });
- group('gear',tdText('설정 버튼'),tdText('투명도, 아이콘 크기, 모서리'),'#efadc7',
-   'M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M9 4h4v4H9ZM14 10h4v4h-4ZM7 16h4v4H7Z',[]);
- const gear=pages.at(-1).panel;
+ const gear=node('div','prefPage');
+ window.PrefHub.panel('design').append(gear);
  const preview=node('div','gearPreview'),sample=node('span','gearSample');
  sample.innerHTML=icon('options');preview.append(sample);gear.append(preview);
  const sliders=[];
@@ -111,7 +113,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const login=node('button','',tdText('Windows 로그인 시 자동 실행'));
  login.id='loginStart';login.disabled=true;login.setAttribute('role','switch');
  menu.append(login);
- group('display',tdText('화면과 전원'),tdText('자동 실행, 모니터 이동, 시계 모드, 종료'),'#90c7ff',
+ group('general',tdText('일반'),tdText('자동 실행, 모니터 이동, 항상 위에 표시, 시계 모드, 종료'),'#90c7ff',
    'M4 4h16q2 0 2 2v10H2V6q0-2 2-2ZM12 16v4M8 20h8',[
    ['loginStart',tdText('등록 상태 확인 중')],['screen'],['rest'],['idle',tdText('눌러서 시계로 전환할 대기 시간을 변경합니다.')],['quit']]);
  const hint=$('loginStartHint');
@@ -130,6 +132,8 @@ document.addEventListener('DOMContentLoaded',()=>{
    }finally{login.disabled=false}
  }
  login.onclick=()=>syncLogin(registered===undefined?null:!registered);
- $('pref-display').addEventListener('click',()=>syncLogin());
+ $('pref-general').addEventListener('click',()=>syncLogin());
+ group('presets',tdText('프리셋'),tdText('물빛 프리셋, 내 프리셋 저장, 내보내기/가져오기'),'#94edef',
+   'M12 3l2.5 5.5L20 9l-4 4 1 6-5-2.8L7 19l1-6-4-4 5.5-.5Z',[]);
  show(null);
 });

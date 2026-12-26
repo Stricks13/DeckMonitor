@@ -2,7 +2,32 @@
  const sel='#profiles button > span:last-child,#grid button > span:last-child';
  const ctx=document.createElement('canvas').getContext('2d');
  const px=s=>parseFloat(s)||0;
+ // Sensor values (721MHz, 0.1GiB) must shrink to the tile instead of
+ // clipping: fit strong/small and overlay-layout labels the same way.
+ const valueSel='#grid button.sensor strong,#grid button.sensor small,'+
+   '.lx-app-sensor-val,.lx-app-label,.gauge .value,.lx-tag-val';
+ function fitValues(){
+   for(const el of document.querySelectorAll(valueSel)){
+     el.style.removeProperty('font-size');
+     if(!el.getClientRects().length||!el.textContent)continue;
+     const host=el.closest('button,.lx-app,.gauge,.lx-tag')||el.parentElement;
+     if(!host)continue;
+     const cs=getComputedStyle(el),hs=getComputedStyle(host);
+     const width=(host.clientWidth-px(hs.paddingLeft)-px(hs.paddingRight))*.96-1;
+     if(width<8)continue;
+     const size=px(cs.fontSize);
+     ctx.font=cs.fontWeight+' '+size+'px '+cs.fontFamily;
+     const natural=ctx.measureText(el.textContent).width+
+       px(cs.letterSpacing)*el.textContent.length;
+     if(natural>width){
+       const fitted=Math.max(9,Math.floor(10*size*width/natural)/10);
+       el.style.setProperty('font-size',fitted+'px','important');
+     }
+     el.title=el.textContent;
+   }
+ }
  function fitLabels(){
+   fitValues();
    const labels=[...document.querySelectorAll(sel)];
    for(const span of labels){
      span.style.removeProperty('font-size');
@@ -45,7 +70,7 @@
  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;fitLabels()})}
  const resize=new ResizeObserver(schedule);
  const changes=new MutationObserver(records=>{
-   if(records.every(r=>r.target.parentElement?.closest('.sensor')||r.target.closest?.('.sensor')))return;
+   if(records.every(r=>r.target.parentElement?.closest('.sensor')||r.target.closest?.('.sensor'))){schedule();return;}
    for(const r of records)for(const n of r.addedNodes)if(n.tagName==='BUTTON')resize.observe(n);
    schedule();
  });

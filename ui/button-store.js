@@ -26,6 +26,8 @@
       if ('noTap' in slot && typeof slot.noTap!=='boolean') return false;
       if ('sensorName' in slot && !isString(slot.sensorName)) return false;
       if ('name' in slot && !isString(slot.name)) return false;
+      if ('hotkey' in slot && slot.hotkey !== null &&
+          !(isString(slot.hotkey) && slot.hotkey.length <= 40)) return false;
       if ('icon' in slot && !isString(slot.icon)) return false;
       if ('target' in slot) {
         const t = slot.target;

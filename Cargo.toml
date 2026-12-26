@@ -1,6 +1,6 @@
 [package]
 name="deckmonitor"
-version="0.16.2"
+version="0.20.0"
 edition="2021"
 [build-dependencies]
 tauri-build="2"
@@ -11,9 +11,16 @@ png="0.18"
 base64="0.21"
 uuid={version="1",features=["v4"]}
 serde_json="1"
-tauri={version="2",features=["custom-protocol","protocol-asset"]}
+tauri={version="2",features=["custom-protocol","protocol-asset","tray-icon"]}
 rfd="0.15"
 open="5"
-windows={version="0.62",features=["Win32_NetworkManagement_IpHelper","Win32_NetworkManagement_Ndis","Win32_Networking_WinSock","Win32_Media_Audio","Win32_UI_Shell_PropertiesSystem","Win32_System_Com_StructuredStorage","Win32_System_Wmi","Win32_System_Variant","Win32_System_Ole","Win32_Graphics_Dxgi","Win32_Graphics_Dxgi_Common","Win32_System_Performance","Wdk_Graphics_Direct3D","Win32_Foundation","Win32_System_Threading","Win32_System_SystemInformation","Win32_System_Com","Win32_UI_Shell","Win32_Graphics_Gdi","Win32_UI_WindowsAndMessaging","Storage_Streams","Media_Control","Foundation"]}
+windows={version="0.62",features=["Win32_NetworkManagement_IpHelper","Win32_NetworkManagement_Ndis","Win32_Networking_WinSock","Win32_Media_Audio","Win32_Media_Audio_Endpoints","Win32_UI_Shell_PropertiesSystem","Win32_System_Com_StructuredStorage","Win32_System_Wmi","Win32_System_Variant","Win32_System_Ole","Win32_Graphics_Dxgi","Win32_Graphics_Dxgi_Common","Win32_System_Performance","Wdk_Graphics_Direct3D","Win32_Foundation","Win32_System_Threading","Win32_System_LibraryLoader","Win32_System_SystemInformation","Win32_System_Com","Win32_UI_Shell","Win32_Security_Cryptography","Win32_Graphics_Gdi","Win32_UI_WindowsAndMessaging","Win32_UI_Input_KeyboardAndMouse","Storage_Streams","Media_Control","Foundation"]}
+tungstenite="0.26"
+mdns-sd="0.11"
+if-addrs="0.13"
+qrcode="0.14"
+sha2="0.10"
+rustls={version="0.23",default-features=false,features=["ring","std","tls12"]}
+rcgen="0.13"
 [profile.dev]
 debug=0

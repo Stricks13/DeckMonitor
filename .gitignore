@@ -19,3 +19,13 @@ Thumbs.db
 Desktop.ini
 *.user
 TouchDeck-home*.json
+
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/local.properties
+tests/server/target/
+*.apk
+*.keystore
+*.jks
+*.der
+companion.json

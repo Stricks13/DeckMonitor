@@ -1,0 +1,59 @@
+#bg{overflow:hidden}
+#bg:after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--shade))}
+body.composing #app,body.clocking #app{visibility:hidden}
+.tools,.bar,#sample{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.tools .tabs{margin:0;flex:1;min-width:0}
+.tools button:not(.tab),.bar button,.bar select,.prefs select,.prefs textarea,.prefs input[type=time]{border:1px solid var(--line);background:#101932bb;color:white;padding:9px;border-radius:13px;min-width:0}
+.tools button:not(.tab){padding:6px;width:36px;height:36px}
+.tools button.active{background:var(--accent);color:#132137}
+.glyph{vertical-align:middle;width:20px;height:20px}
+.logo .glyph,#qrBtn .glyph{width:40px;height:40px}
+.tile .ic{display:flex;align-items:center;justify-content:center;min-height:0}
+.ic .glyph,.ic img{width:var(--size);height:var(--size);max-width:100%;max-height:100%}
+[data-key],.prefs summary .glyph,#latency{color:var(--accent)}
+[data-style=white] [data-key]{color:#f5faff}
+[data-style=duo] [data-key]{color:#62edda}
+[data-style=duo] [data-key=youtube]{color:#ff9297}
+[data-style=duo] [data-key=discord]{color:#d2aaff}
+[data-style=duo] [data-key=files]{color:#ffc56e}
+[data-style=duo] [data-key=steam]{color:#83c4ff}
+[data-style=duo] [data-key] svg{fill:color-mix(in srgb,currentColor 18%,transparent)}
+#sample{justify-content:space-around;padding:14px;background:#ffffff12;border-radius:var(--radius)}
+#sample svg{width:var(--size);height:var(--size)}
+.glass,.tile{backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur))}
+#buttonGrid{flex:1;align-content:start;touch-action:pan-y;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+#buttonGrid .tile{aspect-ratio:auto;height:auto;min-height:0;border-radius:var(--radius);font-size:var(--font);background:rgba(255,255,255,var(--tileAlpha));gap:5px;padding:4px}
+#buttonGrid:not([style*="grid-auto-rows"]) .tile{height:clamp(68px,calc(82vw / var(--cols)),119px)}
+.landscape #buttonGrid:not([style*="grid-auto-rows"]) .tile{height:clamp(60px,19vh,100px)}
+.switch.on,.tab.on,.btn{background:linear-gradient(120deg,var(--accent),var(--accent2));color:#101936}
+#connStat{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80%}
+.sensorline{align-items:center;min-height:32px}
+body[data-sensor=hide] .sensorline,body[data-media=hide] .playrow,body[data-volume=hide] .volrow,body[data-volume=hide] #rail,body[data-volume=bottom] #rail,body[data-volume=left] .volrow,body[data-volume=right] .volrow,body.landscape[data-volume=auto] .volrow{display:none}
+body[data-sensor=bottom] .sensorline{order:3;padding:6px 0}
+body[data-media=top] .playbar{order:-1;margin:0 0 8px}
+body[data-volume=left] #rail,body[data-volume=right] #rail,body[data-volume=bottom] .volrow{display:flex}
+body[data-volume=left] #rail{order:-1}
+body[data-media=hide]:is([data-volume=hide],[data-volume=left],[data-volume=right]) .playbar,body.landscape[data-media=hide][data-volume=auto] .playbar{display:none}
+.prefs summary{cursor:pointer;font-weight:700}
+.prefs summary svg{margin-right:10px}
+.prefs input,.prefs select,.prefs textarea{max-width:55%;accent-color:var(--accent)}
+.prefs input[type=checkbox]{width:22px;height:22px}
+.prefs .sub{margin:14px 0 5px}
+#scr-settings .scroll{padding-bottom:20px}
+#sheet,.bar{background:#121c33;color:white;padding:16px;border-radius:20px;border:1px solid #ffffff33}
+#sheet{margin:auto;width:min(360px,92vw);max-height:85vh;overflow:auto}
+#sheet::backdrop{background:#000a}
+#sheet button{margin:6px 0;touch-action:none}
+.choices{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.choices .ghost{padding:8px 0}
+button:disabled{opacity:.45}
+#editor,#surface,#guard{position:fixed;inset:0;z-index:60;touch-action:none}
+.bar{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:min(95vw,540px);padding:8px;z-index:61}
+.bar input{min-width:0;flex:1}.bar button,.bar select{white-space:nowrap;padding:9px 6px}
+#guard button{position:absolute;width:200px;bottom:10%;left:calc(50% - 100px);background:#111b30}
+.holding{animation:hold 1.8s linear forwards}
+@keyframes hold{to{box-shadow:inset 0 -60px #b83948}}
+#clockScreen .sens{font-size:clamp(12px,3.4vw,16px);gap:12px}
+#clockScreen{padding:18px;overflow:hidden;text-shadow:0 2px 10px black}
+@media(max-height:480px){.tools{margin-bottom:4px}.tools button:not(.tab){height:30px;padding:4px}#clockScreen .sens{margin-top:14px}#clockScreen p{display:none}}
+@media(max-width:370px){nav button{font-size:12px}.glyph{width:17px;height:17px}}

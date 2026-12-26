@@ -137,7 +137,16 @@ async function loadWall(){
  m.src=path?window.__TAURI__.core.convertFileSrc(path):'bay.mp4';
 }
 for(const id of ['reset','pick'])$(id).onclick=async()=>{
- try{await native(id+'_background');$('settings').close();await loadWall()}
+ try{
+  await native(id+'_background');
+  // Restoring/picking a wallpaper must also leave solid-colour mode;
+  // otherwise the new scene stays hidden and its video stays paused.
+  try{localStorage.setItem('touchdeck-bg-kind','file')}catch{}
+  document.body.classList.remove('solid-bg');
+  dispatchEvent(new CustomEvent('deckmonitor-background-file'));
+  $('settings').close();await loadWall();
+  document.querySelector('#scene video')?.play().catch(()=>{});
+ }
  catch(e){if(String(e)!=='No file selected'){$('settings').close();toast(String(e))}}
 }
 $('light').value=localStorage.getItem('shade')||12;

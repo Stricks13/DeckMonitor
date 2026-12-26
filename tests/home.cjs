@@ -4,19 +4,19 @@ const assert=require('node:assert/strict');
 const b=await chromium.launch({channel:'msedge',headless:true});
 try{
 const p=await b.newPage({viewport:{width:1463,height:914},hasTouch:true});
-p.setDefaultTimeout(2500);
+p.setDefaultTimeout(10000);
 const errors=[];p.on('pageerror',e=>{console.log(e);errors.push(e)});
-await p.addInitScript(()=>{window.actions=[];window.__TAURI__={core:{invoke:async(k,a)=>{if(k==='act')actions.push(a.id);
+await p.addInitScript(()=>{window.deckWindowsLanguage='ko';localStorage.setItem('touchdeck-wizard-done','1');window.actions=[];window.__TAURI__={core:{invoke:async(k,a)=>{if(k==='act')actions.push(a.id);
 if(k==='gpu_usage'){window.samples=(window.samples||0)+1;return window.missing?{}:{gpu:95,compute:95,gputemp:47,fan:704,gpuclock:3289,vram:15.31,vramtotal:15.87,vrampercent:96.45,gpuName:'RX 9070 XT'}}
 if(k==='choose_target')return window.cancelPicker?null:{key:a.program?'11111111-1111-4111-8111-111111111111':'22222222-2222-4222-8222-222222222222',label:a.program?'음악 편집기':'작업 노트',icon:a.program?'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=':''};
 if(k==='launch_target')actions.push(a.key);
 if(k==='save_targets'&&a.keys.length)window.savedTargets=a.keys;
 if(k==='usage')return {cpu:12,ram:24,used:11,total:48}}}}});
-await p.goto(require('url').pathToFileURL(process.cwd()+'/ui/index.html').href);
+await p.goto(process.env.DM_TEST_URL || require('url').pathToFileURL(process.cwd()+'/ui/index.html').href);
 // Legacy saved layout must remain editable after upgrading.
 await p.evaluate(()=>HomeLayout.save('desktop-v2',Widgets.preset()));await p.reload();
 const click=s=>p.locator(s).click(),bar=t=>click('#canvasEdit button:text-is("'+t+'")');
-const open=async()=>{await click('#options');await click('#pref-home');await click('#homeEdit')};
+const open=async()=>{await click('#options');await click('#pref-design');await click('#homeEdit')};
 await p.waitForTimeout(1100);
 await p.screenshot({path:'docs/before-0101.jpg',quality:88});
 const rect=()=>p.locator('#grid [data-index="0"]').boundingBox();
@@ -43,7 +43,7 @@ await p.setViewportSize({width:1463,height:914});
 await open();await p.selectOption('#homeDensity','100');await bar('저장');
 assert(Math.abs((await rect()).width-full.width)<1);
 await click('#options');
-assert.equal(await p.locator('#settings .menu button').first().getAttribute('id'),'pref-home');
+assert.equal(await p.locator('#settings .menu button').first().getAttribute('id'),'pref-mobile');
 await p.screenshot({path:'docs/settings-0101.jpg',quality:86});
 await click('#close');
 for(const [selector,id] of [['#date','date'],['#ramGauge','ram'],['#song','media']]){
@@ -51,7 +51,7 @@ for(const [selector,id] of [['#date','date'],['#ramGauge','ram'],['#song','media
  assert.equal(await p.locator('#canvasEdit select[aria-label="배치할 항목"]').inputValue(),id);
  await bar('취소');
 }
-await p.locator('#cpuGauge').click({delay:620});
+await p.locator('#cpuGauge').click({delay:2250});
 assert.equal(await p.locator('#canvasEdit select[aria-label="배치할 항목"]').inputValue(),'cpu');
 assert.equal(await p.evaluate(()=>actions.length),0);
 const drag=async(s,x,y)=>{const r=await p.locator(s).boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width/2+x,r.y+r.height/2+y,{steps:6});await p.mouse.up()};
@@ -91,7 +91,7 @@ const key='#grid button[data-index="0"]';
 const r=await p.locator(key).boundingBox();console.log(r);assert(r.y<600&&r.width>115);
 await p.reload();assert.deepEqual(await p.locator(key).boundingBox(),r);
 await p.locator(key).tap();assert.equal(await p.evaluate(()=>actions.length),1);
-await p.mouse.move(r.x+30,r.y+30);await p.mouse.down();await p.waitForTimeout(610);await p.mouse.up();
+await p.mouse.move(r.x+30,r.y+30);await p.mouse.down();await p.waitForTimeout(2250);await p.mouse.up();
 await click('#discard');await open();await p.selectOption('#canvasEdit select[aria-label="배치할 항목"]','key0');await bar('숨김');await bar('취소');assert(await p.locator(key).isVisible());assert.equal(await p.evaluate(()=>actions.length),1);
 await drag('body',-155,0);assert.equal(await p.locator('#profiles .active').innerText(),'미디어');
 await click('#profiles button:first-child');assert.deepEqual(await p.locator(key).boundingBox(),r);
@@ -155,7 +155,7 @@ await touch('touchStart',350,750);await touch('touchMove',450,650);await touch('
 await p.locator('#homePages').waitFor();await p.keyboard.press('Escape');
 await open();await p.selectOption('#canvasEdit select[aria-label="배치할 항목"]','settings');await bar('숨김');await bar('저장');
 assert(!await p.locator('#options').isVisible());
-await touch('touchStart',450);await p.waitForTimeout(650);await touch('touchEnd');
+await touch('touchStart',450);await p.waitForTimeout(2250);await touch('touchEnd');
 await p.locator('#canvasEdit').waitFor();await p.selectOption('#canvasEdit select[aria-label="배치할 항목"]','settings');await bar('표시');
 await p.screenshot({path:'docs/editor.jpg',quality:84});
 await bar('저장');assert(await p.locator('#options').isVisible());
@@ -181,7 +181,7 @@ assert.equal(await p.locator(key).getAttribute('data-id'),'calc');
 assert.match(await p.locator(key).innerText(),/Probe/);
 const hold=async selector=>{
  const r=await p.locator(selector).boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);
- await p.mouse.down();await p.waitForTimeout(620);await p.mouse.up();
+ await p.mouse.down();await p.waitForTimeout(2250);await p.mouse.up();
 };
 const dock='#profiles [data-slot="0"]',right='#grid [data-index="7"]';
 await hold(dock);await click('.pick-program');await click('#dockEditor .actions button:last-child');

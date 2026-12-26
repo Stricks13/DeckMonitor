@@ -1,0 +1,466 @@
+/* DeckMonitor 0.17 — Aurora Glass refinement layer.
+   Loaded last. Visual only: no layout, sizing, DOM or behaviour changes.
+   Individually designed buttons (.designed without .factoryFinish),
+   custom widget surfaces (.customSurface / data-panel choices),
+   tinted widgets and the transparent dock/media options keep the
+   user's own settings; theme moods still drive --glow/--lit. */
+
+:root{
+  --aurora-mint:#7ef0d4;
+  --aurora-sky:#7cc7ff;
+  --aurora-violet:#b7a6ff;
+  --aurora-warm:#ffd9a8;
+  --aurora-accent:var(--glow,#7ef0d4);
+  --aurora-ink:#f4f8ff;
+  --aurora-dim:#c3d2e8;
+  --aurora-line:rgba(226,240,255,.16);
+  --aurora-line-soft:rgba(226,240,255,.09);
+  --aurora-glass:linear-gradient(150deg,rgba(190,222,255,.14),rgba(120,150,220,.05) 42%,rgba(10,18,42,.42) 100%);
+  --aurora-shadow:0 18px 44px rgba(2,8,26,.38),0 4px 14px rgba(2,8,26,.28);
+  --aurora-inset:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(140,180,255,.10);
+  --aurora-grad:linear-gradient(120deg,var(--aurora-accent),var(--aurora-sky) 58%,var(--aurora-violet));
+}
+
+body{color:var(--aurora-ink);font-family:"Segoe UI Variable Text","Segoe UI","Malgun Gothic",sans-serif}
+
+/* Aurora wash over the wallpaper: colour at the edges, calm in the middle,
+   so any image/video background stays visible but text stays readable. */
+#shade{
+  background:
+    radial-gradient(58vw 44vh at 8% -6%,color-mix(in srgb,var(--aurora-accent) 13%,transparent),transparent 62%),
+    radial-gradient(52vw 46vh at 102% 8%,rgba(151,132,255,.12),transparent 60%),
+    radial-gradient(70vw 40vh at 50% 112%,rgba(64,110,220,.14),transparent 64%),
+    linear-gradient(104deg,rgba(4,12,32,.46),transparent 52%,rgba(4,10,30,.34)),
+    linear-gradient(0deg,rgba(3,8,24,.52),transparent 38%);
+  box-shadow:inset 0 0 22vh rgba(2,7,24,.42);
+}
+body.custom #shade,body.still #shade{
+  background:
+    linear-gradient(104deg,rgba(4,12,32,.40),transparent 52%,rgba(4,10,30,.30)),
+    linear-gradient(0deg,rgba(3,8,24,.48),transparent 38%);
+  box-shadow:inset 0 0 22vh rgba(2,7,24,.40);
+}
+
+/* ── Clock & date ─────────────────────────────────────────────── */
+.clock:not(.tinted) #time{
+  font-weight:200;letter-spacing:-.038em;
+  background:linear-gradient(168deg,#ffffff 18%,color-mix(in srgb,var(--lit,#eaf6ff) 82%,var(--aurora-sky)) 62%,color-mix(in srgb,var(--aurora-accent) 55%,#ffffff));
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;filter:drop-shadow(0 6px 26px rgba(2,10,32,.55));
+}
+.clock:not(.tinted) #seconds{color:var(--aurora-accent);font-weight:300;letter-spacing:.06em;text-shadow:0 2px 14px rgba(2,10,32,.6)}
+#date:not(.tinted){color:color-mix(in srgb,var(--lit,#fff6e8) 88%,#ffffff);letter-spacing:.09em;font-weight:500;text-shadow:0 2px 16px rgba(2,10,32,.65)}
+body.home:not(.studio,.rest) #date.placed::before{
+  background:var(--aurora-grad);height:2px;border-radius:2px;
+  box-shadow:0 0 12px color-mix(in srgb,var(--aurora-accent) 65%,transparent);
+}
+#day{color:var(--aurora-warm);letter-spacing:.46em}
+#day:after{background:linear-gradient(90deg,var(--aurora-warm),transparent)}
+
+/* ── Shared glass surfaces (dock, transport, gear, gauges, extras) ── */
+body.home:not(.studio,.rest) #profiles.placed:not(.customSurface)[data-panel=auto],
+body.home:not(.studio,.rest) footer.glass.transport:not(.customSurface)[data-panel=auto],
+footer.glass.transport:not(.customSurface),
+#options.glass,
+.gauge:not(.customSurface)[data-panel=auto],
+.extra:not(.customSurface){
+  background:var(--aurora-glass),rgba(10,20,46,.34);
+  border:1px solid var(--aurora-line);
+  backdrop-filter:blur(28px) saturate(155%);
+  -webkit-backdrop-filter:blur(28px) saturate(155%);
+  box-shadow:var(--aurora-inset),var(--aurora-shadow);
+}
+body.home:not(.studio,.rest) #profiles.placed{border-radius:3.4vh}
+footer.glass.transport{border-radius:100vh}
+#options.glass{color:var(--aurora-dim);transition:color .18s,border-color .18s,background .18s}
+#options.glass svg{stroke-width:1.6}
+@media(hover:hover){
+  #options.glass:hover{color:#fff;border-color:color-mix(in srgb,var(--aurora-accent) 55%,transparent)}
+}
+
+/* ── App grid buttons (factory finish only; user designs untouched) ── */
+#grid button.factoryFinish[data-finish=crystal]::before{
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.20),rgba(255,255,255,.03) 38%,transparent 55%),
+    radial-gradient(120% 90% at 50% 118%,color-mix(in srgb,var(--tone,var(--aurora-sky)) 20%,transparent),transparent 58%),
+    linear-gradient(165deg,rgba(34,54,102,.52),rgba(12,22,52,.62) 72%);
+  border:1px solid rgba(224,240,255,.20);
+  border-radius:inherit;
+  backdrop-filter:blur(20px) saturate(150%);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -14px 24px rgba(6,12,36,.28),0 12px 28px rgba(2,8,26,.30);
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+@media(hover:hover){
+  #grid button.factoryFinish[data-finish=crystal]:hover::before{
+    border-color:color-mix(in srgb,var(--tone,var(--aurora-sky)) 62%,rgba(255,255,255,.35));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -14px 24px rgba(6,12,36,.22),
+      0 14px 34px rgba(2,8,26,.36),0 0 22px color-mix(in srgb,var(--tone,var(--aurora-sky)) 22%,transparent);
+  }
+}
+#grid button.factoryFinish[data-finish=crystal]:active::before{
+  border-color:color-mix(in srgb,var(--tone,var(--aurora-sky)) 75%,#ffffff);
+  box-shadow:inset 0 2px 10px rgba(4,10,30,.45),inset 0 1px 0 rgba(255,255,255,.22),0 6px 16px rgba(2,8,26,.34);
+}
+#grid button.factoryFinish svg{stroke-width:1.45}
+#grid button.factoryFinish span{letter-spacing:.02em;font-weight:500;color:var(--aurora-ink)}
+#grid button.chosen{outline:2px solid var(--aurora-accent);outline-offset:-2px}
+#grid button.glass.editing:not(.chosen){outline:1.5px dashed color-mix(in srgb,var(--aurora-accent) 80%,#ffffff)}
+
+/* Sensor readouts inside buttons */
+:is(#grid,#visualEditor) .sensor .value{font-weight:500;letter-spacing:-.03em}
+:is(#grid,#visualEditor) .sensor small{color:var(--aurora-dim);letter-spacing:.05em}
+:is(#grid,#visualEditor) .sensor[style*="--percent"]::after{
+  height:4px;border-radius:99px;
+  background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#ffffff) var(--percent),rgba(255,255,255,.16) var(--percent));
+  box-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent);
+}
+
+/* ── Dock ─────────────────────────────────────────────────────── */
+#profiles button:not(.designed){border-radius:2.6vh;transition:background .18s,color .18s}
+#profiles button:not(.designed) span{color:var(--aurora-dim);font-weight:500;letter-spacing:.02em}
+#profiles button:not(.designed) svg{stroke-width:1.5}
+@media(hover:hover){
+  #profiles button:not(.designed,.active):hover{background:rgba(210,232,255,.10)}
+  #profiles button:not(.designed,.active):hover span{color:#fff}
+}
+#profiles button.active:not(.designed){
+  background:var(--aurora-grad);
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 22px color-mix(in srgb,var(--aurora-accent) 34%,transparent);
+}
+#profiles button.active:not(.designed) :is(span,svg){color:#0b1a33;font-weight:650}
+#profiles button.designed.active{outline:2px solid var(--aurora-accent);outline-offset:-2px}
+
+/* ── Media transport ──────────────────────────────────────────── */
+footer.glass.transport #eq{color:var(--aurora-accent)}
+footer.glass.transport strong#song{font-weight:500;letter-spacing:.015em;color:var(--aurora-ink)}
+footer.glass.transport button{border-radius:50%;color:var(--aurora-dim);transition:background .16s,color .16s}
+@media(hover:hover){
+  footer.glass.transport button:not([data-action=play]):hover{background:rgba(210,232,255,.12);color:#fff}
+}
+footer.glass.transport:not(.tinted) button[data-action=play]{
+  background:var(--aurora-grad);color:#0b1a33;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 22px color-mix(in srgb,var(--aurora-accent) 36%,transparent);
+}
+footer.glass.transport button[data-action=play] svg{fill:currentColor}
+
+/* ── Gauges & extra widgets ───────────────────────────────────── */
+.gauge:not(.customSurface)[data-panel=auto]{border-radius:2.8vh}
+.gauge .metricName{letter-spacing:.20em;font-weight:600}
+.gauge .value{font-weight:300;letter-spacing:-.03em}
+.gauge svg.trend{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--trace,#7ef0d4) 55%,transparent))}
+.extra.memo,.extra.world{border-radius:2.4vh;color:var(--aurora-ink)}
+.extra.world .value,.extra.memo{font-variant-numeric:tabular-nums}
+
+/* ── Dialogs: settings, editors, design panels ────────────────── */
+dialog,#settings,#dockEditor,#visualEditor,#widgetDesign,#homePages,.studio #studio{
+  background:linear-gradient(155deg,rgba(30,48,86,.92),rgba(10,18,40,.96) 68%);
+  border:1px solid var(--aurora-line);
+  border-radius:28px;
+  box-shadow:var(--aurora-inset),0 30px 90px rgba(1,5,20,.62);
+  color:var(--aurora-ink);
+  backdrop-filter:blur(30px) saturate(140%);
+  -webkit-backdrop-filter:blur(30px) saturate(140%);
+}
+dialog::backdrop,#settings::backdrop,#visualEditor::backdrop,#homePages::backdrop{
+  background:rgba(3,8,24,.55);backdrop-filter:blur(12px) saturate(120%);
+  -webkit-backdrop-filter:blur(12px) saturate(120%);
+}
+#settings .prefsHead h2{font-weight:650;letter-spacing:-.03em}
+#settings .prefPage{background:rgba(210,232,255,.055);border:1px solid var(--aurora-line-soft);border-radius:22px}
+#settings .prefPage>*+*{box-shadow:inset 0 1px 0 var(--aurora-line-soft)}
+#settings .prefEntry .prefIcon:first-child{
+  background:color-mix(in srgb,var(--accent,var(--aurora-accent)) 16%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent,var(--aurora-accent)) 30%,transparent);
+}
+#settings .prefPage small{color:#a9bcd6}
+#settings .prefsHead #close{
+  background:color-mix(in srgb,var(--aurora-accent) 16%,transparent);
+  border:1px solid color-mix(in srgb,var(--aurora-accent) 38%,transparent);
+  color:color-mix(in srgb,var(--aurora-accent) 72%,#ffffff);border-radius:99px;
+}
+@media(hover:hover){
+  #settings .menu .prefPage button:is(:hover,:focus-visible),#settings .prefsHead button:hover{background-color:rgba(210,232,255,.08)}
+}
+dialog button,#studio button,#caption,#dockEditor :is(button,input,select),#visualEditor :is(button,select){
+  border-radius:16px;border:1px solid var(--aurora-line-soft);
+  background:rgba(210,232,255,.07);color:var(--aurora-ink);
+  transition:background .16s,border-color .16s;
+}
+@media(hover:hover){
+  dialog button:hover,#studio button:hover,#dockEditor button:hover,#visualEditor button:hover{
+    background:rgba(210,232,255,.13);border-color:var(--aurora-line);
+  }
+}
+#close,#cancel,#studio #commit,#studio .selected,#dockEditor button.selected,
+#dockEditor .actions button:last-child,#visualEditor .on,#visualEditor .applyLook,
+#studio #styles,#widgetDesign .apply,#canvasEdit button.primary{
+  background:var(--aurora-grad);color:#0b1a33;font-weight:650;border-color:rgba(255,255,255,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 22px color-mix(in srgb,var(--aurora-accent) 30%,transparent);
+}
+#quit{color:#ffb4a8}
+#settings .menu .prefRow #quit{color:#ffb4a8}
+input[type=range]{accent-color:var(--aurora-accent)}
+#visualEditor input,#studio .ranges input{accent-color:var(--aurora-accent)}
+.ranges output,#visualEditor output{color:color-mix(in srgb,var(--aurora-accent) 70%,#ffffff)}
+#studio #guide{color:var(--aurora-warm)}
+#caption::placeholder{color:#8fa5c2}
+select{background:#16263f;color:var(--aurora-ink);border:1px solid var(--aurora-line);border-radius:14px}
+#settings #language{
+  background:rgba(210,232,255,.08);border:1px solid var(--aurora-line);border-radius:99px;
+  color:color-mix(in srgb,var(--aurora-accent) 70%,#ffffff);
+}
+
+/* Home layout editor */
+#canvasEdit .controls{
+  background:rgba(12,22,48,.88);border:1px solid var(--aurora-line);border-radius:99px;
+  box-shadow:var(--aurora-inset),var(--aurora-shadow);
+  backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%);
+}
+#canvasEdit :is(button,select),#homePages button{border-radius:99px;background:rgba(210,232,255,.08)}
+#canvasEdit [data-piece]{border:1px dashed rgba(226,240,255,.45);border-radius:18px}
+#canvasEdit [data-piece].selected{outline:2px solid var(--aurora-accent);background:color-mix(in srgb,var(--aurora-accent) 10%,transparent)}
+#canvasEdit .resize{background:var(--aurora-grad);color:#0b1a33;border-radius:14px}
+#canvasEdit [data-title]::before{background:rgba(10,20,46,.92);border:1px solid var(--aurora-line-soft);border-radius:99px}
+#canvasEdit .selected[data-title]::before{background:var(--aurora-accent);color:#0b1a33}
+#canvasEdit #designWidget{background:var(--aurora-grad);color:#0b1a33}
+#canvasEdit output{background:rgba(12,22,48,.94);border:1px solid var(--aurora-line);border-radius:99px}
+
+/* ── Detail monitor / mixer / output devices ──────────────────── */
+#inlineDeck{font-family:"Segoe UI Variable Text","Segoe UI","Malgun Gothic",sans-serif}
+#inlineDeck .moduleBar span{font-weight:650;letter-spacing:-.02em}
+#inlineDeck button{border-radius:99px;color:var(--aurora-dim);transition:background .16s,color .16s}
+@media(hover:hover){#inlineDeck button:hover{background:rgba(160,230,255,.12);color:#fff}}
+#inlineDeck button:is(.active,[aria-pressed=true],.outputDevice:disabled){
+  color:color-mix(in srgb,var(--aurora-accent) 75%,#ffffff);
+  box-shadow:inset 0 -2px 0 var(--aurora-accent);
+}
+#monitorPanel h3{color:color-mix(in srgb,var(--aurora-accent) 78%,#ffffff);letter-spacing:.14em;font-weight:650}
+#monitorPanel h3:after{background:linear-gradient(90deg,color-mix(in srgb,var(--aurora-accent) 45%,transparent),transparent)}
+#monitorPanel .reading span{color:var(--aurora-dim);letter-spacing:.04em}
+#monitorPanel .reading strong{font-weight:500}
+.mixRow{border-top:1px solid var(--aurora-line-soft)}
+.mixRow strong{color:color-mix(in srgb,var(--aurora-accent) 75%,#ffffff);font-variant-numeric:tabular-nums}
+.mixRow input{accent-color:var(--aurora-accent)}
+
+/* ── Toast, focus, scrollbars ─────────────────────────────────── */
+#toast{
+  background:rgba(10,20,46,.90);border:1px solid var(--aurora-line);border-radius:99px;
+  box-shadow:var(--aurora-inset),var(--aurora-shadow);
+  backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);
+  color:var(--aurora-ink);letter-spacing:.01em;
+  transition:opacity .25s,transform .25s;transform:translateY(6px);
+}
+#toast.show{transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--aurora-accent);outline-offset:2px;
+}
+*{scrollbar-width:thin;scrollbar-color:rgba(170,205,245,.35) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(170,205,245,.30);border-radius:99px}
+*::-webkit-scrollbar-track{background:transparent}
+
+@media(prefers-reduced-motion:reduce){
+  #toast{transition:none;transform:none}
+}
+
+/* Transparent dock/media (user option): straight aurora underline, no arc. */
+body.clearDock #profiles button.active:not(.designed){border-radius:0;box-shadow:inset 0 -3px 0 var(--aurora-accent)!important}
+body.clearDock #profiles button:not(.designed) span{color:rgba(232,242,255,.82)}
+body.clearDock #profiles button.active:not(.designed) span{color:#a0fffb!important;font-weight:650}
+
+/* Settings scale with the display so it stays touch-friendly at 2560x1600
+   without overflowing small screens. */
+dialog#settings[open]{width:min(720px,94vw);font-size:clamp(16px,1.35vh,21px)}
+#settings .prefsHead h2{font-size:clamp(26px,2.1vh,34px)}
+#settings .prefCopy b{font-size:clamp(18px,1.5vh,23px)}
+#settings .prefPage small{font-size:clamp(14px,1.15vh,17px)}
+#settings .menu .prefRow :is(#homeEdit,#scenes,button){font-size:clamp(17px,1.4vh,22px)}
+#settings .prefEntry .prefIcon:first-child{width:clamp(48px,4.4vh,62px);height:clamp(48px,4.4vh,62px)}
+#settings .prefPage .prefEntry{padding:clamp(20px,2vh,28px)}
+html[lang=en] #settings .prefsHead h2{font-size:clamp(22px,1.8vh,30px)}
+body.home.clearDock:not(.studio) #profiles.placed button.active:not(.designed){border-radius:0}
+
+/* ═══════════════════════════════════════════════════════════════════
+   0.17.1 — Aurora Glass, bold cut.
+   0.17.0 was too subtle to notice. This layer makes the redesign
+   unmistakable at a glance: near-black premium glass, icons in
+   glowing gradient chips, a capsule dock with a gradient active
+   pill, sensor cards with chip labels, a bold gradient clock with
+   pill seconds. Still visual-only; custom designs, custom surfaces,
+   data-panel choices and the transparent dock/media options keep
+   the user's settings (the bar stays transparent, only the active
+   pill / play button gain the gradient). Theme moods still drive
+   --glow/--lit and per-tile --tone identity colours.
+   ═══════════════════════════════════════════════════════════════════ */
+:root{
+  --aurora-panel:linear-gradient(155deg,rgba(26,38,68,.88),rgba(7,12,28,.94) 72%);
+  --aurora-panel-soft:linear-gradient(155deg,rgba(30,44,78,.78),rgba(9,15,34,.88) 72%);
+  --aurora-edge:rgba(196,226,255,.34);
+  --aurora-deep:0 24px 54px rgba(1,5,20,.55),0 6px 18px rgba(1,5,20,.42);
+}
+
+/* Stronger depth wash so the dashboard sits in front of any wallpaper. */
+#shade{
+  background:
+    radial-gradient(46vw 38vh at 4% -4%,color-mix(in srgb,var(--aurora-accent) 20%,transparent),transparent 62%),
+    radial-gradient(44vw 40vh at 104% 4%,rgba(151,132,255,.20),transparent 60%),
+    radial-gradient(66vw 36vh at 50% 114%,rgba(64,110,220,.20),transparent 64%),
+    linear-gradient(104deg,rgba(3,9,26,.55),transparent 52%,rgba(3,8,24,.42)),
+    linear-gradient(0deg,rgba(2,6,20,.62),transparent 40%);
+  box-shadow:inset 0 0 24vh rgba(1,5,18,.55);
+}
+
+/* ── Clock: bold gradient type, seconds as a gradient pill ────── */
+.clock:not(.tinted) #time{font-weight:650;letter-spacing:-.028em}
+.clock:not(.tinted) #seconds{
+  align-self:center;margin:0 0 0 1.4vh;padding:.16em .52em;border-radius:99px;
+  background:var(--aurora-grad);color:#071426;font-weight:750;letter-spacing:.04em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 22px color-mix(in srgb,var(--aurora-accent) 38%,transparent);
+  text-shadow:none;
+}
+body.home:not(.studio,.rest) #date.placed:not(.tinted){
+  background:rgba(7,14,32,.52);border:1px solid var(--aurora-line);border-radius:99px;
+  padding:0 1.3vw;backdrop-filter:blur(18px) saturate(145%);
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 26px rgba(1,5,20,.36);
+  font-weight:600;letter-spacing:.07em;
+}
+body.home:not(.studio,.rest) #date.placed::before{width:2.6vw;height:3px;border-radius:3px}
+
+/* ── App tiles: near-black glass, tone top-light, icon chips ──── */
+#grid button.factoryFinish[data-finish=crystal]::before,
+body[data-mood]:not(.studio) #grid button.factoryFinish[data-finish=crystal]::before{
+  background:
+    radial-gradient(130% 80% at 50% -18%,color-mix(in srgb,var(--tone,var(--aurora-sky)) 34%,transparent),transparent 58%),
+    linear-gradient(158deg,rgba(255,255,255,.13),transparent 40%),
+    linear-gradient(165deg,rgba(24,36,66,.92),rgba(6,11,26,.95) 74%);
+  border:1px solid color-mix(in srgb,var(--tone,var(--aurora-sky)) 38%,rgba(224,240,255,.22));
+  backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:inset 0 2px 0 color-mix(in srgb,var(--tone,var(--aurora-sky)) 55%,transparent),
+    inset 0 1px 0 rgba(255,255,255,.28),inset 0 -18px 28px rgba(2,6,20,.42),
+    0 18px 38px rgba(1,5,20,.46);
+}
+#grid button.factoryFinish[data-finish=crystal]{transition:transform .16s ease}
+@media(hover:hover){
+  #grid button.factoryFinish[data-finish=crystal]:hover{transform:translateY(-.45vh)}
+  #grid button.factoryFinish[data-finish=crystal]:hover::before{
+    border-color:color-mix(in srgb,var(--tone,var(--aurora-sky)) 78%,#ffffff);
+    box-shadow:inset 0 2px 0 var(--tone,var(--aurora-sky)),inset 0 1px 0 rgba(255,255,255,.4),
+      inset 0 -18px 28px rgba(2,6,20,.36),0 24px 46px rgba(1,5,20,.52),
+      0 0 34px color-mix(in srgb,var(--tone,var(--aurora-sky)) 34%,transparent);
+  }
+}
+#grid button.factoryFinish[data-finish=crystal]:active{transform:translateY(.15vh) scale(.975)}
+/* The icon itself sits in a glowing gradient chip. */
+#grid button.factoryFinish[data-finish=crystal] svg{
+  box-sizing:border-box;
+  width:calc(var(--scale,5.3vh)*1.52);height:calc(var(--scale,5.3vh)*1.52);
+  max-width:72%;max-height:58%;padding:calc(var(--scale,5.3vh)*.30);
+  border-radius:31%;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tone,var(--aurora-sky)) 42%,rgba(10,18,42,.55)),
+    color-mix(in srgb,var(--tone,var(--aurora-sky)) 13%,rgba(8,14,34,.72)));
+  border:1px solid color-mix(in srgb,var(--tone,var(--aurora-sky)) 58%,rgba(255,255,255,.25));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -8px 14px rgba(2,6,20,.35),
+    0 10px 24px rgba(1,5,20,.45),0 0 22px color-mix(in srgb,var(--tone,var(--aurora-sky)) 30%,transparent);
+  color:color-mix(in srgb,var(--tone,var(--aurora-sky)) 62%,#ffffff);
+  stroke-width:1.7;filter:none;
+}
+body.home.compact:not(.studio,.rest) #grid button.factoryFinish[data-finish=crystal] svg{
+  width:calc(var(--scale,5.3vh)*var(--density)*1.52);height:calc(var(--scale,5.3vh)*var(--density)*1.52);
+  padding:calc(var(--scale,5.3vh)*var(--density)*.30);
+}
+#grid button.factoryFinish span{font-weight:650;letter-spacing:.03em;color:#f6faff}
+
+/* ── Sensor cards: dark card, chip label, big bold number ─────── */
+body.home:not(.studio,.rest) .gauge.placed:not(.customSurface)[data-panel=auto],
+.gauge:not(.customSurface)[data-panel=auto]{
+  background:var(--aurora-panel)!important;
+  border:1px solid var(--aurora-edge)!important;
+  border-radius:3vh!important;
+  backdrop-filter:blur(26px) saturate(150%)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(150%)!important;
+  box-shadow:inset 4px 0 0 var(--trace,#7ef0d4),inset 0 1px 0 rgba(255,255,255,.26),var(--aurora-deep)!important;
+  filter:none;
+}
+.gauge .metricName{
+  background:color-mix(in srgb,var(--trace,#7ef0d4) 20%,rgba(7,14,32,.65));
+  border:1px solid color-mix(in srgb,var(--trace,#7ef0d4) 48%,transparent);
+  border-radius:99px;padding:.34em .85em .34em .7em;
+  font-weight:750;letter-spacing:.18em;
+  box-shadow:0 0 16px color-mix(in srgb,var(--trace,#7ef0d4) 26%,transparent);
+}
+body.home[data-mood=aqua] .gauge.placed .metricName{font-size:min(1.7vh,2.2vw)}
+.gauge .value,.gauge strong{font-weight:650;letter-spacing:-.035em}
+body.home[data-mood=aqua] .gauge.placed .value{font-size:inherit}
+.gauge svg.trend{filter:drop-shadow(0 0 9px color-mix(in srgb,var(--trace,#7ef0d4) 72%,transparent))}
+.gauge svg.trend :is(path,polyline){stroke-width:3}
+
+/* ── Capsule dock: floating pill bar, gradient active pill ────── */
+body.home:not(.studio,.rest):not(.clearDock) #profiles.placed:not(.customSurface)[data-panel=auto]{
+  background:var(--aurora-panel-soft);
+  border:1px solid var(--aurora-edge);
+  border-radius:100vh;
+  padding:1.15vh .9vw;gap:.55vw;
+  backdrop-filter:blur(30px) saturate(155%);
+  -webkit-backdrop-filter:blur(30px) saturate(155%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),var(--aurora-deep);
+}
+#profiles button:not(.designed){border-radius:100vh}
+#profiles button:not(.designed) span{font-weight:600}
+#profiles button.active:not(.designed){
+  background:var(--aurora-grad);
+  border:1px solid rgba(255,255,255,.65);border-radius:100vh;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 30px color-mix(in srgb,var(--aurora-accent) 42%,transparent);
+}
+#profiles button.active:not(.designed) :is(span,svg){color:#071426!important;font-weight:750}
+/* Transparent dock option: bar stays clear, active item is a pill. */
+body.clearDock.home:not(.studio) #profiles.placed button.active:not(.designed){
+  background:var(--aurora-grad);border-radius:100vh;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 30px color-mix(in srgb,var(--aurora-accent) 42%,transparent)!important;
+}
+body.clearDock #profiles button.active:not(.designed) :is(span,svg){color:#071426!important;font-weight:750}
+
+/* ── Media pill + gear ────────────────────────────────────────── */
+body.home:not(.studio,.rest):not(.clearMedia) footer.glass.transport.placed:not(.customSurface)[data-panel=auto],
+footer.glass.transport:not(.customSurface){
+  background:var(--aurora-panel-soft);
+  border:1px solid var(--aurora-edge);border-radius:100vh;
+  backdrop-filter:blur(30px) saturate(155%);
+  -webkit-backdrop-filter:blur(30px) saturate(155%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),var(--aurora-deep);
+}
+footer.glass.transport strong#song{font-weight:650}
+footer.glass.transport:not(.tinted) button[data-action=play]{
+  background:var(--aurora-grad);color:#071426;transform:scale(1.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 30px color-mix(in srgb,var(--aurora-accent) 45%,transparent);
+}
+body.clearMedia footer.glass.transport:not(.tinted) button[data-action=play]{
+  background:var(--aurora-grad);border-radius:50%;color:#071426;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 30px color-mix(in srgb,var(--aurora-accent) 45%,transparent);
+}
+body.clearMedia footer.glass.transport button[data-action=play] svg{color:#071426}
+footer.glass.transport #eq b{background:linear-gradient(180deg,var(--aurora-accent),var(--aurora-violet))}
+#options.glass{
+  background:var(--aurora-panel-soft);border:1px solid var(--aurora-edge);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),var(--aurora-deep);color:#eaf4ff;
+}
+@media(hover:hover){
+  #options.glass:hover{color:#fff;border-color:color-mix(in srgb,var(--aurora-accent) 70%,#ffffff);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),var(--aurora-deep),
+      0 0 26px color-mix(in srgb,var(--aurora-accent) 36%,transparent)}
+}
+@media(prefers-reduced-motion:reduce){
+  #grid button.factoryFinish[data-finish=crystal]{transition:none}
+  #grid button.factoryFinish[data-finish=crystal]:hover{transform:none}
+}
+
+/* 0.17.1 preview polish: sans numerals/labels, trace-coloured values,
+   dock active pill inset from the bar edges. */
+#date.placed,.gauge .metricName,.gauge [data-meter],.gauge .value{
+  font-family:"Segoe UI Variable Text","Segoe UI","Malgun Gothic",sans-serif}
+.gauge .value{color:color-mix(in srgb,var(--trace,#7ef0d4) 68%,#ffffff)!important}
+body.home:not(.studio,.rest) #profiles.placed button:not(.designed){margin:.55vh .28vw}

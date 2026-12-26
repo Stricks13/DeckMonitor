@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    const items={
      clock:box(.054,.06,.29,.17),date:box(.061,.231,.32,.055),
      meter0:box(.054,.365,.151,.069),ram:box(.054,.454,.151,.069),cpu:box(.054,.542,.151,.069),
-     media:box(.142,.771,.712,.052),profiles:box(.144,.84,.712,.129),
+     media:box(.142,.771,.712,.052),profiles:box(.144,.862,.712,.129),
      settings:box(.005,.938,.035,.056)
    };
    keys.forEach((k,i)=>items[k]=box(.638+i%3*.107,.14+Math.floor(i/3)*.144,.088,.116));
@@ -18,6 +18,30 @@ document.addEventListener('DOMContentLoaded',()=>{
  const picker=document.createElement('select');picker.ariaLabel=tdText('배치할 항목');bar.append(picker);
  const message=document.createElement('output');overlay.append(bar,message);body.append(overlay);
  let draft=null,current=null,selected,notice;
+ // WYSIWYG editing: the arrangement is kept per window-size bucket
+ // (narrow portrait/small vs wide). Opening the editor snapshots the
+ // rectangles currently on screen into the draft, so the edit canvas
+ // matches the live screen pixel for pixel at the current size, and
+ // saving a narrow edit never rewrites the wide arrangement (or the
+ // other way round). Coordinates stay relative (0..1), so a bucket
+ // scales proportionally when the window changes size.
+ let draftBucket=null;
+ const bucketName=()=>innerHeight<=560?'short':innerWidth<=900||innerWidth/innerHeight<1.05?'narrow':'wide';
+ const itemsOf=(state,bucket)=>bucket!=='wide'&&state?.buckets?.[bucket]?.items
+   ?state.buckets[bucket].items:state?.items;
+ function snapshot(bucket){
+   const base=itemsOf(current,bucket)||preset().items;
+   const items=structuredClone(base);
+   for(const [id,node] of Object.entries(widgets())){
+     if(!node||base[id]?.hidden)continue;
+     const r=node.getBoundingClientRect();
+     if(r.width<8||r.height<8)continue;
+     const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+     items[id]={x:clamp(r.left/innerWidth,0,.999),y:clamp(r.top/innerHeight,0,.999),
+       w:clamp(r.width/innerWidth,.001,1),h:clamp(r.height/innerHeight,.001,1),hidden:false};
+   }
+   return items;
+ }
  const handles=new Map();
  const history=[];
  let moving=false;
@@ -29,7 +53,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const widgetAt=target=>Object.entries(widgets()).find(([,node])=>node?.contains(target))?.[0];
  function info(s){message.textContent=s;clearTimeout(notice);notice=setTimeout(()=>message.textContent='',1900)}
  function load(){
-   try{current=H.load(profile())||tide();current.items={...preset().items,...current.items}}catch{current=preset();toast(tdText('배치 파일을 읽지 못했습니다'))}
+   try{current=H.load(profile())||tide();current.items={...preset().items,...current.items};for(const b of ['narrow','short'])if(current.buckets?.[b])current.buckets[b].items={...preset().items,...current.buckets[b].items}}catch{current=preset();toast(tdText('배치 파일을 읽지 못했습니다'))}
    paint();
  }
  function bounds(items){
@@ -41,16 +65,20 @@ document.addEventListener('DOMContentLoaded',()=>{
  function paint(){
    const state=draft||current;
    const percent=state?.density||100;
-   Widgets.sync(state.items);
+   const bucket=draft?draftBucket:bucketName();
+   const items=draft?draft.items:itemsOf(state,bucket);
+   body.classList.toggle('bucket-narrow',bucket==='narrow'&&!!state?.buckets?.narrow);
+   body.classList.toggle('bucket-short',bucket==='short'&&!!state?.buckets?.short);
+   Widgets.sync(items);
    const mood=state.design?.mood||'classic';
    body.dataset.mood=mood;theme.value=mood;
    body.classList.toggle('landscape',!!state.design?.landscape);
    composition.value=state.design?.tide?'tide':state.design?.landscape?'vista':'standard';
-   const panel=bounds(state.items);
+   const panel=bounds(items);
    const together=keys.every(k=>{
-      const r=state.items[k];
-      return !r.hidden&&Math.abs(r.x-state.items.key0.x-(+k.slice(3)%3)*.098*percent/80)<.001&&
-       Math.abs(r.y-state.items.key0.y-Math.floor(+k.slice(3)/3)*.151*percent/80)<.001&&
+      const r=items[k];
+      return !r.hidden&&Math.abs(r.x-items.key0.x-(+k.slice(3)%3)*.098*percent/80)<.001&&
+       Math.abs(r.y-items.key0.y-Math.floor(+k.slice(3)/3)*.151*percent/80)<.001&&
        Math.abs(r.w-.086*percent/80)<.001&&Math.abs(r.h-.131*percent/80)<.001;
    });
    housing.hidden=!state.design?.landscape||!together;
@@ -63,7 +91,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    body.classList.toggle('home',!!state);
    for(const [id,node] of Object.entries(widgets())){
      if(!node)continue;
-     const r=state?.items[id];node.classList.toggle('placed',!!r);node.classList.toggle('absent',!!r?.hidden);
+     const r=items?.[id];node.classList.toggle('placed',!!r);node.classList.toggle('absent',!!r?.hidden);
      if(!r)continue;
      const p=H.rect(r,innerWidth,innerHeight);
      for(const k in p)node.style.setProperty('--'+k,p[k]+'px');
@@ -116,7 +144,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    InlineDeck.close();$('settings').close();
    const initial=target&&widgetAt(target);
    history.length=0;undo.disabled=true;
+   draftBucket=bucketName();
    draft=structuredClone(current||preset());
+   draft.items=snapshot(draftBucket);
    overlay.hidden=false;body.classList.add('arranging');previewMode(false);
    for(const n of [grid,nav,$('options'),$('cpuGauge'),$('ramGauge'),document.querySelector('footer')])n.inert=true;
    select(initial||'clock');
@@ -127,8 +157,15 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(save){
      try{
        if(!localStorage.getItem('touchdeck-before-011'))localStorage.setItem('touchdeck-before-011',JSON.stringify(current));
-       H.save(profile(),draft);current=draft}catch{info(tdText('저장 실패 · 기존 배치는 유지됩니다'));return}
+       const next=structuredClone(current||preset());
+       next.snap=draft.snap;next.density=draft.density;next.design=draft.design;
+       if(draft.buckets)next.buckets=structuredClone(draft.buckets);
+       if(draftBucket!=='wide'){
+         next.buckets={...(next.buckets||{}),[draftBucket]:{items:structuredClone(draft.items)}};
+       }else next.items=structuredClone(draft.items);
+       H.save(profile(),next);current=next}catch{info(tdText('저장 실패 · 기존 배치는 유지됩니다'));return}
    }
+   draftBucket=null;
    overlay.classList.remove('previewing');overlay.hidden=true;draft=null;body.classList.remove('arranging');
    for(const n of [grid,nav,$('options'),$('cpuGauge'),$('ramGauge'),document.querySelector('footer')])n.inert=false;
    paint();schedule();
@@ -218,6 +255,16 @@ document.addEventListener('DOMContentLoaded',()=>{
        paint()});
  });
  design.id='designWidget';
+ const detail=button(bar,tdText('상세 설정'),()=>{
+   const el=selected==='media'?'media':selected==='profiles'||selected==='dock'?'dock'
+     :keys.includes(selected)?'tile':'panel';
+   window.ModeDesign?.open(el,'classic');
+ });
+ detail.id='detailDesign';
+ const hub=button(bar,tdText('설정 허브'),()=>{
+   const dlg=$('settings');if(dlg&&!dlg.open)dlg.showModal();
+ });
+ hub.id='settingsHub';
  const undo=button(bar,tdText('되돌리기'),()=>{
    const last=history.pop();if(!last)return;
    draft=last.state;select(last.id);undo.disabled=!history.length;
@@ -304,7 +351,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    for(const page of pages())button(overview,page.getAttribute("aria-label"),()=>{overview.close();page.click()});
    button(overview,tdText('배치 편집'),()=>{overview.close();open()});overview.showModal();
  }
- const canEdit=()=>!draft&&!editMode&&!body.matches('.dim,.rest,.studio')&&!document.querySelector('dialog[open]');
+ // Home gestures (long-press / swipe) belong to the classic screen only.
+ // On the overlay layouts (G/H/I/compact) a long press must reach that
+ // layout's own handler (button editor); letting it fall through here
+ // opened the placement editor at the same time and stacked two editors.
+ const canEdit=()=>!draft&&!editMode&&!body.matches('.dim,.rest,.studio')&&
+   (!body.dataset.layout||body.dataset.layout==='classic')&&
+   !document.querySelector('dialog[open],.lx-root,.lx-switcher');
  function editItem(target){
    const slot=target.closest('[data-slot]'),key=target.closest('#grid [data-index]');
    if(slot)window.editDock(+slot.dataset.slot);
@@ -322,4 +375,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.addEventListener('resize',paint);
  new MutationObserver(()=>{if(!draft)load()}).observe(grid,{childList:true});
  load();
+ window.DeckHome={reload:load,tide};
 });

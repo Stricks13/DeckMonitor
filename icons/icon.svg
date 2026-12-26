@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1533"/><stop offset=".55" stop-color="#12245a"/><stop offset="1" stop-color="#251b57"/>
+    </linearGradient>
+    <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#35e0c0"/><stop offset=".52" stop-color="#57b7ff"/><stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17325f" stop-opacity=".96"/><stop offset="1" stop-color="#101d42" stop-opacity=".96"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ff2d2"/><stop offset="1" stop-color="#22b8cf"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#5b8cff"/></linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+    <linearGradient id="peach" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff9d9d"/></linearGradient>
+    <radialGradient id="glowMint"><stop offset="0" stop-color="#1ee6c3" stop-opacity=".55"/><stop offset="1" stop-color="#1ee6c3" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowViolet"><stop offset="0" stop-color="#7c5cff" stop-opacity=".62"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowBlue"><stop offset="0" stop-color="#2f9dff" stop-opacity=".42"/><stop offset="1" stop-color="#2f9dff" stop-opacity="0"/></radialGradient>
+    <clipPath id="clip"><rect x="30" y="30" width="452" height="452" rx="112"/></clipPath>
+  </defs>
+  <rect x="30" y="30" width="452" height="452" rx="112" fill="url(#bg)"/>
+  <g clip-path="url(#clip)">
+    <circle cx="118" cy="96" r="190" fill="url(#glowMint)"/>
+    <circle cx="420" cy="120" r="205" fill="url(#glowViolet)"/>
+    <circle cx="390" cy="438" r="190" fill="url(#glowBlue)"/>
+    <path d="M-20 390 C120 300 210 430 340 340 C430 278 500 320 540 280 L540 540 L-20 540Z" fill="#081126" opacity=".38"/>
+  </g>
+  <rect x="31" y="31" width="450" height="450" rx="111" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="2"/>
+  <ellipse cx="256" cy="414" rx="170" ry="30" fill="url(#glowMint)" opacity=".55"/>
+  <rect x="88" y="104" width="336" height="240" rx="40" fill="url(#screen)" stroke="url(#aurora)" stroke-width="10"/>
+  <rect x="104" y="120" width="304" height="208" rx="28" fill="#ffffff" opacity=".045"/>
+  <circle cx="132" cy="146" r="8" fill="#5ff2d2"/><circle cx="160" cy="146" r="8" fill="#ffffff" opacity=".34"/><circle cx="188" cy="146" r="8" fill="#ffffff" opacity=".18"/>
+  <rect x="122" y="176" width="128" height="118" rx="26" fill="url(#mint)"/>
+  <circle cx="186" cy="220" r="27" fill="none" stroke="#07304a" stroke-width="11" stroke-linecap="round" stroke-dasharray="128 44" transform="rotate(-38 186 220)"/>
+  <circle cx="186" cy="220" r="7" fill="#07304a"/>
+  <rect x="148" y="266" width="76" height="12" rx="6" fill="#07304a" opacity=".55"/>
+  <rect x="270" y="176" width="118" height="52" rx="20" fill="url(#sky)"/>
+  <path d="M292 204h18l12-14 16 24 14-10h14" fill="none" stroke="#0b2d5c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="270" y="242" width="54" height="52" rx="18" fill="url(#violet)"/>
+  <path d="M292 256l24 12-24 12z" fill="#24124d"/>
+  <rect x="334" y="242" width="54" height="52" rx="18" fill="url(#peach)"/>
+  <path d="M346 262h8l12-11v34l-12-11h-8z" fill="#5c2a20"/>
+  <path d="M365 260c7 5 7 11 0 16" fill="none" stroke="#5c2a20" stroke-width="6" stroke-linecap="round"/>
+  <path d="M232 344h48l14 48h-76z" fill="#dbeafe"/>
+  <rect x="168" y="392" width="176" height="20" rx="10" fill="url(#aurora)"/>
+</svg>

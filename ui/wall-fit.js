@@ -22,6 +22,7 @@
     tdText('<label for="wfy">세로 <output id="wfyo">50%</output></label>')+
     '<input type="range" id="wfy" name="y" min="0" max="100" value="50">'+
     tdText('<button type="button" class="resetFit">초기화</button>')+
+    tdText('<button type="button" class="toggleUiFit">화면 요소 보이기</button>')+
     tdText('<button type="button" class="cancelFit">취소</button>')+
     tdText('<button type="button" class="saveFit">저장</button></form>');
   document.body.appendChild(dlg);
@@ -45,14 +46,22 @@
   dlg.querySelector('.cancelFit').addEventListener('click',close);
   dlg.querySelector('.saveFit').addEventListener('click',function(){
     try{save(readForm())}catch{dlg.querySelector('p').textContent=tdText('배경 구도를 저장하지 못했습니다');return}
-    cur=readForm();apply(cur);dlg.close();
+    cur=readForm();apply(cur);dlg.close();document.body.classList.remove('wall-fitting','wall-fit-show-ui');
+  });
+  dlg.querySelector('.toggleUiFit').addEventListener('click',function(){
+    var show=document.body.classList.toggle('wall-fit-show-ui');
+    this.textContent=tdText(show?'화면 요소 숨기기':'화면 요소 보이기');
   });
 
-  function close(){dlg.close();apply(prev||cur);}
+  function close(){dlg.close();apply(prev||cur);document.body.classList.remove('wall-fitting','wall-fit-show-ui');}
   function open(){
     prev=Object.assign({},cur);sync(prev);
     var sd=document.getElementById('settings');
     if(sd&&sd.open)sd.close();
+    // Sharp preview: no backdrop blur, no shade, UI hidden by default
+    document.body.classList.add('wall-fitting');
+    document.body.classList.remove('wall-fit-show-ui');
+    dlg.querySelector('.toggleUiFit').textContent=tdText('화면 요소 보이기');
     dlg.showModal();
   }
 

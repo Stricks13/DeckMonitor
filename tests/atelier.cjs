@@ -16,14 +16,14 @@ await p.goto(require('url').pathToFileURL(process.cwd()+'/ui/index.html').href);
 // Legacy saved layout must remain editable after upgrading.
 await p.evaluate(()=>HomeLayout.save('desktop-v2',Widgets.preset()));await p.reload();
 const click=s=>p.locator(s).click(),bar=t=>click('#canvasEdit button:text-is("'+t+'")');
-const open=async()=>{await click('#options');await click('#pref-home');await click('#homeEdit')};
-await click('#options');await click('#pref-home');await click('#scenes');await p.selectOption('#composition','vista');await p.selectOption('#homeDensity','80');
+const open=async()=>{await click('#options');await click('#pref-design');await click('#homeEdit')};
+await click('#options');await click('#pref-design');await click('#scenes');await p.selectOption('#composition','vista');await p.selectOption('#homeDensity','80');
 const shot=async name=>{await p.waitForTimeout(450);await p.screenshot({path:'docs/'+name+'.jpg',quality:93})};
 await bar('저장');await p.reload();await p.waitForTimeout(1400);
 assert.equal(await p.locator('body').getAttribute('data-mood'),'ember');
 await shot('ember');
 for(const name of ['luna','ink','ember']){
- await click('#options');await click('#pref-home');await click('#scenes');await p.selectOption('#theme',name);
+ await click('#options');await click('#pref-design');await click('#scenes');await p.selectOption('#theme',name);
  await bar('저장');await shot(name)
 }
 await open();await p.selectOption('#addWidget','meter');

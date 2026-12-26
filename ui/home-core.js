@@ -28,10 +28,7 @@
     return {x:p.x/w,y:p.y/h,w:p.w/w,h:p.h/h,hidden:r.hidden};
   }
 
-  function validate(layout) {
-    if (!layout || typeof layout !== 'object' || Array.isArray(layout)) throw new Error('HomeLayout: bad layout');
-    if (typeof layout.snap !== 'boolean') throw new Error('HomeLayout: snap must be boolean');
-    var items = layout.items;
+  function validateItems(items) {
     if (!items || typeof items !== 'object' || Array.isArray(items)) throw new Error('HomeLayout: bad items');
     Object.keys(items).forEach(function (id) {
       if (!Object.hasOwn(IDSET,id)) throw new Error('HomeLayout: unsafe id "' + id + '"');
@@ -41,12 +38,31 @@
       if (!num(it.x, 0, 1) || !num(it.y, 0, 1) || !num(it.w, 0.001, 1) || !num(it.h, 0.001, 1)) throw new Error('HomeLayout: bad rect "' + id + '"');
       if (typeof it.hidden !== 'boolean') throw new Error('HomeLayout: hidden must be boolean "' + id + '"');
     });
+  }
+
+  // A layout may carry per-size-bucket item sets (currently "narrow" for
+  // portrait/small windows) so editing at one window size never rewrites
+  // the arrangement the user tuned at another. Items are relative
+  // (0..1 of the window), so a bucket scales with the window.
+  function validate(layout) {
+    if (!layout || typeof layout !== 'object' || Array.isArray(layout)) throw new Error('HomeLayout: bad layout');
+    if (typeof layout.snap !== 'boolean') throw new Error('HomeLayout: snap must be boolean');
+    validateItems(layout.items);
+    if (layout.buckets != null) {
+      if (typeof layout.buckets !== 'object' || Array.isArray(layout.buckets)) throw new Error('HomeLayout: bad buckets');
+      Object.keys(layout.buckets).forEach(function (name) {
+        if (name !== 'narrow' && name !== 'short') throw new Error('HomeLayout: bad bucket "' + name + '"');
+        var bucket = layout.buckets[name];
+        if (!bucket || typeof bucket !== 'object') throw new Error('HomeLayout: bad bucket');
+        validateItems(bucket.items);
+      });
+    }
     return layout;
   }
 
   function save(profileId, layout) {
     validate(layout);
-    var k = key(profileId), json = JSON.stringify({ v: VER, snap: layout.snap, items: layout.items, density:layout.density, design:layout.design });
+    var k = key(profileId), json = JSON.stringify({ v: VER, snap: layout.snap, items: layout.items, buckets: layout.buckets, density:layout.density, design:layout.design });
     try { localStorage.setItem(k, json); } catch (e) { throw new Error('HomeLayout: save failed: ' + e.message); }
   }
 
@@ -57,13 +73,13 @@
     var data;
     try { data = JSON.parse(raw); } catch (e) { throw new Error('HomeLayout: corrupt data for profile "' + profileId + '"'); }
     if (!data || data.v !== VER) throw new Error('HomeLayout: unsupported version');
-    const saved=validate({ snap: data.snap, items: data.items });
+    const saved=validate({ snap: data.snap, items: data.items, buckets: data.buckets });
     if([70,75,80,85,90,95,100].includes(data.density))saved.density=data.density;
     if(data.design&&typeof data.design==='object')saved.design=data.design;
     return saved;
   }
 
-  function encode(layout) { validate(layout); return JSON.stringify({ v: VER, snap: layout.snap, items: layout.items, density:layout.density }); }
+  function encode(layout) { validate(layout); return JSON.stringify({ v: VER, snap: layout.snap, items: layout.items, buckets: layout.buckets, density:layout.density }); }
 
   function decode(str) {
     if (typeof str !== 'string') throw new Error('HomeLayout: bad string');
@@ -71,7 +87,7 @@
     try { data = JSON.parse(str); } catch (e) { throw new Error('HomeLayout: invalid JSON'); }
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('HomeLayout: bad export');
     if (data.v !== VER) throw new Error('HomeLayout: unsupported version');
-    const decoded=validate({ snap: data.snap, items: data.items });
+    const decoded=validate({ snap: data.snap, items: data.items, buckets: data.buckets });
     if([70,75,80,85,90,95,100].includes(data.density))decoded.density=data.density;
     return decoded;
   }
