@@ -2,12 +2,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
- const p=await browser.newPage({viewport:{width:390,height:844}});
+ const p=await browser.newPage({locale:"ko-KR",viewport:{width:390,height:844}});
  p.setDefaultTimeout(7000);
  const errors=[];p.on("pageerror",e=>errors.push(e.stack));
  await p.addInitScript(()=>{
    window.calls=[];window.sent=[];
-   const saved={id:"pc_12345678",pin:"a".repeat(64),token:"b".repeat(64),host:"192.168.1.18",port:47821,name:"Desktop"};
+   const saved={id:"pc_12345678",pin:"a".repeat(64),token:"b".repeat(64),host:"192.168.25.18",port:47821,name:"Desktop"};
    if(!sessionStorage.paired){
      localStorage.setItem("dm.pcs",JSON.stringify([saved]));
      localStorage.setItem("dm.last",JSON.stringify(saved.id));
@@ -28,18 +28,18 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.waitForFunction(()=>calls.length===1);
  await p.evaluate(()=>deckEvent("close",1,"NET-02A"));
  await p.click("#routeBtn");
- assert.deepEqual(await p.evaluate(()=>calls[1]),["wifi",2,"192.168.1.18",47821,"a".repeat(64)]);
+ assert.deepEqual(await p.evaluate(()=>calls[1]),["wifi",2,"192.168.25.18",47821,"a".repeat(64)]);
  assert.equal(await p.evaluate(()=>sent.length),0);
  await p.evaluate(()=>{success(2);localStorage.clear()});
  assert(await p.isVisible("#scr-deck"));
  await p.reload();await p.waitForFunction(()=>calls.length===1);
  assert.equal(await p.evaluate(()=>calls[0][0]),"wifi");
  await p.evaluate(()=>{
-   deckEvent("found",0,JSON.stringify({id:"pc_12345678",host:"192.168.1.42",port:50000}));
+   deckEvent("found",0,JSON.stringify({id:"pc_12345678",host:"192.168.25.42",port:50000}));
    deckEvent("close",1,"NET-02A");
  });
  await p.waitForFunction(()=>calls.length===2);
- assert.deepEqual(await p.evaluate(()=>calls[1]),["wifi",2,"192.168.1.42",50000,"a".repeat(64)]);
+ assert.deepEqual(await p.evaluate(()=>calls[1]),["wifi",2,"192.168.25.42",50000,"a".repeat(64)]);
  assert.equal(await p.evaluate(()=>JSON.parse(sessionStorage.paired).pcs[0].port),47821);
  await p.evaluate(()=>success(2));
  assert.equal(await p.evaluate(()=>sent[0].payload.token),"b".repeat(64));
@@ -48,7 +48,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.waitForFunction(()=>calls.length===3);
  await p.evaluate(()=>{deckEvent("close",2,"late");success(3)});
  assert(await p.isVisible("#scr-deck"));
- await p.click("[data-nav=settings]");await p.click("#unpairBtn");
+ await p.click("[data-nav=settings]");await p.click("#unpairBtn");await p.click("#confirmForget");
  await p.reload();await p.waitForTimeout(500);
  assert.equal(await p.evaluate(()=>calls.length),0);
  assert.deepEqual(errors,[]);console.log("Reopen, Wi-Fi opt-in, address migration, stale socket and removal OK");

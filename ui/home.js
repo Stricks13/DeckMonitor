@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const widgetAt=target=>Object.entries(widgets()).find(([,node])=>node?.contains(target))?.[0];
  function info(s){message.textContent=s;clearTimeout(notice);notice=setTimeout(()=>message.textContent='',1900)}
  function load(){
-   try{current=H.load(profile())||tide();current.items={...preset().items,...current.items};for(const b of ['narrow','short'])if(current.buckets?.[b])current.buckets[b].items={...preset().items,...current.buckets[b].items}}catch{current=preset();toast(tdText('배치 파일을 읽지 못했습니다'))}
+   try{current=H.load(profile())||(body.dataset.skin?preset():tide());current.items={...preset().items,...current.items};for(const b of ['narrow','short'])if(current.buckets?.[b])current.buckets[b].items={...preset().items,...current.buckets[b].items}}catch{current=preset();toast(tdText('배치 파일을 읽지 못했습니다'))}
    paint();
  }
  function bounds(items){
@@ -373,6 +373,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(draft&&!document.querySelector('#widgetDesign[open]')){e.stopImmediatePropagation();if(e.key==='Escape')exit(false)}
  },true);
  window.addEventListener('resize',paint);
+ window.addEventListener("home-skin",()=>{if(!draft)load()});
  new MutationObserver(()=>{if(!draft)load()}).observe(grid,{childList:true});
  load();
  window.DeckHome={reload:load,tide};

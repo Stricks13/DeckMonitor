@@ -2,7 +2,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
- const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+ const p=await browser.newPage({locale:"ko-KR",viewport:{width:390,height:844},hasTouch:true});
  p.setDefaultTimeout(4500);
  const errors=[];p.on("pageerror",e=>{errors.push(e.message);console.log(e.stack)});
  await p.addInitScript(()=>{window.DeckNative={discover(){},vibrate(){},awake(){},display(...a){window.displayArgs=a},plugged(){return false}}});

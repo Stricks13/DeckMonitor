@@ -1,0 +1,125 @@
+#skinPicker{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;padding:12px}
+#skinPicker b{grid-column:1/-1;font-size:16px}
+#skinPicker button{display:flex;align-items:center;gap:9px;font-size:14px;min-height:42px;padding:8px 10px;border:1px solid #ffffff29;border-radius:12px;background:#ffffff09;color:white}
+#skinPicker button:before{content:"";width:22px;height:22px;border:1px solid #ffffff55;border-radius:7px;background:linear-gradient(145deg,#2956ae,#ffb672)}
+#skinPicker [data-choice=light]:before{background:linear-gradient(135deg,white 65%,#215bff 65%)}
+#skinPicker [data-choice=oled]:before{background:linear-gradient(135deg,black 65%,#c1fc39 65%)}
+#skinPicker [data-choice=original]:before{background:linear-gradient(135deg,#652b94,#394988)}
+#skinPicker button[aria-pressed=true]{border-color:#89edda;background:#64f5de22}
+body[data-skin=glass]{--sk-bg:linear-gradient(150deg,#344c74bb,#10203dd6);--sk-line:#c9e1ff44;--sk-fg:#f7faff;--sk-icon:#f7faff;--sk-pop:#ffd098;--sk-active:#30202c;--sk-round:2.4vh;--sk-graph:#74f5da;--sk-ram:#dfb7ff}
+body[data-skin=light]{--sk-bg:linear-gradient(155deg,#fffffff7,#edf3fdf2);--sk-line:#b9c9dd;--sk-fg:#112344;--sk-icon:#184be4;--sk-pop:#194fda;--sk-active:white;--sk-round:1.9vh;--sk-graph:#1252db;--sk-ram:#5341c2}
+body[data-skin=oled]{--sk-bg:#0b0c0e;--sk-line:#383b3d;--sk-fg:#fafafa;--sk-icon:white;--sk-pop:#c4ff31;--sk-active:#111402;--sk-round:1.2vh;--sk-graph:#c4ff31;--sk-ram:#49ebdf}
+body.home[data-skin]:not(.studio,.rest,.arranging,.dim):is([data-layout=classic],:not([data-layout])){
+ & #profiles.placed:not(.customSurface), & footer.placed:not(.customSurface), & .gauge.placed:not(.customSurface), & #options.glass{
+  background:var(--sk-bg)!important;border:1px solid var(--sk-line)!important;border-radius:var(--sk-round)!important;
+  box-shadow:inset 0 1px #ffffff12,0 .45vh 1.5vh #00143414!important;color:var(--sk-fg)!important;text-shadow:none!important;
+ }
+ & #profiles.placed button:is(.factoryFinish,:not(.designed)){border:0!important;background:none!important;color:var(--sk-fg)!important;box-shadow:none!important;border-radius:var(--sk-round)}
+ & #profiles.placed button.active:is(.factoryFinish,:not(.designed)), & footer.placed button[data-action=play]{background:var(--sk-pop)!important;color:var(--sk-active)!important}
+ & #grid button.placed:is(.factoryFinish,:not(.designed)) :is(svg,span), & #profiles.placed button:is(.factoryFinish,:not(.designed)) :is(span,svg), & footer.placed :is(button,svg,#song), & #options.glass svg, & .gauge.placed:not(.customSurface) :is(.metricName,.value){color:inherit!important;text-shadow:none!important;filter:none!important}
+ & #grid button.placed:is(.factoryFinish,:not(.designed)) svg, & #profiles.placed button:not(.designed,.active) svg{color:var(--sk-icon)!important;stroke-width:1.75}
+ & .gauge.placed:not(.customSurface) [data-meter] svg{color:var(--sk-graph)!important}
+ & #ramGauge.placed:not(.customSurface) [data-meter] svg{color:var(--sk-ram)!important}
+ & #grid button.placed:is(.factoryFinish,:not(.designed)):hover{border-color:var(--sk-pop)!important}
+ & #grid button.placed:is(.factoryFinish,:not(.designed)):active{scale:.97}
+ &:is([data-skin=light],[data-skin=oled]).bundledWall:not(.solid-bg) #shade{opacity:1!important;background:#fafcffed!important;box-shadow:none!important}
+ &[data-skin=oled].bundledWall:not(.solid-bg) #shade{background:black!important}
+ &.bundledWall:not(.solid-bg) :is(#time,#seconds,#date){color:var(--sk-fg)!important;text-shadow:none!important}
+ &[data-skin=oled] #time{font-weight:600}
+ &[data-skin=light] #time{font-weight:400}
+ &[data-skin=glass] #time{font-weight:300}
+}
+body.home[data-skin]:not(.studio,.rest,.arranging,.dim)[data-layout=classic]{
+ & #grid button.factoryFinish.placed{
+  color:var(--sk-fg)!important;border-radius:var(--sk-round)!important;
+  background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:blur(var(--tile-blur,var(--factory-blur,14px)))!important
+ }
+ & #grid button.factoryFinish.placed::before{
+  background:var(--sk-bg)!important;border:1px solid var(--sk-line)!important;
+  opacity:var(--tile-alpha,var(--factory-alpha,1))!important;backdrop-filter:none!important;box-shadow:inset 0 1px #ffffff12,0 .45vh 1.5vh #00143414!important
+ }
+ & #grid button.factoryFinish.placed::after{opacity:var(--tile-alpha,var(--factory-alpha,1))}
+ &.clearDock #profiles.placed:not(.customSurface), &.clearMedia footer.placed:not(.customSurface){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important
+ }
+ & #profiles.placed button:not(.designed) svg{filter:none!important}
+ & footer.placed button[data-action=play] svg{color:var(--sk-active)!important}
+ & .gauge.placed:not(.customSurface) svg.trend{color:var(--sk-graph)!important;filter:none}
+ & #ramGauge.placed:not(.customSurface) svg.trend{color:var(--sk-ram)!important}
+ &[data-skin=light] .gauge:not(.customSurface) *{text-shadow:none!important}
+ &[data-skin=light] #grid button.factoryFinish span{font-weight:600}
+}
+body.home[data-skin][data-layout=classic]:not(.studio,.rest,.arranging,.dim) #profiles.placed button.factoryFinish :is(span,svg){filter:none!important;text-shadow:none!important}
+body.home[data-skin][data-layout=classic]:not(.studio,.rest,.arranging,.dim) footer.placed button[data-action=play] svg{color:var(--sk-active)!important;fill:var(--sk-active)!important}
+body.home[data-skin][data-layout=classic]:not(.studio,.rest,.arranging,.dim) #grid button.factoryFinish[data-id=play] svg{color:var(--sk-pop)!important}
+#skinPicker label:not([hidden]){grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;padding-top:10px}
+#skinPicker label[hidden]{display:none}
+#skinPicker input{flex:1;min-width:60px;accent-color:#89edda}
+#skinPicker output{min-width:4ch;text-align:right}
+/* Fade every part of the key material without fading the icon or caption. */
+body :is(#grid,#profiles,#visualEditor) button.designed.fadedSurface:is(.glass,.designed)[data-finish]{
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+}
+body :is(#grid,#profiles,#visualEditor) button.designed.fadedSurface:is(.glass,.designed)[data-finish]::before,
+body :is(#grid,#profiles,#visualEditor) button.designed.fadedSurface:is(.glass,.designed)[data-finish]::after{
+ opacity:var(--surface)!important
+}
+body :is(#grid,#profiles,#visualEditor) button.designed.fadedSurface:is(.glass,.designed)[data-finish=keycap]::before{
+ box-shadow:0 0 0 calc(3px + var(--depth)*.65) #25252d,inset 0 1px 2px #000b
+}
+
+/* Filter the wallpaper on the key. Only the material layer fades. */
+body :is(#grid,#profiles,#visualEditor) button.designed[data-finish]{
+ -webkit-backdrop-filter:blur(var(--frost));backdrop-filter:blur(var(--frost))!important
+}
+body :is(#grid,#profiles,#visualEditor) button.designed[data-finish]::before{
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+
+#skinPicker small{grid-column:1/-1;color:#c2cfe4;line-height:1.45}
+body.dm-tile-blur{--tile-blur:var(--dm-tile-blur)}
+body.dm-tile-alpha{--tile-alpha:calc(var(--dm-tile-alpha) / 100)}
+body.home[data-skin][data-layout=classic].dm-tile-radius:not(.studio,.rest,.arranging,.dim) #grid button.factoryFinish.placed{
+ border-radius:var(--dm-tile-radius)!important
+}
+/* Keep mode overrides on the material layer, never behind a custom key. */
+body.home.dm-tile-alpha:not(.studio) #grid button.designed:not(.factoryFinish):not([data-finish=keycap]){
+ background:transparent!important
+}
+body.home.dm-tile-blur:not(.studio) #grid button.designed:not(.factoryFinish){
+ backdrop-filter:blur(var(--frost))!important
+}
+body[data-skin] .lx-root{
+ --lx-accent:var(--sk-pop);--lx-accent-ink:var(--sk-active);--lx-warm:var(--sk-pop);
+ --lx-cpu:var(--sk-graph);--lx-ram:var(--sk-ram)
+}
+body[data-skin=light] .lx-root{--lx-cpu:#60ffe4;--lx-ram:#bcceff}
+body[data-skin=oled].bundledWall:not(.solid-bg,.rest,.wall-fitting,.studio,.dim):is([data-layout=g],[data-layout=h],[data-layout=i],[data-layout=compact]) #shade{
+ background:#000!important;opacity:1!important
+}
+body[data-skin] .lx-root :is(.lx-h-tab.active,.lx-folder.active,.lx-playbtn){
+ background:var(--sk-pop);color:var(--sk-active);text-shadow:none
+}
+body.home[data-layout]:not(.studio)[data-skin] .lx-root button.lx-app,
+body.home[data-layout]:not(.studio) .lx-root button.lx-app.lx-custom-key{
+ isolation:isolate;background:transparent!important;box-shadow:none;border-color:transparent;
+ --actual-blur:var(--key-blur,var(--tile-blur,var(--factory-blur,14px)));
+ backdrop-filter:blur(var(--actual-blur))!important;
+ -webkit-backdrop-filter:blur(var(--actual-blur))!important
+}
+body[data-skin] .lx-root button.lx-app{
+ color:var(--sk-fg);text-shadow:none;border-radius:clamp(6px,var(--sk-round),19px)
+}
+body[data-skin] .lx-root button.lx-app .lx-app-ic{color:var(--sk-icon)}
+body[data-skin] .lx-root button.lx-app :is(.lx-app-label,.lx-app-sensor-val){color:inherit;text-shadow:none}
+body[data-skin] .lx-root button.lx-app::before,
+body .lx-root button.lx-app.lx-custom-key::before{
+ content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:var(--sk-bg,#17243e);border:1px solid var(--sk-line,#fff3);border-radius:inherit;
+ opacity:var(--key-alpha,var(--tile-alpha,var(--factory-alpha,1)))
+}
+body[data-skin] .lx-root button.lx-app:hover::before{border-color:var(--sk-pop)}
+body[data-skin] .lx-root button.lx-app:active{transform:scale(.96)}
+body[data-skin=light] .lx-root{--lx-warm2:#abcaff}
+body[data-skin=light] .lx-root .lx-clock .lx-sec{color:var(--lx-warm2)}
+body[data-skin] .lx-root .lx-g-apps{gap:clamp(3px,.5vmin,8px)}

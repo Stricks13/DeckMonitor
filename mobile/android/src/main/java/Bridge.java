@@ -27,6 +27,14 @@ public final class Bridge {
     volatile String endpoint;
     volatile String token;
     Bridge(Activity a, WebView w){activity=a; web=w;}
+    @JavascriptInterface public String language(){return Launcher.language(activity);}
+    @JavascriptInterface public String languageChoice(){
+        return activity.getSharedPreferences("display",0).getString("language","auto");
+    }
+    @JavascriptInterface public boolean setLanguage(String choice){
+        if(!Arrays.asList("auto","en","ko").contains(choice))return false;
+        return activity.getSharedPreferences("display",0).edit().putString("language",choice).commit();
+    }
     void ui(Runnable r){activity.runOnUiThread(()->{if(!destroyed)r.run();});}
     void event(String type,int seq,String value){
         String safe=JSONObject.quote(value).replace("\u2028","\\u2028").replace("\u2029","\\u2029");

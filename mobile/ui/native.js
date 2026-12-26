@@ -13,13 +13,13 @@ class NativeSocket {
   send(data){native.send(this.id,data);}
   close(){
     if(activeSocket===this){activeSocket=null;native.disconnect();}
-    if(this.wall){this.wall.reject(new Error("연결 종료"));this.wall=null;}
+    if(this.wall){this.wall.reject(new Error(tr("연결 종료")));this.wall=null;}
     this.readyState=3;
   }
 }
 window.deckEvent=(type,id,value)=>{
   if(type==="resume")return resumeConnection();
-  if(type==="notice")return toast(value);
+  if(type==="notice")return toast(tr(value));
   if(type==="qr")return pairFromQr(value);
   if(type==="found"){
     const item=JSON.parse(value);
@@ -34,7 +34,7 @@ window.deckEvent=(type,id,value)=>{
     const data=atob(value);s.wall.parts.push(Uint8Array.from(data,c=>c.charCodeAt(0)));
   }
   if(type==="end"&&s.wall){
-    if(value)s.wall.reject(new Error(value));else s.wall.resolve(new Blob(s.wall.parts));
+    if(value)s.wall.reject(new Error(tr(value)));else s.wall.resolve(new Blob(s.wall.parts));
     s.wall=null;
   }
   if(type==="open"){s.readyState=1;s.onopen();}
@@ -43,5 +43,5 @@ window.deckEvent=(type,id,value)=>{
 };
 window.addEventListener("error",e=>{
   const el=document.getElementById("discoverStat");
-  if(el)el.textContent="화면 초기화 오류 · WebView를 업데이트하세요 ("+(e.lineno||0)+")";
+  if(el)el.textContent=tr("화면 초기화 오류 · WebView를 업데이트하세요 (")+(e.lineno||0)+")";
 });

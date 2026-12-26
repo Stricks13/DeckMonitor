@@ -3,14 +3,14 @@ const root=document.documentElement, body=document.body;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const color=v=>/^#[0-9a-f]{6}$/i.test(v);
 const blank=()=>({cols:0,rows:0,order:[],wide:[],fit:"cover",x:0,y:0,zoom:1,sensor:"top",media:"bottom",volume:"auto"});
-const defaults={portrait:blank(),landscape:blank(),style:"theme",tone:"aqua",accent:"#63e6d8",opacity:50,blur:12,radius:20,font:14,size:28,dim:22,
+const defaults={skin:"glass",portrait:blank(),landscape:blank(),style:"theme",tone:"aqua",accent:"#63e6d8",opacity:50,blur:12,radius:20,font:14,size:28,dim:22,
  direction:0,full:false,night:false,start:"22:00",end:"07:00",brightness:15,idle:0,chargingOnly:false,dock:false,clockBg:false,clockSize:100,clockPos:"center",drift:true,gestures:true,rules:"",tiles:{}};
-let prefs={...JSON.parse(JSON.stringify(defaults)),...store.get("studio",{})},pcColors=null,editing=false,plugged=false,lastTouch=Date.now(),lastApp="",locked=false;
+let prefs={...JSON.parse(JSON.stringify(defaults)),...store.get("studio",{})},pcColors=null,editing=false,plugged=false,lastTouch=performance.now(),lastApp="",locked=false;
 const horizontal=()=>innerWidth>innerHeight;
 function layout(){return horizontal()?prefs.landscape:prefs.portrait}
 function save(){
  try{localStorage.setItem("dm.studio",JSON.stringify(prefs));}
- catch{toast("저장 공간이 부족해요. 이미지 아이콘을 줄여 주세요");}
+ catch{toast(tr("저장 공간이 부족해요. 이미지 아이콘을 줄여 주세요"));}
 }
 function insert(parent,html){parent.insertAdjacentHTML("beforeend",html);return parent.lastElementChild}
 function group(name,key){
@@ -21,20 +21,21 @@ function group(name,key){
 const controls=[];
 function field(parent,key,title,type,options,local=false){
  const row=insert(parent,'<label class="setrow"><span>'+title+'</span></label>');
- const el=insert(row, type==="select"?'<select></select>':type==="textarea"?'<textarea rows="3" maxlength="1600" placeholder="chrome.exe=기본"></textarea>':'<input type="'+type+'">');
+ const el=insert(row, type==="select"?'<select></select>':type==="textarea"?'<textarea rows="3" maxlength="1600" placeholder="' + tr("chrome.exe=기본") + '"></textarea>':'<input type="'+type+'">');
  el.id="pref-"+key;
  if(type==="select")for(const [k,v] of Object.entries(options))el.add(new Option(v,k));
  if(type==="range"){[el.min,el.max]=options;insert(row.firstChild,'<small></small>')}
  const source=()=>local?layout():prefs;
  const sync=()=>{
    if(type==="checkbox")el.checked=source()[key];else el.value=source()[key];
-   if(type==="range")row.querySelector("small").textContent=el.value;
+   if(type==="range")row.querySelector("small").textContent=el.value+(key==="opacity"?"%":"");
  };
  controls.push(sync);sync();
  el.oninput=()=>{
    source()[key]=type==="checkbox"?el.checked:typeof source()[key]==="number"?+el.value:el.value;
    if(type==="range")sync();
    if(["accent","tone"].includes(key)){settings.followTheme=false;saveSettings();$('[data-set="followTheme"]').classList.remove("on")}
+   if(key==="idle")recordActivity();
    if(key==="rules")lastApp="";if(key==="dock")lastPower=false;
    save();refresh();
  };
@@ -43,68 +44,99 @@ function button(el,id,label,fn){
  const b=insert(el,'<button class="ghost" id="'+id+'">'+label+'</button>');b.onclick=fn;return b;
 }
 const wallpaper=$("#bgInfo").closest(".card");
-button(wallpaper,"gallery","사진 · GIF · 동영상 선택",()=>$("#fileWall").click());
-const swatch=insert(wallpaper,'<label class="setrow">단색 배경<input type="color" value="#17213b"></label>').lastElementChild;
-swatch.onchange=()=>setWall({solid:swatch.value}).catch(()=>toast("배경 저장 실패"));
-button(wallpaper,"compose","배경 구도 편집",()=>compose(true));
-button(wallpaper,"resetWall","기본 배경으로 복원",()=>setWall(null).catch(()=>toast("배경 저장 실패")));
-field(wallpaper,"dim","배경 어둡게","range",[0,95]);
-const theme=group("테마 · 버튼 스타일","star");
+button(wallpaper,"gallery",tr("사진 · GIF · 동영상 선택"),()=>$("#fileWall").click());
+const swatch=insert(wallpaper,'<label class="setrow">' + tr("단색 배경") + '<input type="color" value="#17213b"></label>').lastElementChild;
+swatch.onchange=()=>setWall({solid:swatch.value}).catch(()=>toast(tr("배경 저장 실패")));
+button(wallpaper,"compose",tr("배경 구도 편집"),()=>compose(true));
+button(wallpaper,"resetWall",tr("기본 배경으로 복원"),()=>setWall(null).catch(()=>toast(tr("배경 저장 실패"))));
+field(wallpaper,"dim",tr("배경 어둡게"),"range",[0,95]);
+const theme=group(tr("테마 · 버튼 스타일"),"star");
+field(theme,"skin",tr("화면 스타일"),"select",{glass:"Glass",light:"Minimal Light",oled:"OLED Dark",original:tr("이전 디자인")});
 theme.append($('[data-set="followTheme"]').closest(".setrow"));
-field(theme,"tone","모바일 테마","select",{aqua:"아쿠아",violet:"바이올렛",sunset:"선셋",mono:"모노"});
-field(theme,"accent","강조색 직접 선택","color");
-field(theme,"style","내부 아이콘","select",{theme:"A · 테마 라인",white:"B · 화이트 라인",duo:"C · 컬러 듀오"});
+field(theme,"tone",tr("모바일 테마"),"select",{aqua:tr("아쿠아"),violet:tr("바이올렛"),sunset:tr("선셋"),mono:tr("모노")});
+field(theme,"accent",tr("강조색 직접 선택"),"color");
+field(theme,"style",tr("내부 아이콘"),"select",{theme:tr("A · 테마 라인"),white:tr("B · 화이트 라인"),duo:tr("C · 컬러 듀오")});
 insert(theme,'<div id="sample">'+["youtube","steam","discord","files","up"].map(k=>'<span data-key="'+k+'">'+glyph(k)+'</span>').join("")+'</div>');
-for(const [k,t,a,b] of [["opacity","패널 불투명도",0,100],["blur","흐림",0,30],["radius","모서리",0,36],["size","아이콘 크기",16,44],["font","글자 크기",10,21]])field(theme,k,t,"range",[a,b]);
-const arrangement=group("화면 방향 · 배치","rotate");
-field(arrangement,"direction","화면 방향","select",["자동 회전","세로","가로","역세로","역가로"]);
-field(arrangement,"full","전체 화면","checkbox");
+for(const [k,t,a,b] of [["opacity",tr("버튼·패널 불투명도"),0,100],["blur",tr("흐림"),0,30],["radius",tr("모서리"),0,36],["size",tr("아이콘 크기"),16,44],["font",tr("글자 크기"),10,21]])field(theme,k,t,"range",[a,b]);
+const arrangement=group(tr("화면 방향 · 배치"),"rotate");
+field(arrangement,"direction",tr("화면 방향"),"select",[tr("자동 회전"),tr("세로"),tr("가로"),tr("역세로"),tr("역가로")]);
+field(arrangement,"full",tr("전체 화면"),"checkbox");
 insert(arrangement,'<p class="sub" id="which"></p>');
 $("#colsSel").closest(".setrow").remove();
 if(settings.cols&&!store.get("studio",null)){
  prefs.portrait.cols=prefs.landscape.cols=settings.cols;save();
 }
 settings.cols=0;
-field(arrangement,"cols","열 수","select",{0:"자동",2:2,3:3,4:4,5:5,6:6,7:7,8:8},true);
-field(arrangement,"rows","한 화면의 행 수","select",{0:"자동",1:1,2:2,3:3,4:4,5:5,6:6},true);
-field(arrangement,"sensor","센서","select",{top:"위",bottom:"아래",hide:"숨김"},true);
-field(arrangement,"media","미디어","select",{top:"위",bottom:"아래",hide:"숨김"},true);
-field(arrangement,"volume","볼륨","select",{auto:"자동",left:"왼쪽",right:"오른쪽",bottom:"아래",hide:"숨김"},true);
-field(arrangement,"gestures","밀어서 폴더 · 볼륨 조절","checkbox");
-insert(arrangement,'<p class="sub">덱 상단 연필로 버튼 순서 · 너비 · 아이콘을 바꿔요. 덱을 좌우로 밀면 폴더가 바뀌고, 재생 제목을 위아래로 밀면 볼륨이 조절돼요.</p>');
-const clock=group("시계 · 야간 · 충전 거치","clock");
-field(clock,"clockBg","시계에 배경 표시","checkbox");
-field(clock,"clockSize","시계 크기","range",[50,145]);
-field(clock,"clockPos","시계 위치","select",{start:"위",center:"가운데",end:"아래"});
-field(clock,"drift","번인 완화 · 1분마다 이동","checkbox");
-field(clock,"idle","미사용 시 시계","select",{0:"사용 안 함",30:"30초",60:"1분",300:"5분",600:"10분",1800:"30분"});
-field(clock,"chargingOnly","화면 꺼짐 방지 · 충전 중만","checkbox");
-field(clock,"dock","충전 연결 시 시계 자동 시작","checkbox");
-field(clock,"night","야간 자동 밝기","checkbox");
-field(clock,"start","시작","time");field(clock,"end","종료","time");
-field(clock,"brightness","야간 밝기 (%)","range",[2,80]);
-const profile=group("PC 앱별 자동 전환","monitor");
-insert(profile,'<p class="sub">PC 모바일 연결 설정에서 활성 앱 이름 공유를 허용하세요. 한 줄에 하나씩 실행 파일명=덱 폴더명을 입력합니다.</p>');
-field(profile,"rules","전환 규칙","textarea");
+field(arrangement,"cols",tr("열 수"),"select",{0:tr("자동"),2:2,3:3,4:4,5:5,6:6,7:7,8:8},true);
+field(arrangement,"rows",tr("한 화면의 행 수"),"select",{0:tr("자동"),1:1,2:2,3:3,4:4,5:5,6:6},true);
+field(arrangement,"sensor",tr("센서"),"select",{top:tr("위"),bottom:tr("아래"),hide:tr("숨김")},true);
+field(arrangement,"media",tr("미디어"),"select",{top:tr("위"),bottom:tr("아래"),hide:tr("숨김")},true);
+field(arrangement,"volume",tr("볼륨"),"select",{auto:tr("자동"),left:tr("왼쪽"),right:tr("오른쪽"),bottom:tr("아래"),hide:tr("숨김")},true);
+field(arrangement,"gestures",tr("밀어서 폴더 · 볼륨 조절"),"checkbox");
+insert(arrangement,'<p class="sub">' + tr("덱 상단 연필로 버튼 순서 · 너비 · 아이콘을 바꿔요. 덱을 좌우로 밀면 폴더가 바뀌고, 재생 제목을 위아래로 밀면 볼륨이 조절돼요.") + '</p>');
+const clock=group(tr("시계 · 야간 · 충전 거치"),"clock");
+field(clock,"clockBg",tr("시계에 배경 표시"),"checkbox");
+field(clock,"clockSize",tr("시계 크기"),"range",[50,145]);
+field(clock,"clockPos",tr("시계 위치"),"select",{start:tr("위"),center:tr("가운데"),end:tr("아래")});
+field(clock,"drift",tr("번인 완화 · 1분마다 이동"),"checkbox");
+field(clock,"idle",tr("미사용 시 시계"),"select",{0:tr("사용 안 함"),30:tr("30초"),60:tr("1분"),300:tr("5분"),600:tr("10분"),1800:tr("30분")});
+insert(clock,'<p class="sub">' + tr("앱을 열어 둔 동안 동작해요. 화면이 먼저 꺼지면 동작 설정에서 화면 꺼짐 방지를 켜세요.") + '</p>');
+field(clock,"chargingOnly",tr("화면 꺼짐 방지 · 충전 중만"),"checkbox");
+field(clock,"dock",tr("충전 연결 시 시계 자동 시작"),"checkbox");
+field(clock,"night",tr("야간 자동 밝기"),"checkbox");
+field(clock,"start",tr("시작"),"time");field(clock,"end",tr("종료"),"time");
+field(clock,"brightness",tr("야간 밝기 (%)"),"range",[2,80]);
+const profile=group(tr("PC 앱별 자동 전환"),"monitor");
+insert(profile,'<p class="sub">' + tr("PC 모바일 연결 설정에서 활성 앱 이름 공유를 허용하세요. 한 줄에 하나씩 실행 파일명=덱 폴더명을 입력합니다.") + '</p>');
+field(profile,"rules",tr("전환 규칙"),"textarea");
 insert(profile,'<p id="foreground"></p>');
-const backup=group("설정 백업 · 복원","files");
-insert(backup,'<p class="sub">테마, 배치, 구도, 시계, 앱 전환 규칙과 버튼 아이콘을 포함합니다. 배경 원본과 연결 정보는 제외합니다.</p>');
-button(backup,"export","설정 파일 저장",exportPrefs);
-button(backup,"import","파일에서 복원",()=>$("#filePrefs").click());
+const backup=group(tr("설정 백업 · 복원"),"files");
+insert(backup,'<p class="sub">' + tr("테마, 배치, 구도, 시계, 앱 전환 규칙과 버튼 아이콘을 포함합니다. 배경 원본과 연결 정보는 제외합니다.") + '</p>');
+button(backup,"export",tr("설정 파일 저장"),exportPrefs);
+button(backup,"import",tr("파일에서 복원"),()=>$("#filePrefs").click());
 insert(body,'<input hidden type="file" id="filePrefs" accept="application/json"><input hidden type="file" id="fileWall" accept="image/*,video/*"><input hidden type="file" id="fileIcon" accept="image/*">');
+for(const [key,id] of [["cpu","sCpu"],["ram","sRam"],["gpu","sGpu"]]){
+ const box=$("#"+id).parentElement;
+ box.classList.add("statBox");
+ const plot=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ plot.setAttribute("viewBox","0 0 100 18");plot.setAttribute("preserveAspectRatio","none");
+ plot.setAttribute("aria-hidden","true");plot.classList.add("spark",key);
+ const line=document.createElementNS(plot.namespaceURI,"polyline");line.id="mini-"+key;
+ plot.append(line);box.append(plot);
+}
 insert($(".sensorline"),'<span id="latency"></span>');
-for(const [q,k,t=""] of [["#edit","edit"],["#rotate","rotate"],["#lock","lock"],[".logo","monitor"],["#qrBtn span[style]","qr"],[".playrow>span","music"],[".volrow>span","up"],["#rail>span","up"],["[data-media='media.prev']","prev"],["[data-media='media.next']","next"],["#wolBtn","power","PC 켜기 (WoL)"],["#clockBtn","clock","시계 모드"],["[data-nav=deck]","homeDock","덱"],["[data-nav=detail]","sound","볼륨·센서"],["[data-nav=settings]","options","설정"]]){
+for(const [q,k,t=""] of [["#edit","edit"],["#rotate","rotate"],["#lock","lock"],[".logo","monitor"],["#qrBtn span[style]","qr"],[".playrow>span","music"],[".volrow>span","up"],["#rail>span","up"],["[data-media='media.prev']","prev"],["[data-media='media.next']","next"],["#wolBtn","power",tr("PC 켜기 (WoL)")],["#clockBtn","clock",tr("시계 모드")],["[data-nav=deck]","homeDock",tr("덱")],["[data-nav=detail]","sound",tr("볼륨·센서")],["[data-nav=settings]","options",tr("설정")]]){
  $(q).innerHTML=glyph(k)+" "+t;
 }
 const palettes={aqua:["#63e6d8","#57b8ff","#10233a"],violet:["#d4acff","#8895ff","#312449"],sunset:["#ffb585","#ff7b98","#432230"],mono:["#ffffff","#acb9c4","#15181e"]};
 $("#pref-tone").addEventListener("input",()=>{prefs.accent=palettes[prefs.tone][0];$("#pref-accent").value=prefs.accent;save();paint()});
+let solidWall=null;
+function luminance(hex,scale=1){
+ const [r,g,b]=hex.slice(1).match(/../g).map(pair=>{
+   const c=parseInt(pair,16)*scale/255;
+   return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+ });
+ return .2126*r+.7152*g+.0722*b;
+}
+// Preserve the selected hue while making bright icons legible on light surfaces.
+function ink(hex){
+ const rgb=hex.slice(1).match(/../g).map(v=>parseInt(v,16));
+ const min=Math.min(...rgb),max=Math.max(...rgb);
+ if(max-min<16)return "#253044";
+ const shade=rgb.map(v=>Math.round((v-min)*.52));
+ return "#"+shade.map(v=>v.toString(16).padStart(2,"0")).join("");
+}
 function paint(){
  const [,second,base]=palettes[prefs.tone], pc=settings.followTheme?pcColors:null;
- const accent=color(pc?.accent)?pc.accent:prefs.accent;
- const vars={accent,accent2:color(pc?.accent2)?pc.accent2:second,panel:base+Math.round(prefs.opacity*2.55).toString(16).padStart(2,"0"),tileAlpha:prefs.opacity/500};
+ const presetAccent={light:"#2053e7",oled:"#c2fc38",glass:"#ffca90"}[prefs.skin];
+ const accent=color(pc?.accent)?pc.accent:(prefs.tone==="aqua" && prefs.accent===palettes.aqua[0] && presetAccent || prefs.accent);
+ if(prefs.skin==="original")delete body.dataset.skin;else body.dataset.skin=prefs.skin;
+ const vars={accent,accent2:color(pc?.accent2)?pc.accent2:second,panel:base+Math.round(prefs.opacity*2.55).toString(16).padStart(2,"0"),tileAlpha:prefs.opacity/100};
  for(const k of ["blur","radius","size","font"])vars[k]=prefs[k]+"px";
  for(const [k,v] of Object.entries(vars))root.style.setProperty("--"+k,v);
  body.dataset.style=prefs.style;
+ root.style.setProperty("--ink",ink(accent));
+ root.style.setProperty("--light-panel","rgba(255,255,255,"+prefs.opacity/100+")");
 }
 function ordered(arr){
  const order=layout().order;
@@ -123,27 +155,27 @@ function drawIcon(el,b){
 const sheet=insert(body,'<dialog id="sheet"></dialog>');
 function openSheet(title){
  sheet.replaceChildren();insert(sheet,"<h3></h3>").textContent=title;
- button(sheet,"cancel","닫기",()=>sheet.close());
+ button(sheet,"cancel",tr("닫기"),()=>sheet.close());
  sheet.showModal();
 }
 function editTile(b){
  const l=layout(),ids=ordered(deck.folders[activeFolder].buttons).map(x=>x.id);
  openSheet(b.label);
  const end=()=>{save();renderDeck();sheet.close()};
- for(const [step,title] of [[-1,"앞으로"],[1,"뒤로"]]){
+ for(const [step,title] of [[-1,tr("앞으로")],[1,tr("뒤로")]]){
    const i=ids.indexOf(b.id);
    button(sheet,"step"+step,title,()=>{
      ids.splice(i,1);ids.splice(i+step,0,b.id);
      l.order=l.order.filter(id=>!ids.includes(id)).concat(ids);end();
    }).disabled=!ids[i+step];
  }
- button(sheet,"wide",l.wide.includes(b.id)?"한 칸으로":"두 칸으로",()=>{
+ button(sheet,"wide",l.wide.includes(b.id)?tr("한 칸으로"):tr("두 칸으로"),()=>{
    l.wide=l.wide.includes(b.id)?l.wide.filter(id=>id!==b.id):[...l.wide,b.id];end();
  });
  if(b.kind==="sensor")return;
  const select=k=>{if(k)prefs.tiles[b.id]=k;else delete prefs.tiles[b.id];end()};
- button(sheet,"original","기본 아이콘",()=>select(null));
- button(sheet,"upload","사진으로 지정",()=>{
+ button(sheet,"original",tr("기본 아이콘"),()=>select(null));
+ button(sheet,"upload",tr("사진으로 지정"),()=>{
    const input=$("#fileIcon");input.value="";
    input.onchange=async()=>{
      if(!input.files[0])return;
@@ -152,7 +184,7 @@ function editTile(b){
        await img.decode();const c=document.createElement("canvas");c.width=c.height=96;
        const scale=96/Math.max(img.width,img.height),w=img.width*scale,h=img.height*scale;
        c.getContext("2d").drawImage(img,(96-w)/2,(96-h)/2,w,h);select(c.toDataURL());
-     }catch{toast("이미지를 열 수 없어요")}finally{URL.revokeObjectURL(img.src)}
+     }catch{toast(tr("이미지를 열 수 없어요"))}finally{URL.revokeObjectURL(img.src)}
    };input.click();
  });
  const list=insert(sheet,'<div class="choices"></div>');
@@ -160,10 +192,10 @@ function editTile(b){
 }
 $("#edit").onclick=()=>{
  editing=!editing;$("#edit").classList.toggle("active",editing);
- toast(editing?"편집할 버튼을 누르세요 · 연필로 완료":"편집 완료");
+ toast(editing?tr("편집할 버튼을 누르세요 · 연필로 완료"):tr("편집 완료"));
 };
 $("#rotate").onclick=()=>{
- openSheet("화면 방향");
+ openSheet(tr("화면 방향"));
  for(const opt of $("#pref-direction").options)button(sheet,"mode"+opt.value,opt.text,()=>{
    prefs.direction=Number(opt.value);save();sheet.close();refresh();controls.forEach(f=>f());
  });
@@ -186,10 +218,10 @@ track.onpointermove=e=>{if(drag&&prefs.gestures&&Math.abs(e.clientY-drag.y)>6)on
 track.onlostpointercapture=()=>drag=null;
 function telemetry(p){
  const [rx,tx]=p.network||[];
- $("#rates").textContent=(rx!=null?"↓ "+rx.toFixed(2)+"   ↑ "+tx.toFixed(2)+" MiB/s":"네트워크 정보 없음")+(p.battery!=null?" · 배터리 "+p.battery+"%":"");
+ $("#rates").textContent=(rx!=null?"↓ "+rx.toFixed(2)+"   ↑ "+tx.toFixed(2)+" MiB/s":tr("네트워크 정보 없음"))+(p.battery!=null?tr(" · 배터리 ")+p.battery+"%":"");
  $("#power").disabled=!(currentPc?.pin&&p.powerAllowed&&ready);
  const app=p.foreground||"";
- $("#foreground").textContent=app?"활성 앱 · "+app:"앱 이름 공유 대기 중";
+ $("#foreground").textContent=app?tr("활성 앱 · ")+app:tr("앱 이름 공유 대기 중");
  if(lastApp===app||editing||!deck)return;
  lastApp=app;
  const normalize=s=>s.trim().toLowerCase().replace(/\.exe$/,"");
@@ -216,11 +248,11 @@ function hold(el,fn){
  el.addEventListener("pointerdown",()=>window.addEventListener("blur",cancel));
  el.addEventListener("lostpointercapture",off);
 }
-button($("#wolBtn").parentNode,"power","PC 잠금 · 전원 제어",()=>{
+button($("#wolBtn").parentNode,"power",tr("PC 잠금 · 전원 제어"),()=>{
  const session=ws;
- openSheet("PC 전원 제어");
- insert(sheet,'<p class="sub">저장하지 않은 작업을 잃을 수 있어요. 실행할 버튼을 1.8초 동안 누르세요.</p>');
- for(const [action,name] of Object.entries({lock:"잠금",sleep:"절전",restart:"재시작",shutdown:"종료"})){
+ openSheet(tr("PC 전원 제어"));
+ insert(sheet,'<p class="sub">' + tr("저장하지 않은 작업을 잃을 수 있어요. 실행할 버튼을 1.8초 동안 누르세요.") + '</p>');
+ for(const [action,name] of Object.entries({lock:tr("잠금"),sleep:tr("절전"),restart:tr("재시작"),shutdown:tr("종료하기")})){
    const b=button(sheet,"do-"+action,name,null);
    hold(b,()=>{
      if(sheet.open&&session===ws&&ready&&currentPc?.pin&&sensors.powerAllowed)send("power",{action});
@@ -228,10 +260,10 @@ button($("#wolBtn").parentNode,"power","PC 잠금 · 전원 제어",()=>{
    });
  }
 }).disabled=true;
-insert($("#power").parentNode,'<p class="sub">전원 제어는 보안 연결 후 PC에서 기기별로 허용하세요.</p>');
-const guard=insert(body,'<div id="guard" hidden><button class="ghost">길게 눌러 잠금 해제</button></div>');
+insert($("#power").parentNode,'<p class="sub">' + tr("전원 제어는 보안 연결 후 PC에서 기기별로 허용하세요.") + '</p>');
+const guard=insert(body,'<div id="guard" hidden><button class="ghost">' + tr("길게 눌러 잠금 해제") + '</button></div>');
 $("#lock").onclick=()=>{guard.hidden=false;locked=true};
-hold(guard.firstChild,()=>{guard.hidden=true;locked=false;lastTouch=Date.now()});
+hold(guard.firstChild,()=>{guard.hidden=true;locked=false;recordActivity()});
 setInterval(()=>{if(ready&&!demo&&!document.hidden)send("ping",{stamp:Date.now()});else $("#latency").textContent=""},5000);
 
 // Wallpaper blobs are private to the WebView origin. Commit after successful decoding.
@@ -253,14 +285,14 @@ function wallMessage(meta){
  bgMeta=meta;
  if(wallTimer){
    clearTimeout(wallTimer);wallTimer=null;
-   if(meta.kind==="none")toast("PC에서 파일 배경을 지정하세요");else fetchBackground();
+   if(meta.kind==="none")toast(tr("PC에서 파일 배경을 지정하세요"));else fetchBackground();
  }else if(meta.kind!=="none"&&!composing&&!locked&&!clockOn())maybeAskBackground();
 }
 function requestWall(){
  if(demo)return fetchBackground();
- if(!ready)return toast("PC 연결을 확인하세요");
- clearTimeout(wallTimer);toast("PC 배경 확인 중…");
- wallTimer=setTimeout(()=>{wallTimer=null;toast("PC 배경 응답이 없어요. 다시 시도하세요")},15000);
+ if(!ready)return toast(tr("PC 연결을 확인하세요"));
+ clearTimeout(wallTimer);toast(tr("PC 배경 확인 중…"));
+ wallTimer=setTimeout(()=>{wallTimer=null;toast(tr("PC 배경 응답이 없어요. 다시 시도하세요"))},15000);
  send("background.request",{});
 }
 async function setWall(record,restore=false){
@@ -270,13 +302,13 @@ async function setWall(record,restore=false){
    if(restore)record=await wallStore();
    if(record?.blob){
      const file=record.blob;
-     if(file.size>256*1024*1024)throw Error("최대 256MB까지 지원해요");
+     if(file.size>256*1024*1024)throw Error(tr("최대 256MB까지 지원해요"));
      url=URL.createObjectURL(file);
      node=document.createElement(record.video?"video":"img");
      await new Promise((resolve,reject)=>{
        if(record.video){node.loop=node.muted=node.playsInline=true;node.onloadeddata=resolve}
        else node.onload=resolve;
-       node.onerror=()=>reject(Error("기기에서 재생할 수 없는 파일이에요"));
+       node.onerror=()=>reject(Error(tr("기기에서 재생할 수 없는 파일이에요")));
        node.src=url;
      });
    }
@@ -288,19 +320,21 @@ async function setWall(record,restore=false){
      save();
    }
    $("#bg").replaceChildren(...(node?[node]:[]));
-   $("#bg").style.background=record?.solid||(node?"#000":"");
+   solidWall=color(record?.solid)?record.solid:null;
+   if(solidWall)swatch.value=solidWall;
+   $("#bg").style.background=solidWall||(node?"#000":"");
    if(backgroundUrl)URL.revokeObjectURL(backgroundUrl);backgroundUrl=url;
-   $("#bgInfo").textContent=record?.name||(record?.solid?"단색":"기본 배경");
+   $("#bgInfo").textContent=record?.name||(record?.solid?tr("단색"):tr("기본 배경"));
    frame();playWall();
  }catch(e){if(url)URL.revokeObjectURL(url);throw e}
 }
 $("#fileWall").onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  try{await setWall({blob:f.slice(0,f.size,f.type),video:f.type.startsWith("video"),name:f.name});compose(true)}
- catch(err){toast("배경 저장 실패 · "+err.message)}
+ catch(err){toast(tr("배경 저장 실패 · ")+err.message)}
  e.target.value="";
 };
-const editor=insert(body,'<div id="editor" hidden><div id="surface"></div><div class="bar"><select id="fit"><option value="cover">채우기</option><option value="contain">맞추기</option><option value="none">원본</option></select><input type="range" min="0.25" max="5" step=".01" id="zoom"><button id="resetFrame">초기화</button><button id="done">완료</button></div></div>');
+const editor=insert(body,'<div id="editor" hidden><div id="surface"></div><div class="wall-toolbar"><select id="fit"><option value="cover">' + tr("채우기") + '</option><option value="contain">' + tr("맞추기") + '</option><option value="none">' + tr("원본") + '</option></select><input type="range" min="0.25" max="5" step=".01" id="zoom"><button id="resetFrame">' + tr("초기화") + '</button><button id="done">' + tr("완료") + '</button></div></div>');
 function frame(){
  const node=$("#bg").firstElementChild,l=layout();
  if(node){
@@ -316,9 +350,9 @@ function frame(){
  $("#zoom").value=l.zoom;$("#fit").value=l.fit;
 }
 function compose(on){
- if(on&&!$("#bg").firstChild)return toast("사진이나 영상을 먼저 선택하세요");
+ if(on&&!$("#bg").firstChild)return toast(tr("사진이나 영상을 먼저 선택하세요"));
  composing=on;editor.hidden=!on;body.classList.toggle("composing",on);
- if(on)toast("드래그로 이동 · 두 손가락으로 확대");
+ if(on)toast(tr("드래그로 이동 · 두 손가락으로 확대"));
  save();frame();playWall();
 }
 $("#done").onclick=()=>compose(false);
@@ -347,7 +381,18 @@ function playWall(){
  body.classList.toggle("clocking",clockOn());
  $("#clockScreen").style.background=hide?"black":"transparent";
  $("#bg").style.visibility=hide?"hidden":"";
- root.style.setProperty("--shade",composing?0:Math.min(.96,prefs.dim/100+(night?.32:0)));
+ const bundled=!solidWall&&!$("#bg").firstElementChild;
+ body.classList.toggle("bundled",bundled);
+ const white=bundled&&prefs.skin==="light";
+ const shade=composing?0:white?(night?.32:0):Math.min(.96,prefs.dim/100+(night?.32:0));
+ root.style.setProperty("--shade",shade);
+ const light=white||!!solidWall && luminance(solidWall,1-shade)>.18;
+ const app=$("#app");
+ if(app.classList.contains("light")!==light){
+   app.classList.toggle("light",light);
+   drawGraph();
+ }
+ $("#clockScreen").classList.toggle("light",light&&!hide);
  const v=$("#bg video");
  if(v){if(hide||document.hidden)v.pause();else v.play().catch(()=>{})}
 }
@@ -361,13 +406,34 @@ function moveClock(){
 function switchClock(on){
  $("#clockScreen").classList.toggle("on",on);
  if(!on)dockStarted=false;
- lastTouch=Date.now();playWall();moveClock();keepAwake();
+ recordActivity();playWall();moveClock();keepAwake();
 }
 $("#clockBtn").onclick=()=>switchClock(true);
 $("#clockScreen").onclick=()=>switchClock(false);
-document.addEventListener("pointerdown",()=>lastTouch=Date.now(),true);
-document.addEventListener("keydown",()=>lastTouch=Date.now(),true);
-document.addEventListener("visibilitychange",()=>{displayState="";playWall();if(!document.hidden)updateDisplay()});
+// Count user interaction, never telemetry, repainting or a control retaining focus.
+let idleTimer;
+function idleBlocked(){
+ return document.hidden || sheet.open || composing || locked ||
+   (editing && $("#scr-deck").classList.contains("on")) ||
+   $("#modal").classList.contains("on") ||
+   ($("#scr-connect").classList.contains("on") && $("#manual").open);
+}
+function checkIdle(){
+ if(!prefs.idle || clockOn() || idleBlocked())return;
+ const remaining=prefs.idle*1000-(performance.now()-lastTouch);
+ if(remaining<=0)switchClock(true);
+ else if(!idleTimer)idleTimer=setTimeout(()=>{idleTimer=null;checkIdle()},Math.ceil(remaining));
+}
+function recordActivity(){
+ lastTouch=performance.now();
+ clearTimeout(idleTimer);idleTimer=null;
+ checkIdle();
+}
+for(const type of ["pointerdown","pointerup","pointercancel","keydown","wheel","input","change"])
+ document.addEventListener(type,recordActivity,{capture:true,passive:true});
+document.addEventListener("visibilitychange",()=>{
+ recordActivity();displayState="";playWall();if(!document.hidden)updateDisplay();
+});
 function updateDisplay(){
  const now=new Date().toTimeString().slice(0,5),{start,end}=prefs;
  night=prefs.night&&(start>end?now>=start||now<end:now>=start&&now<end);
@@ -383,9 +449,9 @@ function tick(){
  }
  updateDisplay();
  if(clockOn()){moveClock();return}
- if(sheet.open||composing||locked||editing||$("#modal").classList.contains("on")||$("#manual").open||document.activeElement.matches("input,textarea,select"))return;
+ if(idleBlocked())return;
  if(prefs.dock&&power&&!dockStarted&&lastPower!==true){dockStarted=true;switchClock(true)}
- else if(prefs.idle&&Date.now()-lastTouch>prefs.idle*1000)switchClock(true);
+ else checkIdle();
  lastPower=power;
 }
 let lastPower=false;
@@ -396,14 +462,14 @@ function arrangeRows(){
 new ResizeObserver(arrangeRows).observe($("#buttonGrid"));
 function refresh(){
  const l=layout();
- $("#which").textContent=(horizontal()?"가로":"세로")+" 배치 · 방향별로 저장됩니다";
+ $("#which").textContent=(horizontal()?tr("가로"):tr("세로"))+tr(" 배치 · 방향별로 저장됩니다");
  for(const k of ["media","sensor","volume"])body.dataset[k]=l[k];
  applyAdaptive();paint();frame();playWall();updateDisplay();moveClock();renderDeck();arrangeRows();keepAwake();
 }
 addEventListener("resize",()=>{controls.forEach(f=>f());refresh()});
 function exportPrefs(){
  const data=JSON.stringify({format:"deck-1",prefs,follow:settings.followTheme});
- if(data.length>3900000)return toast("백업 크기를 줄이려면 사진 아이콘을 줄여 주세요");
+ if(data.length>3900000)return toast(tr("백업 크기를 줄이려면 사진 아이콘을 줄여 주세요"));
  if(native?.exportSettings)return native.exportSettings(data);
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="DeckMonitor.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
@@ -413,7 +479,7 @@ function validated(data){
  function copy(schema,input){
    const out={};
    for(const [key,d] of Object.entries(schema)){
-     const v=input[key],el=$("#pref-"+key);
+     const v=key==="skin"&&input[key]===undefined?"original":input[key],el=$("#pref-"+key);
      check(typeof d===typeof v&&v!==null);
      if(Array.isArray(d))check(Array.isArray(v)&&v.length<=2000&&v.every(id=>typeof id==="string"&&id.length<=256));
      else if(key==="tiles"){
@@ -440,10 +506,10 @@ $("#filePrefs").onchange=async e=>{
  try{
    if(file.size>4000000)throw Error();
    const data=JSON.parse(await file.text()),next=validated(data);
-   if(!confirm("현재 화면 설정을 백업 내용으로 바꿀까요?"))return;
-   prefs=next;settings.followTheme=data.follow;saveSettings();save();
+   if(!confirm(tr("현재 화면 설정을 백업 내용으로 바꿀까요?")))return;
+   prefs=next;recordActivity();settings.followTheme=data.follow;saveSettings();save();
    $('[data-set="followTheme"]').classList.toggle("on",data.follow);
-   controls.forEach(f=>f());refresh();toast("설정을 복원했어요");
- }catch{toast("유효한 DeckMonitor 설정 파일을 선택하세요")}
+   controls.forEach(f=>f());refresh();toast(tr("설정을 복원했어요"));
+ }catch{toast(tr("유효한 DeckMonitor 설정 파일을 선택하세요"))}
 };
-refresh();setWall(null,true).catch(()=>toast("배경을 다시 선택해 주세요"));tick();setInterval(tick,2000);
+refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주세요")));tick();setInterval(tick,2000);

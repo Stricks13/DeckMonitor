@@ -127,6 +127,7 @@ async function loadWall(){
  const scene=$('scene');
  scene.replaceChildren();document.body.classList.remove('custom');
  const path=await native('background');
+ document.body.classList.toggle("bundledWall",!path);
 
  const video=!path||/\.(mp4|webm)$/i.test(path);
  const m=document.createElement(video?'video':'img');

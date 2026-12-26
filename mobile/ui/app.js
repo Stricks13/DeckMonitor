@@ -16,29 +16,34 @@ try{
 }catch{}
 if(lastId===undefined&&pcs.length===1&&pcs[0].pin)lastId=pcs[0].id;
 function persistPcs(id=lastId){
-  lastId=id;
-  store.set("pcs",pcs);store.set("last",lastId);
-  if(native?.savePairings?.(JSON.stringify({pcs,last:lastId}))===false)
-    toast("연결 기록을 저장할 공간을 확인하세요");
+  try {
+    if(native?.savePairings?.(JSON.stringify({pcs,last:id}))===false)throw Error();
+    lastId=id;
+    store.set("pcs",pcs);store.set("last",lastId);
+    return true;
+  } catch {
+    toast(tr("연결 기록을 저장할 공간을 확인하세요"));
+    return false;
+  }
 }
 let currentPc = null, ws = null, demo = false, reconnectTimer = null, reconnectDelay = 1000;
-let deck = null, activeFolder = 0, sensors = {}, audio = { master: .42, muted: false, apps: [], outputs: [] }, media = { playing: false, title: "재생 대기 중", artist: "" };
+let deck = null, activeFolder = 0, sensors = {}, audio = { master: .42, muted: false, apps: [], outputs: [] }, media = { playing: false, title: tr("재생 대기 중"), artist: "" };
 let bgMeta = null, history = { cpu: [], gpu: [], ram: [] };
 
 const DEMO_DECK = { revision: 1, folders: [
-  { id: "basic", name: "기본", buttons: [
-    ["btn_youtube","유튜브","▶️"],["btn_discord","디스코드","💬"],["btn_steam","스팀","🎮"],
-    ["btn_voldown","볼륨-","🔉"],["btn_volup","볼륨+","🔊"],["btn_files","파일","📁"],
-    ["btn_prev","이전 곡","⏮"],["btn_play","재생 / 정지","⏯"],["btn_next","다음 곡","⏭"],
-    ["btn_mute","음소거","🔇"],["btn_sound","소리 설정","🎚"],["btn_night","야간 모드","🌙"]].map(([id,label,icon])=>({id,label,icon,kind:"launch"})) },
-  { id: "media", name: "미디어", buttons: [
-    ["m1","유튜브","▶️"],["m2","넷플릭스","🎬"],["m3","스포티파이","🎵"],["m4","팟캐스트","🎙"],["m5","라디오","📻"],["m6","사진","🖼"]].map(([id,label,icon])=>({id,label,icon,kind:"launch"})) },
-  { id: "system", name: "시스템", buttons: [
-    {id:"s_cpu",label:"CPU 사용률",icon:"🧠",kind:"sensor",sensor:"cpu.usage"},
-    {id:"s_gpu",label:"GPU 사용률",icon:"🎛",kind:"sensor",sensor:"gpu.usage"},
-    {id:"s_ram",label:"RAM 사용률",icon:"💾",kind:"sensor",sensor:"ram.usage"},
-    {id:"s_gt",label:"GPU 온도",icon:"🌡",kind:"sensor",sensor:"gpu.temp"},
-    ["s_task","작업 관리자","📊"],["s_lock","화면 잠금","🔒"]].map(b=>Array.isArray(b)?{id:b[0],label:b[1],icon:b[2],kind:"launch"}:b) },
+  { id: "basic", name: tr("기본"), buttons: [
+    ["btn_youtube",tr("유튜브"),"▶️"],["btn_discord",tr("디스코드"),"💬"],["btn_steam",tr("스팀"),"🎮"],
+    ["btn_voldown",tr("볼륨-"),"🔉"],["btn_volup",tr("볼륨+"),"🔊"],["btn_files",tr("파일"),"📁"],
+    ["btn_prev",tr("이전 곡"),"⏮"],["btn_play",tr("재생 / 정지"),"⏯"],["btn_next",tr("다음 곡"),"⏭"],
+    ["btn_mute",tr("음소거"),"🔇"],["btn_sound",tr("소리 설정"),"🎚"],["btn_night",tr("야간 모드"),"🌙"]].map(([id,label,icon])=>({id,label,icon,kind:"launch"})) },
+  { id: "media", name: tr("미디어"), buttons: [
+    ["m1",tr("유튜브"),"▶️"],["m2",tr("넷플릭스"),"🎬"],["m3",tr("스포티파이"),"🎵"],["m4",tr("팟캐스트"),"🎙"],["m5",tr("라디오"),"📻"],["m6",tr("사진"),"🖼"]].map(([id,label,icon])=>({id,label,icon,kind:"launch"})) },
+  { id: "system", name: tr("시스템"), buttons: [
+    {id:"s_cpu",label:tr("CPU 사용률"),icon:"🧠",kind:"sensor",sensor:"cpu.usage"},
+    {id:"s_gpu",label:tr("GPU 사용률"),icon:"🎛",kind:"sensor",sensor:"gpu.usage"},
+    {id:"s_ram",label:tr("RAM 사용률"),icon:"💾",kind:"sensor",sensor:"ram.usage"},
+    {id:"s_gt",label:tr("GPU 온도"),icon:"🌡",kind:"sensor",sensor:"gpu.temp"},
+    ["s_task",tr("작업 관리자"),"📊"],["s_lock",tr("화면 잠금"),"🔒"]].map(b=>Array.isArray(b)?{id:b[0],label:b[1],icon:b[2],kind:"launch"}:b) },
 ]};
 
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2400); }
@@ -64,6 +69,7 @@ addEventListener("resize", applyAdaptive);
 function show(name) {
   document.querySelectorAll("#app .screen").forEach(s => s.classList.remove("on"));
   $("#scr-" + name).classList.add("on");
+  if(name==="detail")drawGraph();
   $("#mainNav").style.display = name === "connect" ? "none" : "flex";
   document.querySelectorAll("#mainNav button").forEach(b => b.classList.toggle("on", b.dataset.nav === name));
 }
@@ -98,7 +104,7 @@ function pressButton(b, el) {
   vibrate(22); el.classList.add("pressed"); setTimeout(() => el.classList.remove("pressed"), 180);
   if (demo && b.id === "btn_play") togglePlay();
   send("button.press", { buttonId: b.id });
-  if (demo) toast(b.label + " 실행 (데모)");
+  if (demo) toast(b.label + tr(" 실행 (데모)"));
 }
 function renderSensors() {
   const p = v => v == null ? "--%" : Math.round(v) + "%";
@@ -110,13 +116,19 @@ function renderSensors() {
   });
   $("#cCpu").textContent = p(sensors.cpu?.usage); $("#cRam").textContent = p(sensors.ram?.usage); $("#cGpu").textContent = p(sensors.gpu?.usage);
   document.querySelectorAll(".tile [data-sensor]").forEach(el => el.textContent = sensorValue(el.dataset.sensor));
-  for (const k of ["cpu", "gpu", "ram"]) { history[k].push(sensors[k]?.usage || 0); if (history[k].length > 60) history[k].shift(); }
+  for (const k of ["cpu", "gpu", "ram"]) { history[k].push(sensors[k]?.usage || 0); if (history[k].length > 60) history[k].shift();
+    const values=history[k].slice(-30);
+    const points=sensors[k]?.usage==null?"":values.map((v,i)=>((30-values.length+i)*100/29)+","+(17-Math.max(0,Math.min(100,v))*.16)).join(" ");
+    document.getElementById("mini-"+k)?.setAttribute("points",points);
+  }
   drawGraph();
 }
 function drawGraph() {
   const c = $("#graph"); if (!c || !$("#scr-detail").classList.contains("on")) return;
   const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height);
-  [["cpu", "#63e6d8"], ["gpu", "#ffa05c"], ["ram", "#7ab8ff"]].forEach(([k, col]) => {
+  const colors=getComputedStyle($("#app"));
+  ["cpu","gpu","ram"].forEach(k => {
+    const col=colors.getPropertyValue("--"+k).trim();
     x.beginPath(); x.strokeStyle = col; x.lineWidth = 3;
     history[k].forEach((v, i) => { const px = i / 59 * c.width, py = c.height - v / 100 * (c.height - 12) - 6; i ? x.lineTo(px, py) : x.moveTo(px, py); });
     x.stroke();
@@ -143,13 +155,13 @@ function renderAudio() {
   });
 }
 function renderMedia() {
-  $("#mediaTitle").textContent = media.title || "재생 대기 중";
+  $("#mediaTitle").textContent = media.title || tr("재생 대기 중");
   $("#mediaArtist").textContent = media.artist || "";
   $("#playBtn").innerHTML=glyph(media.playing?"pause":"play");
 }
 function togglePlay() { media.playing = !media.playing; renderMedia(); send("media.playPause", {}); }
 $("#playBtn").onclick = () => { vibrate(); togglePlay(); };
-document.querySelectorAll("[data-media]").forEach(b => b.onclick = () => { vibrate(); send(b.dataset.media, {}); if (demo) toast("곡 이동 (데모)"); });
+document.querySelectorAll("[data-media]").forEach(b => b.onclick = () => { vibrate(); send(b.dataset.media, {}); if (demo) toast(tr("곡 이동 (데모)")); });
 
 let volTimer = null, pendingVol = null;
 function sendThrottled(type, payload) {
@@ -169,7 +181,7 @@ $("#railVol").oninput = e => onMasterVol(+e.target.value);
 let msgSeq = 0;
 function send(type, payload) {
   if(demo)return;
-  if(!ws||ws.readyState!==1||(!ready&&type!=="auth")){toast("PC 연결을 확인하세요");return;}
+  if(!ws||ws.readyState!==1||(!ready&&type!=="auth")){toast(tr("PC 연결을 확인하세요"));return;}
   ws.send(JSON.stringify({ v: 1, id: "m" + (++msgSeq), type, ts: Date.now(), payload }));
 }
 function handleMessage(m) {
@@ -182,7 +194,7 @@ function handleMessage(m) {
     case "media.snapshot": case "media.changed": media = Object.assign(media, p); renderMedia(); break;
     case "sensors.snapshot": case "sensors.changed": sensors = p; renderSensors(); telemetry(p); break;
     case "background.changed": wallMessage(p); break;
-    case "error": toast(p.message || "PC에서 오류가 발생했어요"); break;
+    case "error": toast(p.message || tr("PC에서 오류가 발생했어요")); break;
   }
 }
 let ready=false, timeout, lastHost, backgroundUrl;
@@ -232,8 +244,8 @@ function offerRoute(pc){
   routePc=pc;
   $("#routeChoice").hidden=!(pc?.token&&pc.pin&&native?.openWifi);
   if($("#routeChoice").hidden)return;
-  $("#routeBtn").textContent=pc.direct?"기본 네트워크로 다시 연결":"Wi-Fi로 직접 재연결";
-  $("#routeHelp").textContent=pc.direct?"기기 기본 경로로 돌아갑니다.":"이 PC만 VPN 밖의 Wi-Fi로 연결합니다. 인증서 검증을 유지하고 성공한 경로를 저장합니다.";
+  $("#routeBtn").textContent=pc.direct?tr("기본 네트워크로 다시 연결"):tr("Wi-Fi로 직접 재연결");
+  $("#routeHelp").textContent=pc.direct?tr("기기 기본 경로로 돌아갑니다."):tr("이 PC만 VPN 밖의 Wi-Fi로 연결합니다. 인증서 검증을 유지하고 성공한 경로를 저장합니다.");
 }
 $("#routeBtn").onclick=()=>{
   if(!routePc)return;
@@ -241,13 +253,13 @@ $("#routeBtn").onclick=()=>{
   connect({...routePc,direct:!routePc.direct});
 };
 function statusLine(msg){
-  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.3.1 · "+msg;
+  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.3.9 · "+msg;
 }
 function connect(pc, remaining=[], fallback=null){
-  if(!pc.token&&!pc.pairingCode){toast("첫 연결은 PC에서 QR을 표시한 뒤 스캔하세요");return;}
-  if(!lan(pc.host)||!Number.isInteger(pc.port)||pc.port<1024||pc.port>65535){toast("같은 네트워크의 PC 주소를 확인하세요");return;}
-  if(!pc.pin&&!$("#legacy").checked){show("connect");toast("이 PC는 평문 연결입니다. 호환 옵션을 확인하세요.");return;}
-  if(pc.pin&&!native){toast("인증서 확인은 Android 앱에서 지원해요");return;}
+  if(!pc.token&&!pc.pairingCode){toast(tr("첫 연결은 PC에서 QR을 표시한 뒤 스캔하세요"));return;}
+  if(!lan(pc.host)||!Number.isInteger(pc.port)||pc.port<1024||pc.port>65535){toast(tr("같은 네트워크의 PC 주소를 확인하세요"));return;}
+  if(!pc.pin&&!$("#legacy").checked){show("connect");toast(tr("이 PC는 평문 연결입니다. 호환 옵션을 확인하세요."));return;}
+  if(pc.pin&&!native){toast(tr("인증서 확인은 Android 앱에서 지원해요"));return;}
   stop();
   if(lastHost!==pc.id||demo){
     activeFolder=0;deck=null;bgMeta=null;
@@ -255,16 +267,16 @@ function connect(pc, remaining=[], fallback=null){
     pcColors=null; paint(); show("connect");
   }
   if(routePc&&(!pc.token||routePc.id!==pc.id))offerRoute(null);
-  lastHost=pc.id;currentPc=pc;demo=false;statusLine(pc.host+":"+pc.port+" 연결 중…");
+  lastHost=pc.id;currentPc=pc;demo=false;statusLine(pc.host+":"+pc.port+tr(" 연결 중…"));
   let s;
   try{s=ws=native?new NativeSocket(pc):new WebSocket(`ws://${pc.host}:${pc.port}/ws/v1`);}
-  catch {statusLine("연결을 시작하지 못했어요");return;}
-  timeout=setTimeout(()=>{if(ws===s){s.close();s.onclose({reason:"연결 시간 초과"});}},12000);
+  catch {statusLine(tr("연결을 시작하지 못했어요"));return;}
+  timeout=setTimeout(()=>{if(ws===s){s.close();s.onclose({reason:tr("연결 시간 초과")});}},12000);
   let opened=false;
   s.onopen=()=>{
     if(ws!==s)return;
     opened=true;
-    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:"DeckMonitor Android",appVersion:"0.3.1"});
+    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:"DeckMonitor Android",appVersion:"0.3.9"});
   };
   s.onmessage=e=>{
     if(ws!==s)return;
@@ -273,7 +285,7 @@ function connect(pc, remaining=[], fallback=null){
       cancelProbe();
       if(!ready){
         if(m.type==="error"){
-          stop();offerRoute(null);currentPc=null;show("connect");manualOptions();statusLine(m.payload.message||"새 QR을 스캔하세요");return;
+          stop();offerRoute(null);currentPc=null;show("connect");manualOptions();statusLine(m.payload.message||tr("새 QR을 스캔하세요"));return;
         }
         if(m.type==="paired"&&/^[0-9a-f]{64}$/.test(m.payload.token)){
           pc.token=m.payload.token;delete pc.pairingCode;
@@ -281,18 +293,18 @@ function connect(pc, remaining=[], fallback=null){
         }
         if(m.type!=="hello"||!pc.token)return;
         if(pc.pin&&m.payload.pcId&&m.payload.pcId!==pc.id){
-          stop();currentPc=null;show("connect");statusLine("저장된 PC와 다른 기기입니다. PC의 QR을 확인하세요.");return;
+          stop();currentPc=null;show("connect");statusLine(tr("저장된 PC와 다른 기기입니다. PC의 QR을 확인하세요."));return;
         }
         offerRoute(null);if(pc.pin)foundPCs.delete(pc.id);
         clearTimeout(timeout);ready=true;reconnectDelay=1000;
         if(native)native.authorize(s.id,pc.token);
         pcs=[pc,...pcs.filter(x=>x.id!==pc.id)];persistPcs(pc.id);
-        statusLine((pc.pin?"TLS · ":"평문 · ")+(m.payload.name||"PC")+" 연결됨");
+        statusLine((pc.pin?"TLS · ":tr("평문 · "))+(m.payload.name||"PC")+tr(" 연결됨"));
         return;
       }
       handleMessage(m);
       if(m.type==="deck.snapshot")enterDeck();
-    }catch{toast("PC 응답을 읽지 못했어요");}
+    }catch{toast(tr("PC 응답을 읽지 못했어요"));}
   };
   s.onclose=e=>{
     if(ws!==s)return;
@@ -306,7 +318,7 @@ function connect(pc, remaining=[], fallback=null){
       connect({...pc,host:remaining[0]},remaining.slice(1));return;
     }
     offerRoute(pc);
-    const why=(e.reason||"연결 끊김")+(pc.direct?" · Wi-Fi 직접":"")+" · "+pc.host+":"+pc.port;
+    const why=(tr(e.reason)||tr("연결 끊김"))+(pc.direct?tr(" · Wi-Fi 직접"):"")+" · "+pc.host+":"+pc.port;
     if(!opened&&(!deck||!settings.autoReconnect)){
       show("connect");
       manualOptions(pc.id);
@@ -314,10 +326,10 @@ function connect(pc, remaining=[], fallback=null){
       $("#manual").open=true;
       $("#linkStatus").scrollIntoView({block:"center"});
     }
-    if(settings.autoReconnect&&pc.token&&!demo&&!why.includes("인증서")&&!(/TLS-0[123]/.test(why))){
+    if(settings.autoReconnect&&pc.token&&!demo&&!(e.reason||"").includes("인증서")&&!(/TLS-0[123]/.test(why))){
       if(pc.pin)scanAgain();
       const delay=reconnectDelay;
-      statusLine(why+" · "+delay/1000+"초 후 재시도");
+      statusLine(why+" · "+delay/1000+tr("초 후 재시도"));
       reconnectTimer=setTimeout(()=>{
         if(settings.autoReconnect&&currentPc===pc&&!ws)retrySaved(pc);
       },delay);reconnectDelay=Math.min(8000,delay*2);
@@ -328,6 +340,7 @@ function connect(pc, remaining=[], fallback=null){
 function enterDeck() {
   if (!deck) return;
   renderDeck(); renderAudio(); renderMedia(); renderSensors(); renderPcSwitch();
+  $("#manual").open=false;
   show("deck"); keepAwake();
 }
 document.addEventListener("visibilitychange", () => {
@@ -347,19 +360,20 @@ async function discover(search=true) {
   const known = pcs.filter(p=>lan(p.host)).map(p => ({ ...p, known: true }));
   const all = [...known, ...found.filter(f => lan(f.host)&&!pcs.some(p => p.host === f.host))];
   if (!all.length && !$("#linkStatus").textContent) {
-    $("#discoverStat").textContent = (native||inTauri) ? "찾은 PC가 없어요. 첫 연결은 PC에서 QR을 표시해 주세요." : "브라우저 미리보기에서는 PC 검색이 안 돼요. 데모 모드를 눌러보세요.";
+    $("#discoverStat").textContent = (native||inTauri) ? tr("찾은 PC가 없어요. 첫 연결은 PC에서 QR을 표시해 주세요.") : tr("브라우저 미리보기에서는 PC 검색이 안 돼요. 데모 모드를 눌러보세요.");
     return;
   }
   $("#discoverStat").textContent = "";
   all.forEach(pc => {
     const el = document.createElement("div"); el.className = "pcitem glass";
-    el.innerHTML = `<span class="dot"></span><div style="flex:1"><b></b><div class="connstat">${pc.host}:${pc.port || 47821}${pc.known ? " · 연결한 적 있음" : ""}</div></div><span>›</span>`;
+    el.innerHTML = `<span class="dot"></span><div style="flex:1"><b></b><div class="connstat">${pc.host}:${pc.port || 47821}${pc.known ? tr(" · 연결한 적 있음") : ""}</div></div><span>›</span>`;
     el.querySelector("b").textContent=pc.name;
     el.onclick = () => {
       vibrate();
       const previous=pcs.find(p=>p.pin&&p.id===pc.id);
       if(previous)retrySaved(previous);else connect(pc);
     };
+    if(known.includes(pc))addForgetButton(el,pc);
     list.appendChild(el);
   });
 }
@@ -373,12 +387,12 @@ async function scanQr(address=null) {
       const bs = window.__TAURI__.barcodeScanner;
       let perm = await bs.checkPermissions();
       if (perm !== "granted") perm = await bs.requestPermissions();
-      if (perm !== "granted") { toast("카메라 권한이 필요해요"); return; }
+      if (perm !== "granted") { toast(tr("카메라 권한이 필요해요")); return; }
       const res = await bs.scan({ windowed: false, formats: [bs.Format.QRCode] });
       pairFromQr(res.content); return;
-    } catch (e) { toast("QR 스캔 실패: " + e); return; }
+    } catch (e) { toast(tr("QR 스캔 실패: ") + e); return; }
   }
-  const text = prompt("QR 내용을 붙여넣어 주세요 (브라우저 미리보기용)");
+  const text = prompt(tr("QR 내용을 붙여넣어 주세요 (브라우저 미리보기용)"));
   if (text) pairFromQr(text);
 }
 function pairFromQr(text) {
@@ -388,17 +402,17 @@ function pairFromQr(text) {
     const pc = { id: q.pcId, pin:q.tlsSha256||"", name: q.name || "PC", host: (q.hosts || []).find(lan), port: q.port || 47821, pairingCode: q.pairingCode, mac: q.mac || "" };
     const address=overrideAddress;overrideAddress=null;
     if(address){
-      if(!pc.pin){toast("직접 지정은 암호화 QR에서만 가능해요");return;}
+      if(!pc.pin){toast(tr("직접 지정은 암호화 QR에서만 가능해요"));return;}
       Object.assign(pc,address);
     }
     const otherHosts=pc.pin&&!address?[...new Set(q.hosts.filter(h=>lan(h)&&h!==pc.host))].slice(0,4):[];
     connect(pc,otherHosts);
-  } catch { toast("DeckMonitor QR이 아니에요"); }
+  } catch { toast(tr("DeckMonitor QR이 아니에요")); }
 }
 $("#qrBtn").onclick=()=>scanQr();
 for(const id of ["manualPc","ipInput","portInput"]){
   $("#"+id).addEventListener("input",()=>{
-    if(!ready&&currentPc){stop();currentPc=null;statusLine("새 주소를 입력한 뒤 연결하세요.");}
+    if(!ready&&currentPc){stop();currentPc=null;statusLine(tr("새 주소를 입력한 뒤 연결하세요."));}
   });
 }
 function manualOptions(preferred){
@@ -407,14 +421,14 @@ function manualOptions(preferred){
   for(const pc of pcs.filter(p=>p.pin&&p.token)){
     select.add(new Option(pc.name+" · "+pc.host+":"+pc.port,pc.id));
   }
-  select.add(new Option("새 PC · QR로 인증",""));
+  select.add(new Option(tr("새 PC · QR로 인증"),""));
   if(preferred!==undefined)select.value=pcs.some(p=>p.pin&&p.id===preferred)?preferred:"";
   select.onchange=()=>{
     const pc=pcs.find(x=>x.id===select.value&&x.pin);
     $("#ipInput").value=pc?.host||"";
     $("#portInput").value=pc?.port||47821;
-    $("#ipBtn").textContent=pc?"이 주소로 다시 연결":"주소 지정 후 QR 스캔";
-    $("#manualHelp").textContent=pc?"인증에 성공하면 새 주소와 포트를 저장합니다.":"입력한 주소를 사용하고 PC의 QR로 인증합니다. 기본 포트는 47821입니다.";
+    $("#ipBtn").textContent=pc?tr("이 주소로 다시 연결"):tr("주소 지정 후 QR 스캔");
+    $("#manualHelp").textContent=pc?tr("인증에 성공하면 새 주소와 포트를 저장합니다."):tr("입력한 주소를 사용하고 PC의 QR로 인증합니다. 기본 포트는 47821입니다.");
   };
   select.onchange();
 }
@@ -424,17 +438,17 @@ $("#ipBtn").onclick=()=>{
   const pasted=host.match(/^([0-9.]+):(\d{1,5})$/);
   if(pasted){host=$("#ipInput").value=pasted[1];$("#portInput").value=pasted[2];}
   const raw=$("#portInput").value.trim(),port=Number(raw);
-  if(!lan(host)){toast("PC의 사설 IPv4 주소를 확인해 주세요");return;}
-  if(!/^\d{1,5}$/.test(raw)||port<1024||port>65535){toast("포트 범위는 1024~65535입니다");return;}
+  if(!lan(host)){toast(tr("PC의 사설 IPv4 주소를 확인해 주세요"));return;}
+  if(!/^\d{1,5}$/.test(raw)||port<1024||port>65535){toast(tr("포트 범위는 1024~65535입니다"));return;}
   const pc=pcs.find(x=>x.id===$("#manualPc").value&&x.pin&&x.token);
   if(pc)connect({...pc,host,port});
   else scanQr({host,port});
 };
 $("#demoBtn").onclick = () => {
-  stop();activeFolder=0;pcColors=null;paint();statusLine("데모");demo = true; currentPc = { name: "데모 PC" }; deck = DEMO_DECK;
-  audio.outputs=[{deviceId:"spk",name:"스피커",active:true},{deviceId:"hp",name:"헤드폰"}];
-  audio.apps = [{ sessionId: "sys", name: "시스템 소리", level: 1 }, { sessionId: "yt", name: "유튜브", level: .8 }, { sessionId: "dc", name: "디스코드", level: .65 }];
-  media = { playing: false, title: "재생 대기 중", artist: "" };
+  stop();activeFolder=0;pcColors=null;paint();statusLine(tr("데모"));demo = true; currentPc = { name: tr("데모 PC") }; deck = DEMO_DECK;
+  audio.outputs=[{deviceId:"spk",name:tr("스피커"),active:true},{deviceId:"hp",name:tr("헤드폰")}];
+  audio.apps = [{ sessionId: "sys", name: tr("시스템 소리"), level: 1 }, { sessionId: "yt", name: tr("유튜브"), level: .8 }, { sessionId: "dc", name: tr("디스코드"), level: .65 }];
+  media = { playing: false, title: tr("재생 대기 중"), artist: "" };
   bgMeta = { revision: 1, kind: "image", fileName: "bay.jpg", sizeBytes: 4_820_000, sha256: "demo" };
   enterDeck(); startDemoSensors();
 
@@ -453,25 +467,25 @@ function startDemoSensors() {
 /* ---------- background sync ---------- */
 function maybeAskBackground() {
   if (!bgMeta || settings.bgAskedFor === bgMeta.sha256) return;
-  $("#modalTitle").textContent = "PC 배경을 가져올까요?";
-  $("#modalBody").textContent = `${bgMeta.fileName || "배경"} · ${fmtBytes(bgMeta.sizeBytes)}${bgMeta.kind === "video" ? " · 영상 배경" : ""}\n승낙하면 내려받아 바로 적용합니다. 설정에서 언제든 다시 받을 수 있어요.`;
+  $("#modalTitle").textContent = tr("PC 배경을 가져올까요?");
+  $("#modalBody").textContent = `${bgMeta.fileName || tr("배경")} · ${fmtBytes(bgMeta.sizeBytes)}${bgMeta.kind === "video" ? tr(" · 영상 배경") : ""}\n${tr("승낙하면 내려받아 바로 적용합니다. 설정에서 언제든 다시 받을 수 있어요.")}`;
   $("#modal").classList.add("on");
 }
 $("#modalNo").onclick = () => { settings.bgAskedFor = bgMeta?.sha256; saveSettings(); $("#modal").classList.remove("on"); };
 $("#modalYes").onclick = async () => { $("#modal").classList.remove("on"); await fetchBackground(); };
 async function fetchBackground() {
-  if (!bgMeta) { toast("PC 배경 정보가 아직 없어요"); return; }
-  if (settings.wifiOnly && !demo && (native?!native.wifi():navigator.connection?.type==="cellular")) { toast("Wi-Fi에서만 받기로 설정돼 있어요"); return; }
+  if (!bgMeta) { toast(tr("PC 배경 정보가 아직 없어요")); return; }
+  if (settings.wifiOnly && !demo && (native?!native.wifi():navigator.connection?.type==="cellular")) { toast(tr("Wi-Fi에서만 받기로 설정돼 있어요")); return; }
   settings.bgAskedFor = bgMeta.sha256; saveSettings();
-  if (demo) { toast("배경 적용 (데모)"); $("#bgInfo").textContent = `${bgMeta.fileName} · ${fmtBytes(bgMeta.sizeBytes)} 적용됨`; return; }
+  if (demo) { toast(tr("배경 적용 (데모)")); $("#bgInfo").textContent = `${bgMeta.fileName} · ${fmtBytes(bgMeta.sizeBytes)} ${tr("적용됨")}`; return; }
   try {
-    toast("배경 받는 중… " + fmtBytes(bgMeta.sizeBytes));
+    toast(tr("배경 받는 중… ") + fmtBytes(bgMeta.sizeBytes));
     const s=ws,meta=bgMeta;
-    if(meta.sizeBytes>256*1024*1024)throw new Error("모바일 배경은 최대 256MB예요");
-    if(!ready||!s)throw new Error("PC 연결을 확인하세요");
+    if(meta.sizeBytes>256*1024*1024)throw new Error(tr("모바일 배경은 최대 256MB예요"));
+    if(!ready||!s)throw new Error(tr("PC 연결을 확인하세요"));
     let blob;
     if(native&&inTauri){
-      if(s.wall)throw new Error("이미 받는 중입니다");
+      if(s.wall)throw new Error(tr("이미 받는 중입니다"));
       blob=await new Promise((resolve,reject)=>{s.wall={parts:[],resolve,reject};native.fetchWall(s.id);});
     }else{
     const r = await fetch(native?"/wall/"+s.id:`http://${currentPc.host}:${currentPc.port}/api/v1/background/file`,
@@ -480,10 +494,10 @@ async function fetchBackground() {
     blob=await r.blob();
     }
     if(ws!==s||meta!==bgMeta)return;
-    if(blob.size!==meta.sizeBytes)throw new Error("파일 크기 불일치");
+    if(blob.size!==meta.sizeBytes)throw new Error(tr("파일 크기 불일치"));
     await setWall({blob:blob.slice(0,blob.size,meta.mimeType),video:meta.kind==="video",name:"PC · "+meta.fileName});
-    toast("PC 배경을 적용했어요");
-  } catch (e) { toast("배경 다운로드 실패: " + e.message); }
+    toast(tr("PC 배경을 적용했어요"));
+  } catch (e) { toast(tr("배경 다운로드 실패: ") + e.message); }
 }
 $("#bgFetchBtn").onclick = () => requestWall();
 
@@ -495,37 +509,71 @@ document.querySelectorAll("[data-set]").forEach(el => {
 });
 $("#colsSel").value = String(settings.cols || 0);
 $("#colsSel").onchange = e => { settings.cols = +e.target.value; saveSettings(); applyAdaptive(); };
+function addForgetButton(row,pc){
+  const remove=document.createElement("button");
+  remove.type="button";remove.className="forgetPc";
+  remove.textContent=tr("삭제");
+  remove.setAttribute("aria-label",pc.name+" · "+tr("삭제"));
+  remove.onclick=e=>{e.stopPropagation();confirmForget(pc)};
+  if(row.lastElementChild.tagName==="SPAN")row.lastElementChild.remove();
+  row.append(remove);
+}
+function confirmForget(pc){
+  openSheet(tr("등록된 PC를 삭제할까요?"));
+  $("#cancel").textContent=tr("취소");
+  insert(sheet,'<p class="forgetTarget"></p>').textContent=pc.name+" · "+pc.host+":"+pc.port;
+  insert(sheet,'<p class="sub"></p>').textContent=tr("이 휴대전화에서만 연결 기록을 지워요. 다시 연결하려면 PC의 새 QR 코드가 필요해요.");
+  button(sheet,"confirmForget",tr("삭제"),()=>{
+    sheet.close();
+    const old=pcs;
+    pcs=pcs.filter(item=>item.id!==pc.id);
+    if(!persistPcs(lastId===pc.id?null:lastId)){pcs=old;return}
+    const active=currentPc?.id===pc.id;
+    const routed=routePc?.id===pc.id;
+    if(active||routed)offerRoute(null);
+    if(active){
+      stop();currentPc=null;demo=false;deck=null;lastHost=null;bgMeta=null;pcColors=null;
+      reconnectDelay=1000;paint();show("connect");
+    }
+    if(active||routed){$("#manual").open=false;statusLine("")}
+    foundPCs.delete(pc.id);
+    manualOptions($("#manualPc").value===pc.id?"":$("#manualPc").value);
+    renderPcSwitch();discover(false);
+    toast(tr("등록된 PC를 삭제했어요"));
+  });
+}
 function renderPcSwitch() {
+  $("#unpairBtn").textContent=demo?tr("데모 종료"):tr("이 PC와 연결 해제");
   const wrap = $("#pcSwitch"); wrap.innerHTML = "";
   const all = pcs.length ? pcs : (currentPc ? [currentPc] : []);
   all.forEach(pc => {
     const el = document.createElement("div"); el.className = "pcitem glass"; el.style.marginTop = "0"; el.style.marginBottom = "10px";
     const active = ready && currentPc && pc.id === currentPc.id;
-    el.innerHTML = `<span class="dot${active ? "" : " off"}"></span><div style="flex:1"><b></b><div class="connstat">${pc.host || "데모"}${active ? " · 연결됨" : pc.host ? " · 눌러서 다시 연결" : ""}</div></div>`;
+    el.innerHTML = `<span class="dot${active ? "" : " off"}"></span><div style="flex:1"><b></b><div class="connstat">${pc.host || tr("데모")}${active ? tr(" · 연결됨") : pc.host ? tr(" · 눌러서 다시 연결") : ""}</div></div>`;
     el.querySelector("b").textContent=pc.name;
     el.onclick = () => { if(pc.host){scanAgain();retrySaved(pc);} };
+    if(pcs.includes(pc))addForgetButton(el,pc);
     wrap.appendChild(el);
     if(active&&pc.direct&&native?.openWifi){
       const normal=document.createElement("button");normal.className="ghost";
-      normal.textContent="Wi-Fi 직접 연결 해제 · 기본 경로로 재연결";
+      normal.textContent=tr("Wi-Fi 직접 연결 해제 · 기본 경로로 재연결");
       normal.onclick=()=>connect({...pc,direct:false});wrap.appendChild(normal);
     }
   });
 }
 $("#addPcBtn").onclick = () => { offerRoute(null); $("#manual").open=false;$("#linkStatus").textContent="";stop();currentPc=null;demo=false;show("connect"); discover(); };
-$("#unpairBtn").onclick = () => { offerRoute(null);
-  if (currentPc) pcs = pcs.filter(p => p.id !== currentPc.id);lastId=null;$("#manual").open=false;$("#linkStatus").textContent="";
-  persistPcs(); stop();currentPc = null; demo = false;
-  show("connect"); discover(); toast("연결을 해제했어요");
+$("#unpairBtn").onclick = () => {
+  if(!demo&&currentPc){confirmForget(currentPc);return}
+  $("#addPcBtn").click();
 };
 $("#wolBtn").onclick = async () => {
   vibrate();
-  const mac = currentPc?.mac || prompt("PC의 MAC 주소를 입력해 주세요 (예: AA:BB:CC:DD:EE:FF)");
+  const mac = currentPc?.mac || prompt(tr("PC의 MAC 주소를 입력해 주세요 (예: AA:BB:CC:DD:EE:FF)"));
   if (!mac) return;
   if (currentPc) { currentPc.mac = mac; pcs = pcs.map(p => p.host === currentPc.host ? currentPc : p); persistPcs(); }
   if(native&&!invoke)return native.wake(mac);
-  if (invoke) { try { await invoke("wake_on_lan", { mac }); toast("PC 켜기 신호를 보냈어요"); } catch (e) { toast("WoL 실패: " + e); } }
-  else toast("WoL은 앱에서만 동작해요 (데모)");
+  if (invoke) { try { await invoke("wake_on_lan", { mac }); toast(tr("PC 켜기 신호를 보냈어요")); } catch (e) { toast(tr("WoL 실패: ") + e); } }
+  else toast(tr("WoL은 앱에서만 동작해요 (데모)"));
 };
 let wakeLock = null;
 async function keepAwake() {
@@ -538,7 +586,7 @@ let clockTimer = null;
 function tickClock() {
   const d = new Date();
   $("#clockTime").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-  $("#clockDate").textContent = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+  $("#clockDate").textContent = d.toLocaleDateString(document.documentElement.lang, { month: "long", day: "numeric", weekday: "long" });
 }
 applyAdaptive();
 setTimeout(()=>{
@@ -546,4 +594,4 @@ setTimeout(()=>{
   const last=pcs.find(p=>p.id===lastId);
   if(!$("#manual").open&&!currentPc&&!demo&&settings.autoReconnect&&last?.pin&&last.token&&native)retrySaved(last);
 },250);
-$("#diag").textContent = native?"DeckMonitor 0.3.1":inTauri ? "Tauri 앱 환경" : "브라우저 미리보기 환경";
+$("#diag").textContent = native?"DeckMonitor 0.3.9":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");

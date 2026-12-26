@@ -130,6 +130,13 @@
     const id = layout[index];
     const b = h('button', 'lx-app lx-app-' + variant);
     b.dataset.appIndex = index;
+    // Keep the compact layout's button geometry and its own long-press handler.
+    // Copy the edited surface properties from the source on each folder repaint.
+    if (src?.classList.contains('designed') && !src.classList.contains('factoryFinish')) {
+      b.style.setProperty('--key-blur',src.style.getPropertyValue('--frost'));
+      b.style.setProperty('--key-alpha',src.style.getPropertyValue('--surface'));
+      b.classList.add('lx-custom-key');
+    }
     const glyph = h('span', 'lx-app-ic');
     const srcGlyph = src && src.querySelector('svg,img');
     if (srcGlyph) glyph.append(srcGlyph.cloneNode(true));

@@ -4,15 +4,15 @@
 
 Turn a Windows touchscreen into a control panel, or use a spare Android phone to control your PC over your local network. Launch a shortcut, watch GPU temperature or turn down a single app without leaving your game.
 
-[![Windows spatial dashboard beside the Android shortcut deck, using sample data](docs/deckmonitor-en.jpg)](docs/windows-en.jpg)
+[![Windows Classic layout beside the Android shortcut deck, using sample data](docs/deckmonitor-en.jpg)](docs/windows-en.jpg)
 
 ## Get started
 
 Select **Windows x64 · ZIP** or **Android · APK** at the top of the latest release. The source archives under Assets are for developers.
 
 1. **Windows x64** — Quit any previous copy from the tray. Extract the whole ZIP and run the DeckMonitor executable in the same folder as `WebView2Loader.dll`. Microsoft Edge WebView2 Runtime is required. The Windows preview is unsigned.
-2. **Android** — Install the APK on Android 7 or newer with an up-to-date Android System WebView. The companion UI is in Korean. Tap **데모 모드로 둘러보기** to explore without a PC.
-3. **Pair** — On a trusted local network, open the PC settings, find **모바일 연결 · QR** and start the server to show a QR code. Tap **QR 스캔** on the phone. The one-time code expires after two minutes. Keep the PC app running.
+2. **Android** — Install the APK on Android 7 or newer with an up-to-date Android System WebView. The app follows the device language by default. Choose English or Korean on the connection screen or in Settings. Tap **Explore demo mode** to explore without a PC.
+3. **Pair** — On a trusted local network, open the PC settings, find **모바일 연결 · QR** and start the server to show a QR code. Tap **Scan QR code** on the phone. The one-time code expires after two minutes. Keep the PC app running.
 
 The Windows dashboard also works on its own. Choose English or Korean in Settings. If you use login startup, register the new executable after moving it.
 
@@ -27,6 +27,10 @@ The Windows dashboard also works on its own. Choose English or Korean in Setting
 | Modes | Move between home, gaming, media and work screens. |
 | Spatial Dashboard | Watch graphs, playback and app volumes side by side. |
 | Compact Deck | Keep shortcuts within reach in a small window. |
+
+### Set button styles across layouts
+
+In **Settings → Design → Button style · All layouts**, choose Glass, Minimal Light, OLED Dark or Original. Adjust the default button transparency and blur independently. Individual button designs take priority over per-layout tile settings, which take priority over these defaults. To use the defaults again, reset the individual button design and the tile settings for that layout.
 
 ### Organize shortcuts
 
@@ -62,16 +66,17 @@ To control OBS, enable its WebSocket server and test the connection under **Sett
 
 ## Customize the Android companion
 
-[![Landscape deck with a volume slider on the right](docs/android-landscape.png)](docs/android-portrait.png)
+[![Landscape deck with a volume slider on the right](docs/android-landscape-en.png)](docs/android-portrait-en.png)
 
 *Screenshots use demo data. Select the image for the portrait view.*
 
+- **Screen style** — Open **Settings → Theme & buttons → Screen style**. Adjust **Button and panel opacity** and blur independently. To see the blur clearly, try a detailed photo with opacity at 50%.
 - **Edit buttons** — Tap the pencil, pick a button and move it or make it two columns wide. Choose a built-in icon or a photo. Tap the pencil again to finish.
 - **Rotate** — Use the rotation button to change orientation. Configure rows, columns and the positions of sensors, playback and volume controls separately for portrait and landscape.
 - **Swipe** — Swipe the deck horizontally to switch folders. Swipe vertically over the track title to adjust PC volume.
 - **Personalize** — Follow the PC accent or choose a mobile theme and icon style. Import the PC wallpaper or pick a photo, GIF or video on the phone. Drag to reposition and pinch to zoom.
 - **Dock the phone** — Open the clock while charging or after an idle period with the app in the foreground. Hiding the clock wallpaper pauses video playback. Tap to return.
-- **Switch folders automatically** — Allow foreground app sharing on the PC. Under **PC 앱별 자동 전환**, enter a rule such as `chrome.exe=Work` to open the Work folder when Chrome is active. Match the actual folder name and use one rule per line.
+- **Switch folders automatically** — Allow foreground app sharing on the PC. Under **Switch by active PC app**, enter a rule such as `chrome.exe=Work` to open the Work folder when Chrome is active. Match the actual folder name and use one rule per line.
 
 ## Back up your settings
 
@@ -81,9 +86,10 @@ Android backups include layout, wallpaper framing, icons and app switching rules
 
 ## Connection and privacy
 
+- To forget a PC, select **Remove** on the connection screen or under **Settings → Saved PCs**. Check the name and address before confirming. This stops automatic reconnection on this phone. To revoke access, also remove the phone on the PC. Pair again using a fresh QR code.
 - The QR code pins the PC certificate. Keep legacy plaintext compatibility off. Scan only a code displayed on your own PC.
-- Use a trusted private network. The default TCP port is **47821**. Do not forward it to the internet. If the PC address changes, retry discovery or enter the current IP and port under **IP · 포트 직접 지정**.
-- After a timeout, **Wi-Fi로 직접 재연결** opts this PC into a direct Wi-Fi connection outside the VPN where device policy allows it. Certificate checks still apply.
+- Use a trusted private network. The default TCP port is **47821**. Do not forward it to the internet. If the PC address changes, retry discovery or enter the current IP and port under **Enter IP address and port**.
+- After a timeout, **Reconnect via Wi-Fi** opts this PC into a direct Wi-Fi connection outside the VPN where device policy allows it. Certificate checks still apply.
 - Sharing the foreground app name and allowing lock, sleep, restart or shutdown are separate per-device permissions. Both start off. Only grant power control to trusted devices. Save your work before using it.
 
 ## Build and test

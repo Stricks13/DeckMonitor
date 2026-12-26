@@ -11,6 +11,10 @@ import android.content.pm.PackageManager;
 import java.io.*;
 
 public class Launcher extends Activity implements Bridge.CameraHost {
+    static String language(android.app.Activity a) {
+        String choice=a.getSharedPreferences("display",0).getString("language","auto");
+        return "auto".equals(choice) ? a.getResources().getConfiguration().getLocales().get(0).getLanguage() : choice;
+    }
     WebView web;
     Bridge bridge;
     ScannerDialog scanner;
@@ -19,7 +23,7 @@ public class Launcher extends Activity implements Bridge.CameraHost {
         super.onCreate(state);
         getWindow().setStatusBarColor(0xff101736);
         getWindow().setNavigationBarColor(0xff101736);
-        notice("DeckMonitor  ·  시작 중…",false);
+        notice(("ko".equals(Launcher.language(Launcher.this))?"DeckMonitor  ·  시작 중…":"DeckMonitor  ·  Starting…"),false);
         getWindow().getDecorView().post(this::start);
     }
 
@@ -27,7 +31,7 @@ public class Launcher extends Activity implements Bridge.CameraHost {
         Button b=new Button(this);
         b.setBackgroundColor(0xff101736);
         b.setTextColor(0xff85e9dc);
-        b.setText(msg+(retry?"\nAndroid System WebView 업데이트 후 눌러서 다시 시도":""));
+        b.setText(msg+(retry?("ko".equals(Launcher.language(Launcher.this))?"\nAndroid System WebView 업데이트 후 눌러서 다시 시도":"\nUpdate Android System WebView, then tap to retry"):""));
         if(retry)b.setOnClickListener(v->recreate());
         setContentView(b);
     }
@@ -59,9 +63,9 @@ public class Launcher extends Activity implements Bridge.CameraHost {
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                     String url=r.getUrl().toString();
                     try {
-                        for(String f:new String[]{"index.html","app.js","native.js","symbols.js","studio.js","studio.css"}){
+                        for(String f:new String[]{"index.html","app.js","language.js","native.js","symbols.js","studio.js","studio.css","bay.png"}){
                             if(url.equals("https://deck.invalid/"+f))
-                                return new WebResourceResponse(f.endsWith("js")?"application/javascript":f.endsWith("css")?"text/css":"text/html","UTF-8",getAssets().open(f));
+                                return new WebResourceResponse(f.endsWith("png")?"image/png":f.endsWith("js")?"application/javascript":f.endsWith("css")?"text/css":"text/html","UTF-8",getAssets().open(f));
                         }
                         if(url.startsWith("https://deck.invalid/wall/"))return bridge.wall(r);
                     }catch(Exception ignored){}
@@ -69,15 +73,15 @@ public class Launcher extends Activity implements Bridge.CameraHost {
                 }
                 @Override public void onPageFinished(WebView v,String url){
                     v.evaluateJavascript("typeof window.deckEvent==='function' && typeof document.getElementById('demoBtn').onclick==='function'",
-                        ready->{if(!"true".equals(ready)&&!isDestroyed())notice("화면 초기화 실패 · WebView 호환성을 확인하세요.",true);});
+                        ready->{if(!"true".equals(ready)&&!isDestroyed())notice(("ko".equals(Launcher.language(Launcher.this))?"화면 초기화 실패 · WebView 호환성을 확인하세요.":"Screen initialization failed. Check WebView compatibility."),true);});
                 }
                 @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){
-                    notice("화면 프로세스가 중지됐어요.",true);return true;
+                    notice(("ko".equals(Launcher.language(Launcher.this))?"화면 프로세스가 중지됐어요.":"The display process stopped."),true);return true;
                 }
             });
             setContentView(web);
             web.loadUrl("https://deck.invalid/index.html");
-        } catch(Throwable t){notice("시작 실패 · "+t.getClass().getSimpleName(),true);}
+        } catch(Throwable t){notice(("ko".equals(Launcher.language(Launcher.this))?"시작 실패 · ":"Startup failed · ")+t.getClass().getSimpleName(),true);}
     }
 
     ValueCallback<Uri[]> picker;

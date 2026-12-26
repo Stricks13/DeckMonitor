@@ -7,8 +7,8 @@ android {
         applicationId 'local.deckmonitor.mobile.recovery'
         minSdk 24
         targetSdk 34
-        versionCode 3001
-        versionName '0.3.1'
+        versionCode 3010
+        versionName '0.3.9'
     }
     sourceSets.main.assets.srcDirs=['../ui','src/main/assets']
     compileOptions {

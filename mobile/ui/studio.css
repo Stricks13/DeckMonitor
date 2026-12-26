@@ -1,9 +1,9 @@
 #bg{overflow:hidden}
 #bg:after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--shade))}
 body.composing #app,body.clocking #app{visibility:hidden}
-.tools,.bar,#sample{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.tools,.wall-toolbar,#sample{display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .tools .tabs{margin:0;flex:1;min-width:0}
-.tools button:not(.tab),.bar button,.bar select,.prefs select,.prefs textarea,.prefs input[type=time]{border:1px solid var(--line);background:#101932bb;color:white;padding:9px;border-radius:13px;min-width:0}
+.tools button:not(.tab),.wall-toolbar button,.wall-toolbar select,.prefs select,.prefs textarea,.prefs input[type=time]{border:1px solid var(--line);background:#101932bb;color:white;padding:9px;border-radius:13px;min-width:0}
 .tools button:not(.tab){padding:6px;width:36px;height:36px}
 .tools button.active{background:var(--accent);color:#132137}
 .glyph{vertical-align:middle;width:20px;height:20px}
@@ -22,7 +22,7 @@ body.composing #app,body.clocking #app{visibility:hidden}
 #sample svg{width:var(--size);height:var(--size)}
 .glass,.tile{backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur))}
 #buttonGrid{flex:1;align-content:start;touch-action:pan-y;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
-#buttonGrid .tile{aspect-ratio:auto;height:auto;min-height:0;border-radius:var(--radius);font-size:var(--font);background:rgba(255,255,255,var(--tileAlpha));gap:5px;padding:4px}
+#buttonGrid .tile{aspect-ratio:auto;height:auto;min-height:0;border-radius:var(--radius);font-size:var(--font);gap:5px;padding:4px}
 #buttonGrid:not([style*="grid-auto-rows"]) .tile{height:clamp(68px,calc(82vw / var(--cols)),119px)}
 .landscape #buttonGrid:not([style*="grid-auto-rows"]) .tile{height:clamp(60px,19vh,100px)}
 .switch.on,.tab.on,.btn{background:linear-gradient(120deg,var(--accent),var(--accent2));color:#101936}
@@ -40,7 +40,7 @@ body[data-media=hide]:is([data-volume=hide],[data-volume=left],[data-volume=righ
 .prefs input[type=checkbox]{width:22px;height:22px}
 .prefs .sub{margin:14px 0 5px}
 #scr-settings .scroll{padding-bottom:20px}
-#sheet,.bar{background:#121c33;color:white;padding:16px;border-radius:20px;border:1px solid #ffffff33}
+#sheet,.wall-toolbar{background:#121c33;color:white;padding:16px;border-radius:20px;border:1px solid #ffffff33}
 #sheet{margin:auto;width:min(360px,92vw);max-height:85vh;overflow:auto}
 #sheet::backdrop{background:#000a}
 #sheet button{margin:6px 0;touch-action:none}
@@ -48,8 +48,8 @@ body[data-media=hide]:is([data-volume=hide],[data-volume=left],[data-volume=righ
 .choices .ghost{padding:8px 0}
 button:disabled{opacity:.45}
 #editor,#surface,#guard{position:fixed;inset:0;z-index:60;touch-action:none}
-.bar{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:min(95vw,540px);padding:8px;z-index:61}
-.bar input{min-width:0;flex:1}.bar button,.bar select{white-space:nowrap;padding:9px 6px}
+.wall-toolbar{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:min(95vw,540px);padding:8px;z-index:61}
+.wall-toolbar input{min-width:0;flex:1}.wall-toolbar button,.wall-toolbar select{white-space:nowrap;padding:9px 6px}
 #guard button{position:absolute;width:200px;bottom:10%;left:calc(50% - 100px);background:#111b30}
 .holding{animation:hold 1.8s linear forwards}
 @keyframes hold{to{box-shadow:inset 0 -60px #b83948}}
@@ -57,3 +57,127 @@ button:disabled{opacity:.45}
 #clockScreen{padding:18px;overflow:hidden;text-shadow:0 2px 10px black}
 @media(max-height:480px){.tools{margin-bottom:4px}.tools button:not(.tab){height:30px;padding:4px}#clockScreen .sens{margin-top:14px}#clockScreen p{display:none}}
 @media(max-width:370px){nav button{font-size:12px}.glyph{width:17px;height:17px}}
+
+/* Keep dialogs, toasts and the black clock on their own dark surfaces. */
+:root{--cpu:#63e6d8;--gpu:#ffa05c;--ram:#7ab8ff}
+#unpairBtn{color:#ff9c9c}
+.light{
+ --text:#071121;--dim:#233149;--line:rgba(16,35,58,.24);
+ --cpu:#006960;--ram:#144da2;--gpu:#933709;
+ --accent:var(--ink);--panel:var(--light-panel);
+ color:var(--text);color-scheme:light
+}
+#app.light .sub,#app.light .compat,#app.light .sensorline,#app.light .prefs summary{color:var(--text)}
+#app.light .connstat,#app.light .setrow small,#app.light h3{color:var(--dim)}
+#app.light .glass,#app.light #manual,#app.light .qrwrap{box-shadow:0 2px 5px #10233a0b}
+#app.light #buttonGrid .tile:active,#app.light #buttonGrid .tile.pressed{background:#d6e4f3}
+#app.light .setrow{border-color:var(--line)}
+#app.light .tab,#app.light nav button,#app.light .ghost,#app.light .tools button:not(.tab),#app.light .prefs :is(select,textarea,input[type=time]),#app.light #manual,#app.light .qrwrap,#app.light #sample{
+ background:#f3f7ff88;color:var(--text);border-color:var(--line)
+}
+#app.light .switch{background:#66758b}
+#app.light .switch.on,#app.light .tab.on,#app.light .btn,#app.light nav button.on,#app.light .tools button.active,#app.light .chip.on,#app.light .playbtn{
+ background:var(--ink);color:white;border-color:var(--ink)
+}
+#app.light .bar{background:#0d25442b}
+#app.light #manual p,#app.light #manual label{color:var(--text)}
+#app.light #unpairBtn{color:#941537}
+#app.light #linkStatus:not(:empty){background:#17253e;color:white}
+#app.light .qrwrap .corner{border-color:var(--ink)}
+[data-style=duo] .light [data-key]{color:#006960}
+[data-style=duo] .light [data-key=youtube]{color:#ad1735}
+[data-style=duo] .light [data-key=discord]{color:#6330a6}
+[data-style=duo] .light [data-key=files]{color:#874200}
+[data-style=duo] .light [data-key=steam]{color:#114fa5}
+[data-style=white] .light [data-key]{color:white;background:#243652;border-radius:8px;padding:3px}
+#clockScreen.light{text-shadow:none}
+#clockScreen.light .time,#clockScreen.light .date,#clockScreen.light .sub{color:var(--text)}
+#clockScreen.light .time{font-weight:400}
+.setrow.language{padding:5px 2px;border:0}
+.languageChoice{padding:9px 12px;border:1px solid var(--line);border-radius:12px;color:inherit;background:transparent;font:inherit}
+.languageChoice option{color:#14213b;background:white}
+html[lang=en] .prefs select{max-width:54%}
+html[lang=en] .setrow{overflow-wrap:anywhere}
+@media(max-width:420px){
+  html[lang=en] .tools .tabs{gap:4px}
+  html[lang=en] .tools .tab{padding-inline:7px;font-size:13px}
+}
+
+/* Home styles. A selected file or solid colour always takes precedence. */
+.spark{display:none}
+body[data-skin=glass]{--surface:linear-gradient(145deg,#354f79cc,#102345df);--edge:#d4eaff47;--round:var(--radius);--keys:#f7fbff}
+body[data-skin=light]{--surface:linear-gradient(140deg,#fffffff7,#eef4fff5);--edge:#bccce3;--round:calc(var(--radius)*.7);--keys:#174ddb}
+body[data-skin=oled]{--surface:#0b0c0e;--edge:#393b3c;--round:calc(var(--radius)*.54);--keys:white}
+.bundled[data-skin=glass] #bg{background:linear-gradient(#06132da6,#06173150),url(bay.png) center/cover}
+.bundled[data-skin=light] #bg{background:linear-gradient(#f8fbffed,#e5eeffe0),url(bay.png) center/cover}
+.bundled[data-skin=oled] #bg{background:black}
+[data-skin=oled] #app:not(.light){--cpu:#c2fc38;--ram:#53eedb;--panel:#0c0d10;--line:#333537}
+[data-skin=glass] #app:not(.light){--panel:#132546da;--ram:#dab6ff}
+[data-skin=light] #app:not(.light){--surface:#122349e6;--edge:#a3bbff60;--keys:#9bbaff}
+[data-skin] #app.light{--keys:var(--ink);--surface:linear-gradient(140deg,#fffffff5,#edf4fff0);--edge:#b7c7de}
+[data-skin=light] #app.light{--ink:#174adb;--panel:#ffffffdb}
+[data-skin] #app #buttonGrid .tile,[data-skin] #app .playbar,[data-skin] #app nav{
+ border-radius:var(--round)
+}
+[data-skin][data-style=theme] #app .tile [data-key]{color:var(--keys)}
+[data-skin] #app #buttonGrid .tile:active,[data-skin] #app #buttonGrid .tile.pressed{border-color:var(--accent);scale:.97}
+[data-skin] #app nav{padding:4px;gap:3px}
+[data-skin] #app nav button{background:transparent;border:0;border-radius:calc(var(--round)*.78);color:inherit}
+[data-skin] #app nav button.on,[data-skin] #app .playbtn,[data-skin] #app .tab.on{background:var(--accent);color:#0b1524}
+[data-skin] #app.light nav button.on,[data-skin] #app.light .playbtn,[data-skin] #app.light .tab.on{color:white}
+[data-skin] .playrow>span{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4650af,#17284b 46%,#f7a469);color:white}
+[data-skin] .playrow{gap:10px}
+[data-skin] .playbtn{width:42px;height:42px}
+[data-skin] .playbar{padding:10px 14px}
+[data-skin] #buttonGrid{gap:8px}
+[data-skin] #app .tools .tab{border-radius:12px}
+@media(orientation:portrait) and (min-height:680px){
+ [data-skin]:not([data-sensor=hide]) .sensorline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 0 8px}
+ [data-skin] .statBox{border-radius:calc(var(--round)*.72);padding:7px 8px;flex:1;min-width:0;font-size:12px}
+ [data-skin] .statBox b{float:right;font-size:13px}
+ [data-skin] #sGpuT{display:none}
+ [data-skin] .spark{display:block;width:100%;height:18px;margin-top:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+ [data-skin] #connStat{grid-column:1/3;grid-row:1;max-width:100%;margin-left:0!important}
+ [data-skin] #latency{grid-column:3;grid-row:1;margin-left:auto}
+ [data-skin] #connStat:before{content:"●";color:var(--accent);margin-right:7px}
+ [data-skin] #buttonGrid:not([style*="grid-auto-rows"]){grid-auto-rows:minmax(64px,1fr)}
+ [data-skin] #buttonGrid:not([style*="grid-auto-rows"]) .tile{height:auto;max-height:142px}
+}
+@media(orientation:portrait) and (min-height:680px) and (max-width:360px){
+ [data-skin] .statBox{font-size:11px;padding:6px 4px}
+ [data-skin] .statBox b{font-size:12px}
+}
+
+/* A single material layer keeps the contents and touch targets fully visible. */
+body[data-skin=glass]{--surface:linear-gradient(145deg,#354f79,#102345)}
+body[data-skin=light],body[data-skin] #app.light{--surface:linear-gradient(140deg,#fff,#edf4ff)}
+body[data-skin=light] #app:not(.light){--surface:#122349}
+body:not([data-skin]) #app{--surface:#354967;--edge:var(--line)}
+body:not([data-skin]) #app.light{--surface:#eff5fd}
+body #app #buttonGrid .tile,body #app #sample,
+body[data-skin] #app :is(.playbar,nav,.statBox){
+ position:relative;isolation:isolate;background:transparent;border:1px solid transparent;
+ box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+body #app #buttonGrid .tile:before,body #app #sample:before,
+body[data-skin] #app :is(.playbar,nav,.statBox):before{
+ content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;
+ border-radius:inherit;border:1px solid var(--edge);background:var(--surface);
+ opacity:var(--tileAlpha);box-shadow:0 2px 8px #0317310a;
+ backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur))
+}
+body #app #buttonGrid .tile:is(:active,.pressed){border-color:var(--accent)}
+
+/* Keep blur independent from the key's background opacity. */
+body #app #buttonGrid .tile,body #app #sample{
+ -webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))
+}
+body #app #buttonGrid .tile:before,body #app #sample:before{
+ -webkit-backdrop-filter:none;backdrop-filter:none
+}
+
+.pcitem>div{min-width:0;overflow-wrap:anywhere}
+.pcitem .forgetPc,#sheet #confirmForget{background:#fe657518;color:#ffabb4;border:1px solid #f98a9759;border-radius:12px;min-height:44px;padding:0 12px;flex:none;cursor:pointer}
+#app.light .forgetPc{color:#94213a;background:#fff3f4;border-color:#efb6c0}
+.forgetTarget{overflow-wrap:anywhere;margin:14px 0;font-weight:700}
+#sheet #confirmForget{margin-top:16px;width:100%}

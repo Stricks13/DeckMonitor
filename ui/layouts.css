@@ -1280,10 +1280,10 @@ body.dm-dock-alpha.home:not(.studio) :is(#profiles.placed,#profiles,.lx-g-bottom
   background:color-mix(in srgb,var(--veil,#0a1026) calc(var(--dm-dock-alpha)*1%),transparent)!important}
 body.dm-dock-radius.home:not(.studio) :is(#profiles.placed,#profiles,.lx-g-bottom,.lx-h-shelf,.lx-i-shelf,.lx-compact-top,.lx-i-rail){
   border-radius:var(--dm-dock-radius)!important}
-body.dm-tile-blur.home:not(.studio) :is(#grid button,.lx-app){
+body.dm-tile-blur.home:not(.studio) :is(#grid button,.lx-app:where(body:not([data-skin]) .lx-app:not(.lx-custom-key))){
   backdrop-filter:blur(var(--dm-tile-blur))!important;
   -webkit-backdrop-filter:blur(var(--dm-tile-blur))!important}
-body.dm-tile-alpha.home:not(.studio) :is(#grid button,.lx-app){
+body.dm-tile-alpha.home:not(.studio) :is(#grid button,.lx-app:where(body:not([data-skin]) .lx-app:not(.lx-custom-key))){
   background:color-mix(in srgb,var(--veil,#0a1026) calc(var(--dm-tile-alpha)*1%),transparent)!important}
 body.dm-tile-radius.home:not(.studio) :is(#grid button,.lx-app){
   border-radius:var(--dm-tile-radius)!important}
@@ -1580,4 +1580,49 @@ body[data-layout="i"] #inlineDeck,body[data-layout="compact"] #inlineDeck{
  #compQr{padding:10px 14px}
  #compQr p{display:none}
  #compQrCanvas{width:min(80vw,calc(96vh - 143px))}
+}
+
+/* Keep the title, shortcuts and close action outside the scrollable list. */
+.lx-switcher .lx-switcher-card{
+ display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
+ width:min(1080px,94vw);max-height:calc(100vh - 32px);padding:clamp(12px,2.4vmin,28px);
+ gap:clamp(8px,1.5vmin,18px)
+}
+.lx-switcher-card :is(h2,.lx-switcher-foot,.lx-switcher-close){margin:0;flex-shrink:0}
+.lx-switcher-card h2{font-size:clamp(18px,2.8vmin,30px)}
+body[data-size] .lx-switcher-card .lx-switcher-grid{
+ grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.3vmin,16px);
+ overflow:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y
+}
+.lx-switcher-grid .lx-switcher-item{
+ min-width:0;padding:clamp(8px,1.4vmin,17px);white-space:normal;
+ justify-content:flex-start;overflow-wrap:anywhere;touch-action:pan-y
+}
+.lx-switcher-item .lx-diagram{height:clamp(40px,10vh,118px);flex:none}
+.lx-switcher-item strong{font-size:clamp(14px,1.9vmin,20px)}
+.lx-switcher-item small{font-size:clamp(12px,1.45vmin,16px)}
+.lx-switcher-card .lx-switcher-foot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.lx-switcher-card .lx-switcher-foot .lx-wide-btn,.lx-switcher-card .lx-switcher-close{
+ min-width:0;min-height:clamp(36px,5.5vh,56px);padding:5px;line-height:1.25;
+ white-space:normal;overflow-wrap:anywhere;font-size:clamp(12px,1.75vmin,17px)
+}
+@media(max-width:959px){
+ body[data-size] .lx-switcher-card .lx-switcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .lx-switcher-item .lx-diagram{height:clamp(32px,8vh,80px)}
+}
+@media(max-width:640px){
+ body[data-size] .lx-switcher-card .lx-switcher-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lx-switcher-card .lx-switcher-foot{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .lx-switcher-card .lx-switcher-foot .lx-wide-btn:last-child{grid-column:span 2}
+}
+@media(max-height:580px) and (max-width:959px){
+ .lx-switcher-item .lx-diagram{display:none}
+ .lx-switcher-grid .lx-switcher-item{gap:3px;padding:6px 9px}
+}
+@media(max-width:640px){
+ .lx-switcher-grid .lx-switcher-item:last-child{grid-column:1/-1}
+}
+@media(max-height:460px) and (max-width:640px){
+ .lx-switcher-card .lx-switcher-grid .lx-switcher-item{padding:4px 7px;gap:1px}
+ .lx-switcher-card .lx-switcher-item small{line-height:1.24}
 }

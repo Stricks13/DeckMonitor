@@ -29,7 +29,7 @@ h1{font-size:26px;letter-spacing:-.5px}.sub{color:var(--dim);font-size:14px;line
 .ghost{margin-top:10px;text-align:center;padding:14px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);font-weight:600;font-size:15px;width:100%;cursor:pointer}
 input[type=text]{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(10,14,30,.5);color:var(--text);font-size:15px;margin-top:12px}
 .sensorline{display:flex;gap:14px;font-size:13px;white-space:nowrap;font-weight:700;padding:2px 2px 11px;overflow:hidden}
-.sensorline b{font-size:16px}.cpu{color:#63e6d8}.gpu{color:#ffa05c}.ram{color:#7ab8ff}
+.sensorline b{font-size:16px}.cpu{color:var(--cpu)}.gpu{color:var(--gpu)}.ram{color:var(--ram)}
 .tabs{display:flex;gap:8px;margin-bottom:13px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 .tab{padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--dim);flex:none;cursor:pointer}
 .tab.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#06231f;border-color:transparent}
@@ -111,6 +111,7 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
   <!-- 연결 -->
   <section class="screen on" id="scr-connect">
     <div class="scroll">
+      <label class="setrow language">언어<select class="languageChoice"><option value="auto">기기 설정</option><option value="ko">한국어</option><option value="en">English</option></select></label>
       <div class="logo">🖥️</div>
       <h1 style="text-align:center">PC와 연결</h1>
       <p class="sub" style="text-align:center">PC DeckMonitor의 QR 코드를 찍거나,<br>이전에 연결한 PC를 선택하세요.</p>
@@ -169,9 +170,9 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
     <h1>볼륨 · 센서</h1><p class="sub" style="margin-bottom:16px">PC 상태를 자세히 보고 조절합니다.</p>
     <div class="scroll">
       <div class="card glass"><h3>시스템 상태</h3>
-        <div class="bar-row"><span style="width:42px">CPU</span><div class="bar"><i id="bCpu" style="background:#63e6d8"></i></div><b id="bCpuV">--%</b></div>
-        <div class="bar-row"><span style="width:42px">GPU</span><div class="bar"><i id="bGpu" style="background:#ffa05c"></i></div><b id="bGpuV">--%</b></div>
-        <div class="bar-row"><span style="width:42px">RAM</span><div class="bar"><i id="bRam" style="background:#7ab8ff"></i></div><b id="bRamV">--%</b></div>
+        <div class="bar-row"><span style="width:42px">CPU</span><div class="bar"><i id="bCpu" style="background:var(--cpu)"></i></div><b id="bCpuV">--%</b></div>
+        <div class="bar-row"><span style="width:42px">GPU</span><div class="bar"><i id="bGpu" style="background:var(--gpu)"></i></div><b id="bGpuV">--%</b></div>
+        <div class="bar-row"><span style="width:42px">RAM</span><div class="bar"><i id="bRam" style="background:var(--ram)"></i></div><b id="bRamV">--%</b></div>
         <p id="rates"></p><canvas id="graph" width="640" height="150" style="width:100%;height:76px;margin-top:8px"></canvas>
       </div>
       <div class="card glass"><h3>앱별 볼륨</h3><div id="appVols"></div></div>
@@ -183,7 +184,8 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
   <section class="screen" id="scr-settings">
     <h1>설정</h1><p class="sub" style="margin-bottom:14px">연결된 PC와 모바일 동작을 정합니다.</p>
     <div class="scroll">
-      <div class="card glass"><h3>연결된 PC</h3><div id="pcSwitch"></div>
+      <div class="card glass"><label class="setrow language">언어<select class="languageChoice"><option value="auto">기기 설정</option><option value="ko">한국어</option><option value="en">English</option></select></label></div>
+      <div class="card glass"><h3>등록된 PC</h3><div id="pcSwitch"></div>
         <button class="ghost" id="wolBtn">⏻ PC 켜기 (Wake-on-LAN)</button>
         <button class="ghost" id="addPcBtn">＋ 다른 PC 연결</button>
       </div>
@@ -201,7 +203,7 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
             <option value="0">자동</option><option value="3">3열</option><option value="4">4열</option><option value="5">5열</option><option value="6">6열</option>
           </select></div>
         <button class="ghost" id="clockBtn">🕐 항상 켜진 시계 모드</button>
-        <button class="ghost" id="unpairBtn" style="color:#ff9c9c">이 PC와 연결 해제</button>
+        <button class="ghost" id="unpairBtn">이 PC와 연결 해제</button>
       </div>
       <p class="connstat" style="text-align:center" id="diag"></p>
     </div>
@@ -228,6 +230,7 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
   <button class="ghost" id="modalNo">나중에</button>
 </div></div>
 <div id="toast"></div>
+<script src="language.js"></script>
 <script src="native.js"></script>
 <script src="symbols.js"></script><script src="app.js"></script><script src="studio.js"></script>
 </body>

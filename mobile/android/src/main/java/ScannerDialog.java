@@ -22,7 +22,7 @@ final class ScannerDialog extends Dialog implements SurfaceHolder.Callback {
         preview.getHolder().addCallback(this);
         layout.addView(preview);
         Button cancel=new Button(a);
-        cancel.setText("PC의 QR 코드를 비추세요   ·   취소");
+        cancel.setText(("ko".equals(Launcher.language(a))?"PC의 QR 코드를 비추세요   ·   취소":"Point at the QR code on your PC   ·   Cancel"));
         cancel.setOnClickListener(v->dismiss());
         layout.addView(cancel,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         setContentView(layout);

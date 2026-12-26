@@ -125,6 +125,7 @@ function applyAppearance(btn,style,skin){
   const s={...visualDefaults,blur:skin==='flat'?26:12,...style};
   btn.dataset.finish=['crystal','plastic','glass','flat','keycap','oled'].includes(s.skin)?s.skin:skin;
   btn.classList.add('designed');
+  btn.classList.toggle('fadedSurface',s.alpha>0);
   btn.classList.toggle('factoryFinish',!Object.keys(style).length);
   const set=(key,v)=>btn.style.setProperty('--'+key,v);
   set('ink',s.ink);set('tint',s.color);set('surface',String(1-s.alpha/100));set('frost',s.blur+'px');
