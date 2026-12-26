@@ -1,6 +1,6 @@
 # DeckMonitor
 
-[한국어](README.ko.md) · [Windows x64 ZIP](https://github.com/Stricks13/DeckMonitor/releases/download/v0.20.0/DeckMonitor-0.20.0-win64.zip) · [Android APK](https://github.com/Stricks13/DeckMonitor/releases/download/v0.20.0/DeckMonitor-0.3.1-android.apk) · [Release notes and checksums](https://github.com/Stricks13/DeckMonitor/releases/tag/v0.20.0)
+[한국어](README.ko.md) · [Windows x64 ZIP](https://raw.githubusercontent.com/Stricks13/DeckMonitor/2ae460492fcd27c0e259899de1afe456ffd28d73/DeckMonitor-0.20.0-win64.zip) · [Android APK](https://raw.githubusercontent.com/Stricks13/DeckMonitor/2ae460492fcd27c0e259899de1afe456ffd28d73/DeckMonitor-0.3.1-android.apk) · [Release notes and checksums](https://github.com/Stricks13/DeckMonitor/releases/tag/v0.20.0)
 
 Turn a Windows touchscreen into a control panel, or use a spare Android phone to control your PC over your local network. Launch a shortcut, watch GPU temperature or turn down a single app without leaving your game.
 

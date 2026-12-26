@@ -1,6 +1,6 @@
 # DeckMonitor
 
-[English](README.md) · [Windows x64 다운로드](https://github.com/Stricks13/DeckMonitor/releases/download/v0.20.0/DeckMonitor-0.20.0-win64.zip) · [Android APK 다운로드](https://github.com/Stricks13/DeckMonitor/releases/download/v0.20.0/DeckMonitor-0.3.1-android.apk) · [변경 사항과 체크섬](https://github.com/Stricks13/DeckMonitor/releases/tag/v0.20.0)
+[English](README.md) · [Windows x64 다운로드](https://raw.githubusercontent.com/Stricks13/DeckMonitor/2ae460492fcd27c0e259899de1afe456ffd28d73/DeckMonitor-0.20.0-win64.zip) · [Android APK 다운로드](https://raw.githubusercontent.com/Stricks13/DeckMonitor/2ae460492fcd27c0e259899de1afe456ffd28d73/DeckMonitor-0.3.1-android.apk) · [변경 사항과 체크섬](https://github.com/Stricks13/DeckMonitor/releases/tag/v0.20.0)
 
 Windows 보조 모니터나 남는 안드로이드 기기를 PC 제어판으로 활용하세요. 게임을 하면서 GPU 온도를 확인하고, 자주 쓰는 앱을 열거나, 음악 앱의 볼륨만 따로 조절할 수 있습니다.
 
