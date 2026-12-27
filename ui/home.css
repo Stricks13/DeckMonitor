@@ -79,3 +79,9 @@ body.home.compact:not(.studio,.rest) :is(footer.glass.transport button,#options.
 body.home.compact:not(.studio,.rest) #grid .sensor .value{font-size:min(calc(3.35vh*var(--density)),17cqw)}
 body.home.compact:not(.studio,.rest) #grid .sensor small{font-size:min(calc(1.5vh*var(--density)),9cqw)}
 body.home.compact:not(.studio,.rest) #seconds{margin-bottom:calc(2.2vh*var(--density))}
+#canvasEdit [data-piece].collision{border:2px dashed #ff976e}
+#canvasEdit [data-piece].blocked{outline:2px solid #ff785e;background:#e54c4036}
+#canvasEdit #fixOverlap{color:#ffdac4;background:#a53d2b88}
+#canvasEdit .resize{width:min(44px,40%);height:min(44px,60%);min-width:22px;min-height:22px;font-size:18px}
+/* deck.css uses display:flex on buttons. Respect conditional editor actions. */
+#canvasEdit [hidden]{display:none!important}

@@ -18,57 +18,58 @@ document.addEventListener('DOMContentLoaded',()=>{
  const picker=document.createElement('select');picker.ariaLabel=tdText('배치할 항목');bar.append(picker);
  const message=document.createElement('output');overlay.append(bar,message);body.append(overlay);
  let draft=null,current=null,selected,notice;
- // WYSIWYG editing: the arrangement is kept per window-size bucket
- // (narrow portrait/small vs wide). Opening the editor snapshots the
- // rectangles currently on screen into the draft, so the edit canvas
- // matches the live screen pixel for pixel at the current size, and
- // saving a narrow edit never rewrites the wide arrangement (or the
- // other way round). Coordinates stay relative (0..1), so a bucket
- // scales proportionally when the window changes size.
- let draftBucket=null;
+ const P=HomePlacement;
+ let draftBucket=null,staged=null,changed=false,previewItems=null;
  const bucketName=()=>innerHeight<=560?'short':innerWidth<=900||innerWidth/innerHeight<1.05?'narrow':'wide';
- const itemsOf=(state,bucket)=>bucket!=='wide'&&state?.buckets?.[bucket]?.items
-   ?state.buckets[bucket].items:state?.items;
- function snapshot(bucket){
-   const base=itemsOf(current,bucket)||preset().items;
-   const items=structuredClone(base);
-   for(const [id,node] of Object.entries(widgets())){
-     if(!node||base[id]?.hidden)continue;
-     const r=node.getBoundingClientRect();
-     if(r.width<8||r.height<8)continue;
-     const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
-     items[id]={x:clamp(r.left/innerWidth,0,.999),y:clamp(r.top/innerHeight,0,.999),
-       w:clamp(r.width/innerWidth,.001,1),h:clamp(r.height/innerHeight,.001,1),hidden:false};
-   }
-   return items;
+ const itemsOf=(state,bucket)=>bucket==='wide'?state.items:state.buckets?.[bucket]?.items||
+   Widgets.stacked(state.items,bucket,innerWidth,innerHeight);
+ const densityOf=(state,bucket)=>bucket==='wide'?state.density||100:state.buckets?.[bucket]?.density||100;
+ function beginSize(){
+   draftBucket=bucketName();
+   draft={items:structuredClone(itemsOf(staged,draftBucket)),snap:staged.snap,
+     density:densityOf(staged,draftBucket),design:structuredClone(staged.design)};
+   changed=false;
+   history.length=0;undo.disabled=true;
+ }
+ function stageSize(){
+   if(!changed)return;
+   staged.snap=draft.snap;
+   staged.design=draft.design;
+   const slot={items:structuredClone(draft.items),density:draft.density};
+   if(draftBucket==='wide')Object.assign(staged,slot);
+   else (staged.buckets??={})[draftBucket]=slot;
  }
  const handles=new Map();
  const history=[];
- let moving=false;
+
  function remember(){
-   history.push({state:structuredClone(draft),id:selected});
+   history.push({state:structuredClone(draft),id:selected,changed});changed=true;
    if(history.length>30)history.shift();
    undo.disabled=false;
  }
  const widgetAt=target=>Object.entries(widgets()).find(([,node])=>node?.contains(target))?.[0];
  function info(s){message.textContent=s;clearTimeout(notice);notice=setTimeout(()=>message.textContent='',1900)}
  function load(){
-   try{current=H.load(profile())||(body.dataset.skin?preset():tide());current.items={...preset().items,...current.items};for(const b of ['narrow','short'])if(current.buckets?.[b])current.buckets[b].items={...preset().items,...current.buckets[b].items}}catch{current=preset();toast(tdText('배치 파일을 읽지 못했습니다'))}
+   try{
+     current=H.load(profile())||(body.dataset.skin?preset():tide());
+     for(const slot of [current,...Object.values(current.buckets||{})]){
+       slot.items={...preset().items,...slot.items};
+       // Old exports can contain a virtual group, video or a rectangle
+       // extending past the screen. Only real visible slots block a drop.
+       delete slot.items.video;delete slot.items.dock;
+       for(const r of Object.values(slot.items)){
+         if(r.x+r.w>1)r.x=1-r.w;
+         if(r.y+r.h>1)r.y=1-r.h;
+       }
+     }
+   }catch{current=preset();toast(tdText('배치 파일을 읽지 못했습니다'))}
    paint();
  }
- function bounds(items){
-   const a=keys.map(k=>items[k]).filter(r=>!r.hidden);
-   if(!a.length)return box(0,0,1,1,true);
-   const x=Math.min(...a.map(r=>r.x)),y=Math.min(...a.map(r=>r.y));
-   return box(x,y,Math.max(...a.map(r=>r.x+r.w))-x,Math.max(...a.map(r=>r.y+r.h))-y);
- }
+ const bounds=items=>P.group(items,keys);
  function paint(){
-   const state=draft||current;
-   const percent=state?.density||100;
-   const bucket=draft?draftBucket:bucketName();
-   const items=draft?draft.items:itemsOf(state,bucket);
-   body.classList.toggle('bucket-narrow',bucket==='narrow'&&!!state?.buckets?.narrow);
-   body.classList.toggle('bucket-short',bucket==='short'&&!!state?.buckets?.short);
+   const state=draft||current,bucket=draft?draftBucket:bucketName();
+   const percent=draft?draft.density||100:densityOf(state,bucket);
+   const items=previewItems||draft?.items||itemsOf(state,bucket);
    Widgets.sync(items);
    const mood=state.design?.mood||'classic';
    body.dataset.mood=mood;theme.value=mood;
@@ -93,8 +94,9 @@ document.addEventListener('DOMContentLoaded',()=>{
      if(!node)continue;
      const r=items?.[id];node.classList.toggle('placed',!!r);node.classList.toggle('absent',!!r?.hidden);
      if(!r)continue;
-     const p=H.rect(r,innerWidth,innerHeight);
+     const p=H.rect(r,innerWidth,innerHeight,0);
      for(const k in p)node.style.setProperty('--'+k,p[k]+'px');
+     if(keys.includes(id))node.style.setProperty('--slot-limit',String(P.scaleLimit(r,items)));
    }
    WidgetDesign.apply(state);
    if(!draft)return;
@@ -105,11 +107,19 @@ document.addEventListener('DOMContentLoaded',()=>{
      if(selected===k)design.textContent=name+tdText(' 디자인');
    }
    overlay.classList.toggle('snap',draft.snap);
+   const collisions=new Set(P.conflicts(items).flat());
+   fixOverlap.hidden=!collisions.size;
+   // Leave at least two cells in the final row for Cancel and Save.
+   const count=[...bar.children].filter(n=>!n.hidden).length;
+   let cols=Math.max(5,Math.min(10,Math.floor(innerWidth/96)));
+   while(count%cols===1)cols--;
+   bar.style.setProperty('--columns',cols);
    for(const [id,el] of handles){
-     const r=id==='dock'?bounds(draft.items):draft.items[id];
+     const r=id==='dock'?bounds(items):items[id];
+     el.classList.toggle('collision',collisions.has(id));
      if(!r){el.hidden=true;continue}
      el.hidden=r.hidden||(id==='dock'?selected!=='dock':selected==='dock'&&keys.includes(id));
-     const p=H.rect(r,innerWidth,innerHeight);
+     const p=H.rect(r,innerWidth,innerHeight,0);
      Object.assign(el.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
      el.classList.toggle('selected',selected===id);
    }
@@ -143,10 +153,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(draft||editMode)return;
    InlineDeck.close();$('settings').close();
    const initial=target&&widgetAt(target);
-   history.length=0;undo.disabled=true;
-   draftBucket=bucketName();
-   draft=structuredClone(current||preset());
-   draft.items=snapshot(draftBucket);
+   staged=structuredClone(current||preset());beginSize();
    overlay.hidden=false;body.classList.add('arranging');previewMode(false);
    for(const n of [grid,nav,$('options'),$('cpuGauge'),$('ramGauge'),document.querySelector('footer')])n.inert=true;
    select(initial||'clock');
@@ -154,58 +161,90 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  function exit(save){
    if(!draft)return;
+   cancelMove();
    if(save){
      try{
        if(!localStorage.getItem('touchdeck-before-011'))localStorage.setItem('touchdeck-before-011',JSON.stringify(current));
-       const next=structuredClone(current||preset());
-       next.snap=draft.snap;next.density=draft.density;next.design=draft.design;
-       if(draft.buckets)next.buckets=structuredClone(draft.buckets);
-       if(draftBucket!=='wide'){
-         next.buckets={...(next.buckets||{}),[draftBucket]:{items:structuredClone(draft.items)}};
-       }else next.items=structuredClone(draft.items);
-       H.save(profile(),next);current=next}catch{info(tdText('저장 실패 · 기존 배치는 유지됩니다'));return}
+       stageSize();
+       H.save(profile(),staged);current=staged}catch{info(tdText('저장 실패 · 기존 배치는 유지됩니다'));return}
    }
-   draftBucket=null;
+   draftBucket=null;staged=null;
    overlay.classList.remove('previewing');overlay.hidden=true;draft=null;body.classList.remove('arranging');
    for(const n of [grid,nav,$('options'),$('cpuGauge'),$('ramGauge'),document.querySelector('footer')])n.inert=false;
    paint();schedule();
  }
- let originals;
- bindMover(overlay,{
+ let blocked=false;
+ const cancelMove=bindMover(overlay,{
    select, snap:()=>draft.snap,
-   read:id=>{
-     moving=false;
-     if(id!=='dock')return draft.items[id];
-     originals=structuredClone(draft.items);return bounds(originals);
+   read:id=>id==='dock'?bounds(draft.items):draft.items[id],
+   preview:(id,r,resizing)=>{
+     const items=draft.items;
+     if(id!=='dock'&&!draft.snap){
+       const walls=Object.entries(items).filter(([k,v])=>k!==id&&!v.hidden).map(([,v])=>v);
+       r=P.limit(items[id],r,walls,innerWidth,innerHeight,resizing)||r;
+     }
+     const changes=id==='dock'?P.transform(items,keys,bounds(items),r,innerWidth,innerHeight):{[id]:r};
+     const handle=handles.get(id);
+     blocked=P.blocked(items,changes);
+     handle.classList.toggle('blocked',blocked);
+     if(blocked){
+       // The red outline follows the pointer over occupied space. Only
+       // a valid drop can change placement, so other widgets never move.
+       clearGuides();
+       previewItems=null;
+       paint();
+       const p=H.rect(id==='dock'?bounds({...items,...changes}):r,innerWidth,innerHeight,0);
+       Object.assign(handle.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
+     }else{
+       align(id,r);
+       previewItems={...items,...changes};
+       paint();
+     }
    },
-   update:(id,r)=>{
-     if(!draft)return;
-     if(!moving){remember();moving=true}
-     if(id==='dock'){
-       const b=bounds(originals);
-       for(const k of keys){
-         const s=originals[k];if(s.hidden)continue;
-         draft.items[k]=box(r.x+(s.x-b.x)*r.w/b.w,r.y+(s.y-b.y)*r.h/b.h,Math.max(48/innerWidth,s.w*r.w/b.w),Math.max(48/innerHeight,s.h*r.h/b.h));
-       }
-     }else draft.items[id]=align(id,r);
-     paint();
+   finish:commit=>{
+     const next=previewItems;
+     previewItems=null;
+     handles.get(selected)?.classList.remove('blocked');
+     clearGuides();
+     if(commit&&blocked)info(tdEnglish?'Occupied area · kept the original position':'다른 위젯과 겹쳐 원래 위치를 유지했어요');
+     if(commit&&next&&Object.keys(next).some(id=>
+       ['x','y','w','h'].some(k=>Math.abs(next[id][k]-draft.items[id][k])>1e-8))){
+       remember();draft.items=next;
+     }
+     blocked=false;paint();
    }
  });
+ const noRoom=()=>info(tdEnglish?'No room · resize or hide another widget first':'빈 공간이 부족해요 · 다른 위젯을 줄이거나 숨겨 주세요');
+ function applyLayout(next){
+   if(P.conflicts(next.items).length){
+     const fixed=P.repair(next.items,innerWidth,innerHeight);
+     if(!fixed){paint();noRoom();return}
+     next.items=fixed;
+   }
+   remember();draft=next;select('clock');
+ }
  function button(parent,label,fn){
    const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b;
  }
  const density=document.createElement('select');
  density.id='homeDensity';density.ariaLabel=tdText('홈 화면 배율');
  for(const n of [100,95,90,85,80,75,70])density.add(new Option(tdText('배율 ')+n+'%'+(n===80?tdText(' · 추천'):''),String(n)));
- density.onchange=()=>{remember();Widgets.setDensity(draft,Number(density.value));paint()};
+ density.onchange=()=>{
+   const next=structuredClone(draft);
+   Widgets.setDensity(next,Number(density.value));
+   const old=new Set(P.conflicts(draft.items).map(pair=>pair.join('/')));
+   if(P.conflicts(next.items).some(pair=>!old.has(pair.join('/')))){
+     paint();noRoom();return;
+   }
+   remember();draft=next;paint();
+ };
  bar.prepend(density);
  const housing=document.createElement('div');housing.id='housing';housing.hidden=true;grid.before(housing);
  const composition=document.createElement('select');composition.id='composition';composition.ariaLabel=tdText('추천 배치');
  composition.add(new Option(tdText('표준형'),'standard'));composition.add(new Option(tdText('풍경 배치'),'vista'));
  composition.add(new Option(tdText('물빛 배치'),'tide'));
  composition.onchange=()=>{
-   remember();
-   if(composition.value==='tide'){draft=tide();select('clock');return}
+   if(composition.value==='tide'){applyLayout(tide());return}
    const vista=composition.value==='vista';
    const density=80;
    const layout=Widgets.scaledPreset(density,vista);
@@ -213,7 +252,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      if(Widgets.extras.includes(k))layout.items[k]=r;
      else if(layout.items[k])layout.items[k].hidden=r.hidden;
    }
-   draft={...layout,density,design:{...draft.design,tide:false,landscape:vista}};select('clock');
+   applyLayout({...layout,density,design:{...draft.design,tide:false,landscape:vista}});
  };
  const theme=document.createElement('select');theme.ariaLabel=tdText('전체 테마');theme.id='theme';
  for(const [id,label] of [['aqua',tdText('물빛')],['classic',tdText('기존 테마')],['ember',tdText('노을역')],['luna',tdText('달빛 호수')],['ink',tdText('흑요석')]])theme.add(new Option(label,id));
@@ -221,11 +260,17 @@ document.addEventListener('DOMContentLoaded',()=>{
  bar.append(theme,composition);
  const add=document.createElement('select');add.ariaLabel=tdText('위젯 추가');add.id='addWidget';
  for(const [id,name] of [['',tdText('＋ 위젯 추가')],['meter',tdText('센서 카드')],['world',tdText('세계 시계')],['memo',tdText('메모')]])add.add(new Option(name,id));
+ function usedElsewhere(id){
+   return ['wide','short','narrow'].some(b=>b!==draftBucket&&
+     (b==='wide'?staged:staged.buckets?.[b])?.items[id]);
+ }
  add.onchange=()=>{
    const kind=add.value;add.value='';if(!kind)return;
-   const k=Widgets.extras.find(x=>x.startsWith(kind)&&!draft.items[x]);
+   const k=Widgets.extras.find(x=>x.startsWith(kind)&&!draft.items[x]&&!usedElsewhere(x));
    if(!k)return info(tdText('종류별 최대 8개까지 추가할 수 있습니다'));
-   remember();draft.items[k]=findSpace(draft.items,.208,.145);
+   const slot=P.space(draft.items,box(.015,.015,.208,.145),innerWidth,innerHeight,true);
+   if(!slot)return noRoom();
+   remember();draft.items[k]=slot;
    draft.design={...draft.design,[k]:kind==='meter'?{meter:'gpu'}:{}};
    select(k);info(tdText('추가했습니다 · 디자인에서 내용을 변경하세요'));
  };
@@ -234,13 +279,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    try{
      const before=JSON.parse(localStorage.getItem('touchdeck-before-011'));
      if(!before)return info(tdText('아직 첫 저장 전입니다'));
-     H.encode(before);remember();draft=before;select('clock');info(tdText('첫 저장 전 상태 · 저장을 눌러 적용하세요'));
+     H.encode(before);remember();draft={...before,items:itemsOf(before,draftBucket),density:densityOf(before,draftBucket)};select('clock');info(tdText('첫 저장 전 상태 · 저장을 눌러 적용하세요'));
    }catch{info(tdText('이전 배치를 불러올 수 없습니다'))}
  });
  restore.title=tdText('0.11 첫 저장 전 홈 배치와 위젯 설정 복구');
  const remove=button(bar,tdText('삭제'),()=>{
    if(!Widgets.extras.includes(selected))return;
-   remember();delete draft.items[selected];if(draft.design)delete draft.design[selected];select('clock');
+   remember();delete draft.items[selected];if(draft.design&&!usedElsewhere(selected))delete draft.design[selected];select('clock');
  });
  remove.id='deleteWidget';
  const design=button(bar,tdText('디자인'),()=>{
@@ -267,9 +312,24 @@ document.addEventListener('DOMContentLoaded',()=>{
  hub.id='settingsHub';
  const undo=button(bar,tdText('되돌리기'),()=>{
    const last=history.pop();if(!last)return;
-   draft=last.state;select(last.id);undo.disabled=!history.length;
+   draft=last.state;changed=last.changed;select(last.id);undo.disabled=!history.length;
  });
- const visibility=button(bar,tdText('숨김'),()=>{remember();const r=draft.items[selected];r.hidden=!r.hidden;select(selected)});
+ const visibility=button(bar,tdText('숨김'),()=>{
+   let r=draft.items[selected];
+   if(r.hidden){
+     r={...r,hidden:false};
+     if(P.blocked(draft.items,{[selected]:r}))r=P.space(draft.items,r,innerWidth,innerHeight);
+     if(!r)return noRoom();
+   }else r={...r,hidden:true};
+   remember();draft.items[selected]=r;select(selected);
+ });
+ const fixOverlap=button(bar,tdEnglish?'Separate widgets':'겹침 정리',()=>{
+   const items=P.repair(draft.items,innerWidth,innerHeight);
+   if(!items)return noRoom();
+   remember();draft.items=items;select(selected);
+   info(tdEnglish?'Check the preview before saving · Undo is available':'정리한 배치를 확인한 뒤 저장하세요 · 되돌리기 가능');
+ });
+ fixOverlap.id='fixOverlap';
  const guideX=document.createElement('div'),guideY=document.createElement('div');
  guideX.className='alignGuide vertical';guideY.className='alignGuide horizontal';overlay.append(guideX,guideY);
  function clearGuides(){guideX.hidden=guideY.hidden=true}
@@ -296,7 +356,14 @@ document.addEventListener('DOMContentLoaded',()=>{
    for(const id of Widgets.extras)if(state.items[id]&&!next.items[id])next.items[id]=state.items[id];
    return {...next,density:state.density,design:state.design};
  }
- button(bar,tdText('기본 배치'),()=>{remember();draft=resetLayout(draft);select('clock')});
+ button(bar,tdText('기본 배치'),()=>{
+   const next=resetLayout(draft);
+   if(draftBucket!=='wide'){
+     next.items=Widgets.stacked(next.items,draftBucket,innerWidth,innerHeight);
+     next.density=100;
+   }
+   applyLayout(next);
+ });
  button(bar,tdText('내보내기'),()=>{
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([H.encode(draft)],{type:'application/json'}));a.download='DeckMonitor-home.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  });
@@ -310,6 +377,9 @@ document.addEventListener('DOMContentLoaded',()=>{
      if(!draft||draft!==before)return;
      if(v.items.video){delete v.items.video;Object.assign(v.items,{cpu:preset().items.cpu,ram:preset().items.ram,profiles:preset().items.profiles})}
      if(!Widgets.ids.every(k=>v.items[k])||Object.keys(v.items).some(k=>!Widgets.ids.includes(k)&&!Widgets.extras.includes(k)))throw Error();
+     for(const r of Object.values(v.items)){
+       if(r.x+r.w>1.000001||r.y+r.h>1.000001)throw Error();
+     }
      remember();draft={...v,design:draft.design};select('clock');info(tdText('불러온 배치 미리보기 · 저장하면 적용됩니다'));
    }catch{info(tdText('올바른 배치 파일을 선택하세요'))}
  };
@@ -343,7 +413,15 @@ document.addEventListener('DOMContentLoaded',()=>{
  button($('settings').querySelector('.menu'),tdText('기본 배치 복원'),()=>{
    if(!current){toast(tdText('기존 화면을 사용 중입니다'));return}
    if(!confirm(tdText('위치와 크기를 초기화할까요? 디자인과 버튼 기능은 유지됩니다.')))return;
-   try{H.save(profile(),resetLayout(current));load();$('settings').close()}catch{toast(tdText('배치를 복원하지 못했습니다'))}
+   try{
+     const next=resetLayout(current);
+     if(P.conflicts(next.items).length){
+       const repaired=P.repair(next.items,innerWidth,innerHeight);
+       if(!repaired)throw Error();
+       next.items=repaired;
+     }
+     H.save(profile(),next);load();$('settings').close();
+   }catch{toast(tdText('배치를 복원하지 못했습니다'))}
  });
  const overview=document.createElement('dialog');overview.id='homePages';body.append(overview);
  function showPages(){
@@ -370,9 +448,32 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
  bindHomeGestures({active:canEdit,enter:editItem,overview:showPages,switchPage:d=>{const list=pages();list[(list.findIndex(b=>b.classList.contains("active"))+d+list.length)%list.length]?.click()}});
  window.addEventListener('keydown',e=>{
-   if(draft&&!document.querySelector('#widgetDesign[open]')){e.stopImmediatePropagation();if(e.key==='Escape')exit(false)}
+   if(!draft||document.querySelector('dialog[open]'))return;
+   e.stopImmediatePropagation();
+   if(e.key==='Escape'){
+     if(previewItems||blocked)cancelMove();else exit(false);
+   }else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+     e.preventDefault();cancelMove();undo.click();
+   }
  },true);
- window.addEventListener('resize',paint);
+ function resizeEditor(){
+   if(draft&&bucketName()!==draftBucket){
+     // A design dialog holds a reference to the selected widget.
+     // Finish it before switching to a size where that widget may not exist.
+     const dialog=document.querySelector('#widgetDesign[open]');
+     if(dialog){
+       if(!dialog.dataset.resizePending){
+         dialog.dataset.resizePending='1';
+         dialog.addEventListener('close',resizeEditor,{once:true});
+       }
+       paint();return;
+     }
+     stageSize();beginSize();
+     select(draft.items[selected]?selected:'clock');
+     info(tdEnglish?'Window size changed · editing this size separately':'창 크기가 바뀌어 이 크기의 배치를 따로 편집해요');
+   }else paint();
+ }
+ window.addEventListener('resize',resizeEditor);
  window.addEventListener("home-skin",()=>{if(!draft)load()});
  new MutationObserver(()=>{if(!draft)load()}).observe(grid,{childList:true});
  load();

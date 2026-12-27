@@ -48,7 +48,7 @@ fs.mkdirSync(shotDir, { recursive: true });
         return null;
       } }, event: { listen: async () => () => {} } };
   });
-  await page.goto(require('url').pathToFileURL(process.cwd() + '/ui/index.html').href);
+  await page.goto(process.env.DM_TEST_URL || require('url').pathToFileURL(process.cwd() + '/ui/index.html').href);
   await page.waitForTimeout(1500);
   const shot = async name => {
     await page.waitForTimeout(350);
@@ -123,7 +123,14 @@ fs.mkdirSync(shotDir, { recursive: true });
     await page.mouse.up();
     await page.waitForTimeout(200);
     const moved = await boxOf();
-    assert.ok(Math.abs(moved.x - before.x) > 40 || Math.abs(moved.y - before.y) > 25,
+    if (mode === 'h') {
+      // The work panel has only a 3vmin horizontal gap and a 2.4vmin vertical
+      // gap. A full -90/-50 move would cover the neighbouring controls.
+      assert.ok(Math.abs(before.x - moved.x - 30) < 1 && Math.abs(before.y - moved.y - 24) < 1,
+        'work panel stops at both edges '+JSON.stringify({before,moved}));
+      assert.equal(await overlap('.lx-work-sensors','.lx-work-media'),false);
+      assert.equal(await overlap('.lx-work-sensors','.lx-h-work-left'),false);
+    } else assert.ok(Math.abs(moved.x - before.x) > 40 || Math.abs(moved.y - before.y) > 25,
       mode + ' drag moved ' + JSON.stringify({ before, moved }));
     // resize via corner grip
     const grip = await page.evaluate(id => {

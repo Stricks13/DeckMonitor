@@ -10,7 +10,7 @@
     if (text != null) el.textContent = text;
     return el;
   };
-  const VERSION = '0.22.1';
+  const VERSION = '0.22.2';
 
   // ── error ring for diagnostics (scrubbed on export) ────────────────
   const errorLog = [];
@@ -102,6 +102,9 @@
           if(data.version!==2 && !('target' in raw.meta[idx]) && (m.name||m.sensorName||m.icon||('name' in m && 'icon' in m))&&!m.noTap)m.relink=true;
           if(m.relink){m.noTap=true;disconnected++}
         }
+      }
+      if(key==='homedeck.layout.desktop-v2'){
+        try{HomeLayout.decode(JSON.stringify(value))}catch{fail()}
       }
       if(key==='touchdeck-mode-design-v1'&&(!value||typeof value!=='object'||Array.isArray(value)))fail();
       if(key.startsWith(MACRO_PREFIX)){

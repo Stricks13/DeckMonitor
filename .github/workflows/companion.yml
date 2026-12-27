@@ -28,6 +28,8 @@ jobs:
           desktop=$!
           trap 'kill "$mobile" "$desktop"' EXIT
           export DM_TEST_URL=http://127.0.0.1:8182/
+          node tests/placement.cjs
+          node tests/elements.cjs
           node tests/all-skins.cjs
           node tests/qr.cjs
           for suite in language reopen manual forget graph opacity idle smoke; do

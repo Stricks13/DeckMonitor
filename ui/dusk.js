@@ -27,7 +27,7 @@ function schedule(){
  if(document.body.dataset.layout==='compact'&&!compactIdleOn())return;
  idleTimer=setTimeout(()=>{
  if(document.body.dataset.layout==='compact'&&!compactIdleOn())return;
- if(document.body.classList.contains("arranging")||editMode||document.querySelector('dialog[open]')||document.body.classList.contains('dim'))return schedule();
+ if(document.body.matches(".arranging,.lx-element-editing")||editMode||document.querySelector('dialog[open]')||document.body.classList.contains('dim'))return schedule();
  rest(true);
  },delay*1000)
 }

@@ -30,7 +30,7 @@
 :is(#profiles,#visualEditor,#grid) .designed[data-finish] :is(svg,img){width:var(--scale);height:var(--scale);max-width:85%;max-height:65%;object-fit:contain;color:var(--ink);fill:none}
 :is(#profiles,#visualEditor,#grid) .designed[data-finish] span{font-size:var(--font);color:var(--ink);max-width:96%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .designed span[hidden]{display:none!important}
-body.home:not(.studio,.rest) #grid button.designed.placed{scale:calc(var(--factor) * var(--gap-factor,1))}
+body.home:not(.studio,.rest) #grid button.designed.placed{scale:min(var(--slot-limit,1.055),calc(var(--factor) * var(--gap-factor,1)))}
 #visualEditor .sample.designed::before,#profiles button.designed::before{backdrop-filter:blur(var(--frost))!important}
 @media(max-height:760px){#visualEditor{padding:14px 22px}#visualEditor h2{margin:0 0 8px}#visualEditor .appearance{gap:1px}#visualEditor .visualEnd{margin-top:8px;padding-top:8px}}
 

@@ -500,42 +500,7 @@ body[data-layout="compact"] #toast{
 body[data-size="narrow"] .lx-g-bottom .lx-gear{order:2;margin-left:auto}
 body[data-size="narrow"] .lx-g-folders{order:3;flex:1 1 100%}
 body[data-size="narrow"] .lx-g-apps{order:4}
-/* classic layout in narrow/portrait windows: reflow the placed widgets
-   into a stacked arrangement instead of squeezing the wide placement */
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) .clock.placed{
-  left:6vw!important;top:52px!important;width:70vw!important;height:11vh!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #date.placed{
-  left:6vw!important;top:calc(52px + 11.5vh)!important;width:80vw!important;height:5vh!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) :is(#cpuGauge,#ramGauge,#extra-meter0).placed{
-  top:calc(52px + 17vh)!important;width:28.5vw!important;height:8.5vh!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #extra-meter0{left:5vw!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #ramGauge{left:35.75vw!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #cpuGauge{left:66.5vw!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button.placed{
-  width:28.5vw!important;height:10.5vh!important;
-  left:calc(5vw + var(--lx-col,0)*30.75vw)!important;
-  top:calc(52px + 27vh + var(--lx-row,0)*11.5vh)!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="0"]{--lx-col:0;--lx-row:0}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="1"]{--lx-col:1;--lx-row:0}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="2"]{--lx-col:2;--lx-row:0}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="3"]{--lx-col:0;--lx-row:1}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="4"]{--lx-col:1;--lx-row:1}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="5"]{--lx-col:2;--lx-row:1}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="6"]{--lx-col:0;--lx-row:2}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="7"]{--lx-col:1;--lx-row:2}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="8"]{--lx-col:2;--lx-row:2}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="9"]{--lx-col:0;--lx-row:3}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="10"]{--lx-col:1;--lx-row:3}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #grid button[data-index="11"]{--lx-col:2;--lx-row:3}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) footer.transport.placed{
-  left:5vw!important;top:auto!important;bottom:13.5vh!important;
-  width:90vw!important;height:7vh!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #profiles.placed{
-  left:5vw!important;top:auto!important;bottom:2.5vh!important;
-  width:90vw!important;height:10vh!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow) #options.placed{
-  left:auto!important;right:5vw!important;top:auto!important;bottom:21.5vh!important;
-  width:48px!important;height:48px!important}
+/* Classic responsive slots are shared with the editor in Widgets.stacked. */
 body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge .sensorArt,
 body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge .trend{display:none!important}
 body[data-size="narrow"][data-layout="classic"]:not(.studio) .gauge{
@@ -1114,14 +1079,6 @@ body[data-size="narrow"] .lx-h-pane{top:196px;overflow-y:auto}
   body[data-size="narrow"] .lx-i-stage{overflow:hidden}
 }
 
-/* ── classic dock/chrome + presets + hotkey display (0.18.4) ──
-   Classic keeps its original visual design, but the dock now sits at
-   the very bottom and the layout/window buttons stay visible at the
-   top, like every other layout. Placement editing is untouched. */
-body[data-layout="classic"]:not(.arranging):not(.studio) #profiles.placed{
-  top:auto!important;bottom:1.2vmin!important}
-body[data-size="narrow"][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-narrow)
-  #profiles.placed{bottom:8px!important}
 body[data-layout="classic"] .lx-chrome{
   top:1.6vmin;bottom:auto;right:1.6vmin;opacity:1!important;
   pointer-events:auto!important}
@@ -1288,10 +1245,15 @@ body.dm-tile-alpha.home:not(.studio) :is(#grid button,.lx-app:where(body:not([da
 body.dm-tile-radius.home:not(.studio) :is(#grid button,.lx-app){
   border-radius:var(--dm-tile-radius)!important}
 
-body.dm-media-font.home:not(.studio) :is(footer.transport.placed,footer.transport,.lx-g-media,.lx-compact-strip,.lx-h-home-media,.lx-i-media,.lx-work-media,.lx-compact-media){zoom:var(--dm-media-font)}
-body.dm-panel-font.home:not(.studio) :is(.lx-panel,.lx-shelf,.gauge,.extra,.lx-rail,.lx-i-rail,.lx-h-tabs,.lx-h-device,.lx-horizon,.lx-i-section,.lx-compact-top,.lx-compact-grid,.lx-h-game-center,.lx-h-media-main){zoom:var(--dm-panel-font)}
-body.dm-dock-font.home:not(.studio) :is(#profiles.placed,#profiles,.lx-g-bottom,.lx-h-shelf,.lx-i-shelf,.lx-compact-top,.lx-i-rail){zoom:var(--dm-dock-font)}
-body.dm-tile-font.home:not(.studio) :is(#grid button,.lx-app){zoom:var(--dm-tile-font)}
+body.dm-media-font.home:not(.studio) :is(.lx-g-media,.lx-compact-strip,.lx-h-home-media,.lx-i-media,.lx-work-media,.lx-compact-media){zoom:var(--dm-media-font)}
+body.dm-panel-font.home:not(.studio) :is(.lx-panel,.lx-shelf,.lx-rail,.lx-i-rail,.lx-h-tabs,.lx-h-device,.lx-horizon,.lx-i-section,.lx-compact-top,.lx-compact-grid,.lx-h-game-center,.lx-h-media-main){zoom:var(--dm-panel-font)}
+body.dm-dock-font.home:not(.studio) :is(.lx-g-bottom,.lx-h-shelf,.lx-i-shelf,.lx-compact-top,.lx-i-rail){zoom:var(--dm-dock-font)}
+body.dm-tile-font.home:not(.studio) .lx-app{zoom:var(--dm-tile-font)}
+/* Zoom content, never the fixed slot and its viewport offsets. */
+body.dm-media-font.home:not(.studio) footer.placed > *{zoom:var(--dm-media-font)}
+body.dm-panel-font.home:not(.studio) :is(.gauge,.extra).placed > :is(.metricName,[data-meter],strong,small){zoom:var(--dm-panel-font)}
+body.dm-dock-font.home:not(.studio) #profiles.placed button > *{zoom:var(--dm-dock-font)}
+body.dm-tile-font.home:not(.studio) #grid button.placed > *{zoom:var(--dm-tile-font)}
 
 /* background framing: preview must stay sharp (0.18.7) */
 #wallFit::backdrop{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1310,44 +1272,7 @@ body.studio #shade{background:rgba(3,8,20,.74)!important;opacity:1!important}
   body.studio #studio #palette{overflow-y:auto;min-height:0;touch-action:pan-y}
 }
 
-/* classic in short windows: reflow to fill the width instead of
-   squeezing the tall placement into the left/top (0.18.7).
-   A saved short-bucket arrangement wins over this auto reflow. */
 @media (max-height:560px){
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) .clock.placed{
-    left:4vw!important;top:42px!important;width:52vw!important;height:15vh!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #date.placed{
-    left:4vw!important;top:calc(42px + 16vh)!important;width:60vw!important;height:6vh!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) :is(#cpuGauge,#ramGauge,#extra-meter0).placed{
-    top:calc(42px + 23vh)!important;width:29.3vw!important;height:9vh!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #extra-meter0{left:4vw!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #ramGauge{left:35.3vw!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #cpuGauge{left:66.7vw!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button.placed{
-    width:14.4vw!important;height:15vh!important;
-    left:calc(4vw + var(--lx-scol,0)*15.5vw)!important;
-    top:calc(42px + 34vh + var(--lx-srow,0)*16.5vh)!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="0"]{--lx-scol:0;--lx-srow:0}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="1"]{--lx-scol:1;--lx-srow:0}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="2"]{--lx-scol:2;--lx-srow:0}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="3"]{--lx-scol:3;--lx-srow:0}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="4"]{--lx-scol:4;--lx-srow:0}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="5"]{--lx-scol:5;--lx-srow:0}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="6"]{--lx-scol:0;--lx-srow:1}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="7"]{--lx-scol:1;--lx-srow:1}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="8"]{--lx-scol:2;--lx-srow:1}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="9"]{--lx-scol:3;--lx-srow:1}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="10"]{--lx-scol:4;--lx-srow:1}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #grid button[data-index="11"]{--lx-scol:5;--lx-srow:1}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) footer.transport.placed{
-    left:4vw!important;top:auto!important;bottom:12.5vh!important;
-    width:92vw!important;height:9vh!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #profiles.placed{
-    left:4vw!important;top:auto!important;bottom:1.5vh!important;
-    width:92vw!important;height:10vh!important}
-  body[data-size][data-layout="classic"]:not(.studio):not(.arranging):not(.bucket-short) #options.placed{
-    left:auto!important;right:4vw!important;top:auto!important;bottom:23vh!important;
-    width:44px!important;height:44px!important}
   body[data-size][data-layout="classic"]:not(.studio) .gauge .sensorArt,
   body[data-size][data-layout="classic"]:not(.studio) .gauge .trend{display:none!important}
   body[data-size][data-layout="classic"]:not(.studio) .gauge{
@@ -1520,6 +1445,14 @@ body.lx-element-editing .lx-el-ghost{opacity:.45}
 /* classic arranging toolbar: 취소/저장 stay together at the right end
    of the last row, never centred or split across rows */
 #canvasEdit .controls #cancelHome{margin-left:auto}
+@media (max-width:1400px){
+  #canvasEdit:not(.previewing) .controls{display:grid;width:96vw;
+    grid-template-columns:repeat(var(--columns,5),minmax(0,1fr))}
+  #canvasEdit:not(.previewing) .controls>:is(select,button){width:100%;min-width:0;max-width:none;
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #canvasEdit:not(.previewing) #cancelHome{grid-column:-3}
+  #canvasEdit:not(.previewing) .primary{grid-column:-2}
+}
 
 /* ── overlay stacking (0.18.9) ─────────────────────────────────────
    The mixer / outputs / detailed-monitor panel (#inlineDeck) was
@@ -1626,3 +1559,11 @@ body[data-size] .lx-switcher-card .lx-switcher-grid{
  .lx-switcher-card .lx-switcher-grid .lx-switcher-item{padding:4px 7px;gap:1px}
  .lx-switcher-card .lx-switcher-item small{line-height:1.24}
 }
+
+.lx-el-slot{visibility:hidden;pointer-events:none;flex:none;min-width:0;min-height:0}
+.lx-root .lx-el-placed{right:auto!important;bottom:auto!important;min-width:0!important;min-height:0!important}
+.lx-drop-preview{position:fixed;z-index:125;pointer-events:none;box-sizing:border-box;
+ border:2px solid #90f7db;border-radius:16px;background:#5fdaba26}
+.lx-drop-preview.blocked{border-color:#ff876e;background:#e54c4036}
+.lx-el-toolbar{max-height:calc(100vh - 20px);overflow:auto;touch-action:pan-y}
+.lx-el-undo:disabled{opacity:.45;cursor:default}

@@ -337,8 +337,9 @@
       rail.classList.toggle('open', open);
       volumeFab.classList.toggle('active', open);
       volumeFab.setAttribute('aria-expanded', String(open));
-      if (open) paintAudio(true);
+      if (open) {paintAudio(true);applyElementEdits()}
     };
+    rail.setOpen = setVolumeOpen;
     volumeFab.onclick = e => {
       e.stopPropagation();
       setVolumeOpen(rail.hidden);
@@ -1186,17 +1187,41 @@
   function elLoad() {
     try {
       const d = JSON.parse(localStorage.getItem(EL_KEY) || '{}');
-      return d && typeof d === 'object' ? d : {};
+      return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
     } catch { return {}; }
   }
+  const panelHistory=[];
   function elSave(data) {
-    try { localStorage.setItem(EL_KEY, JSON.stringify(data)); } catch {}
+    try {
+      const previous=localStorage.getItem(EL_KEY);
+      const json=JSON.stringify(data);
+      if(json===previous)return true;
+      localStorage.setItem(EL_KEY,json);
+      if(elEditing){
+        panelHistory.push(previous);
+        if(panelHistory.length>30)panelHistory.shift();
+      }
+      return true;
+    }
+    catch { toast(tdEnglish?'Could not save panel changes':'패널 변경을 저장하지 못했어요'); }
+  }
+  function undoElement() {
+    if(!panelHistory.length)return;
+    stopElementDrag();
+    const previous=panelHistory.at(-1);
+    try {
+      if(previous===null)localStorage.removeItem(EL_KEY);
+      else localStorage.setItem(EL_KEY,previous);
+    }catch{toast(tdEnglish?'Could not undo':'되돌리지 못했어요');return}
+    panelHistory.pop();
+    applyElementEdits();paintElToolbar();
   }
   function elCfg(id, create) {
     const data = elLoad();
     if (create) {
-      data[shown] = data[shown] || {};
-      data[shown][id] = data[shown][id] || {};
+      if (!data[shown] || typeof data[shown]!=='object' || Array.isArray(data[shown])) data[shown]={};
+      const value=data[shown][id];
+      if (!value || typeof value!=='object' || Array.isArray(value)) data[shown][id]={};
       return { data, cfg: data[shown][id] };
     }
     return { data, cfg: (data[shown] || {})[id] || {} };
@@ -1212,24 +1237,61 @@
       el.title = tdText('길게 눌러서 이 요소 편집');
     }
   }
+  // Keep the original flex/grid slot when floating a panel. Pulling a child
+  // out of flow without a slot used to move the other panels on first click.
+  const elSlots = new WeakMap();
+  function releaseSlot(el) {
+    elSlots.get(el)?.remove();
+    elSlots.delete(el);
+    if (!el.classList.contains('lx-el-placed')) return;
+    el.classList.remove('lx-el-placed');
+    for (const p of ['left','top','width','height']) el.style.removeProperty(p);
+  }
+  function reserveSlot(el, rect) {
+    let slot = elSlots.get(el);
+    const id = el.dataset.elId;
+    if (!slot && !el.classList.contains('lx-el-placed')) {
+      const style = getComputedStyle(el);
+      if (style.position === 'absolute' || style.position === 'fixed') return;
+      slot = document.createElement('div');
+      slot.className = 'lx-el-slot';
+      slot.setAttribute('aria-hidden','true');
+      for (const p of ['width','height','gridColumn','gridRow','alignSelf','order',
+        'marginLeft','marginRight','marginTop','marginBottom','zoom']) slot.style[p] = style[p];
+      el.before(slot);
+      elSlots.set(el,slot);
+    }
+    // The compact grid fills the remaining space between the two bars.
+    if (slot && (id === 'c-strip' || id === 'c-top')) {
+      const fraction = id === 'c-strip' ? 1 - rect.y : rect.y + rect.h;
+      slot.style.height = fraction * innerHeight / (slot.currentCSSZoom || 1) + 'px';
+    }
+  }
+  function placeElement(el, rect) {
+    if (!rect || ![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite) ||
+        rect.w <= 0 || rect.h <= 0 || !el.getClientRects().length) {
+      releaseSlot(el);
+      return;
+    }
+    reserveSlot(el,rect);
+    el.classList.add('lx-el-placed');
+    // A parent with a backdrop filter can be the fixed positioning origin.
+    // Measure that origin, and account for design zoom exactly once.
+    const zoom = el.currentCSSZoom || 1;
+    const set = (key,value) => el.style.setProperty(key,value / zoom + 'px','important');
+    const w = Math.min(rect.w,1), ht = Math.min(rect.h,1);
+    set('width',w * innerWidth); set('height',ht * innerHeight);
+    set('left',0); set('top',0);
+    const origin = el.getBoundingClientRect();
+    set('left',Math.max(0,Math.min(rect.x,1-w))*innerWidth-origin.left);
+    set('top',Math.max(0,Math.min(rect.y,1-ht))*innerHeight-origin.top);
+  }
   function applyElementEdits() {
     if (!root) return;
     tagElements();
-    const bucket = elBucket();
+    const bucket = elBucket(), settings = elLoad()[shown] || {};
     for (const el of root.querySelectorAll('[data-el-id]')) {
-      const { cfg } = elCfg(el.dataset.elId);
-      // placement (per size bucket)
-      const rect = cfg.rects && cfg.rects[bucket];
-      if (rect) {
-        el.classList.add('lx-el-placed');
-        el.style.left = rect.x * 100 + '%';
-        el.style.top = rect.y * 100 + '%';
-        el.style.width = rect.w * 100 + '%';
-        el.style.height = rect.h * 100 + '%';
-      } else {
-        el.classList.remove('lx-el-placed');
-        for (const p of ['left', 'top', 'width', 'height']) el.style[p] = '';
-      }
+      const cfg = settings[el.dataset.elId] || {};
       // per-element design (blur / opacity / radius)
       const d = cfg.design || {};
       const setImp = (prop, value) => value == null
@@ -1255,6 +1317,7 @@
           el.style.display = el.dataset.elPrevDisplay || '';
         el.classList.toggle('lx-el-ghost', !!cfg.hidden && elEditing);
       }
+      placeElement(el,cfg.rects?.[bucket]);
       el.classList.toggle('lx-el-selected',
         elEditing && el.dataset.elId === elSelected);
     }
@@ -1263,16 +1326,16 @@
     const r = el.getBoundingClientRect();
     return {
       x: r.left / innerWidth, y: r.top / innerHeight,
-      w: Math.max(r.width, 40) / innerWidth,
-      h: Math.max(r.height, 32) / innerHeight
+      w: r.width / innerWidth,
+      h: r.height / innerHeight
     };
   }
   function elStoreRect(id, rect) {
     const { data, cfg } = elCfg(id, true);
-    cfg.rects = cfg.rects || {};
+    if(!cfg.rects || typeof cfg.rects!=='object' || Array.isArray(cfg.rects)) cfg.rects={};
     cfg.rects[elBucket()] = rect;
     elSave(data);
-    applyElementEdits();
+    applyElementEdits();paintElToolbar();
   }
   function elSelect(id) {
     elSelected = id;
@@ -1280,11 +1343,8 @@
     // G volume panel opens its popup so the panel is actually visible.
     const pane = /^h-(home|game|media|work)-/.exec(id || '');
     if (pane && shown === 'h') setHMode(pane[1]);
-    if (id === 'g-volume') {
-      const fab = root?.querySelector('.lx-volume-fab');
-      const rail = root?.querySelector('.lx-rail');
-      if (fab && rail && rail.hidden) fab.click();
-    }
+    const rail = root?.querySelector('.lx-rail');
+    if (rail && rail.hidden === (id === 'g-volume')) rail.setOpen(id === 'g-volume');
     if (id === 'c-sensors') {
       const strip = root?.querySelector('.lx-compact-sensors');
       if (strip) strip.hidden = false;
@@ -1294,6 +1354,7 @@
   }
   function paintElToolbar() {
     if (!elToolbar) return;
+    elToolbar.querySelector('.lx-el-undo').disabled=!panelHistory.length;
     const sel = elToolbar.querySelector('.lx-el-select');
     if (sel && elSelected) sel.value = elSelected;
     const { cfg } = elCfg(elSelected || '');
@@ -1308,6 +1369,15 @@
     const hideBtn = elToolbar.querySelector('.lx-el-hide');
     if (hideBtn) hideBtn.textContent =
       cfg.hidden ? tdText('표시') : tdText('숨기기');
+  }
+  function clampToolbar(x,y) {
+    if (!elToolbar || (x==null && !elToolbar.style.left)) return;
+    const r=elToolbar.getBoundingClientRect();
+    Object.assign(elToolbar.style,{
+      left:Math.max(4,Math.min(innerWidth-r.width-4,x??r.left))+'px',
+      top:Math.max(4,Math.min(innerHeight-r.height-4,y??r.top))+'px',
+      bottom:'auto',transform:'none'
+    });
   }
   function enterElementEdit(id) {
     if (shown === 'classic' || !root || elEditing) {
@@ -1337,22 +1407,19 @@
     sel.onchange = () => elSelect(sel.value);
     const elTitle = h('strong', 'lx-el-toolbar-title', tdText('요소 편집'));
     elTitle.title = tdText('끌어서 도구 모음 이동');
+    let grip = null;
     elTitle.addEventListener('pointerdown', e => {
-      const r = elToolbar.getBoundingClientRect();
-      const dx = e.clientX - r.left, dy = e.clientY - r.top;
-      const move = ev => {
-        elToolbar.style.left = Math.max(4, ev.clientX - dx) + 'px';
-        elToolbar.style.top = Math.max(4, ev.clientY - dy) + 'px';
-        elToolbar.style.bottom = 'auto';
-        elToolbar.style.transform = 'none';
-      };
-      const up = () => {
-        removeEventListener('pointermove', move);
-        removeEventListener('pointerup', up);
-      };
-      addEventListener('pointermove', move);
-      addEventListener('pointerup', up);
+      if (e.button!==0 || !e.isPrimary || grip) return;
+      const r=elToolbar.getBoundingClientRect();
+      grip={x:e.clientX-r.left,y:e.clientY-r.top,id:e.pointerId};
+      elTitle.setPointerCapture(e.pointerId);
     });
+    elTitle.addEventListener('pointermove', e => {
+      if (!grip || e.pointerId!==grip.id) return;
+      clampToolbar(e.clientX-grip.x,e.clientY-grip.y);
+    });
+    for (const ev of ['pointerup','pointercancel','lostpointercapture'])
+      elTitle.addEventListener(ev,e=>{if(e.pointerId===grip?.id)grip=null});
     elToolbar.append(elTitle, sel);
     for (const [prop, label, min, max] of [
       ['blur', '블러', 0, 100], ['alpha', '불투명도', 0, 100],
@@ -1367,7 +1434,7 @@
       input.oninput = () => {
         if (!elSelected) return;
         const { data, cfg } = elCfg(elSelected, true);
-        cfg.design = cfg.design || {};
+        if(!cfg.design || typeof cfg.design!=='object' || Array.isArray(cfg.design)) cfg.design={};
         cfg.design[prop] = Number(input.value);
         elSave(data);
         applyElementEdits();
@@ -1389,7 +1456,7 @@
     resetBtn.onclick = () => {
       if (!elSelected) return;
       const { data, cfg } = elCfg(elSelected, true);
-      if (cfg.rects) delete cfg.rects[elBucket()];
+      if (cfg.rects && typeof cfg.rects==='object') delete cfg.rects[elBucket()];
       delete cfg.design;
       delete cfg.hidden;
       elSave(data);
@@ -1400,7 +1467,9 @@
     btnEdit.onclick = () => { exitElementEdit(); openButtonEditor(0); };
     const doneBtn = h('button', 'lx-el-btn lx-el-done', tdText('완료'));
     doneBtn.onclick = () => exitElementEdit();
-    elToolbar.append(hideBtn, resetBtn, btnEdit, doneBtn);
+    const undoBtn=h('button','lx-el-btn lx-el-undo',tdText('되돌리기'));
+    undoBtn.onclick=undoElement;
+    elToolbar.append(undoBtn, hideBtn, resetBtn, btnEdit, doneBtn);
     document.body.append(elToolbar);
     const first = id || root.querySelector('[data-el-id]')?.dataset.elId;
     elSelect(first);
@@ -1408,7 +1477,11 @@
   }
   function exitElementEdit() {
     if (!elEditing) return;
+    stopElementDrag();
+    root?.querySelector('.lx-rail')?.setOpen(false);
+    if(shown==='compact')paintCompactSensors();
     elEditing = false;
+    panelHistory.length=0;
     elSelected = null;
     document.body.classList.remove('lx-element-editing');
     elToolbar?.remove();
@@ -1429,70 +1502,102 @@
   // Drag / resize / select while editing; long-press + right-click to
   // enter editing from a panel, exactly like classic widgets.
   let elDrag = null, elPress = null, elSuppressClick = false;
-  document.addEventListener('pointerdown', e => {
-    if (shown === 'classic' || !root || e.button !== 0) return;
-    if (e.target.closest('.lx-el-toolbar, .lx-chrome, dialog, .lx-switcher'))
-      return;
-    const el = e.target.closest('[data-el-id]');
-    if (elEditing) {
-      if (!el) return;
-      e.preventDefault();
-      e.stopPropagation();
-      elSelect(el.dataset.elId);
-      const rect = elSnapshotRect(el);
-      const r = el.getBoundingClientRect();
-      const resizing = !!e.target.closest('.lx-el-resize') ||
-        (e.clientX > r.right - 34 && e.clientY > r.bottom - 34);
-      elDrag = {
-        id: el.dataset.elId, resizing,
-        startX: e.clientX, startY: e.clientY, rect
-      };
-      elStoreRect(el.dataset.elId, rect);
+  function stopPress() {
+    if (!elPress) return;
+    clearTimeout(elPress.timer);
+    elPress.el.classList.remove('long-pressing');
+    elPress = null;
+  }
+  function stopElementDrag(commit = false) {
+    stopPress();
+    const d = elDrag;
+    if (!d) return;
+    elDrag = null;
+    if (d.el.hasPointerCapture(d.pointer)) d.el.releasePointerCapture(d.pointer);
+    d.preview?.remove();
+    if (!commit || !d.preview || !elEditing || d.bucket !== elBucket() ||
+        !d.el.isConnected || d.width !== innerWidth || d.height !== innerHeight) return;
+    if (!d.next) {
+      toast(tdEnglish ? 'Occupied area · position unchanged' : '다른 패널과 겹쳐 원래 위치를 유지했어요');
       return;
     }
-    // long-press entry: not on interactive controls inside the panel
-    if (!el || e.target.closest(
-      'button, input, select, textarea, a, [data-app-index]')) return;
+    if (['x','y','w','h'].some(k => Math.abs(d.rect[k]-d.next[k])>1e-6))
+      elStoreRect(d.el.dataset.elId,d.next);
+  }
+  function obstacles(el) {
+    // Containers intentionally enclose their own children. A hidden H pane
+    // or a transient volume popup should never block a drop on the page.
+    const id = el.dataset.elId;
+    if (id === 'g-volume') return [];
+    return [...root.querySelectorAll('[data-el-id]')].filter(other=>{
+      const key = other.dataset.elId;
+      if (other.contains(el) || el.contains(other) || other.classList.contains('lx-el-ghost') ||
+          key === 'g-volume' || !other.getClientRects().length) return false;
+      if (key === 'c-grid' && ['c-top','c-strip'].includes(id) &&
+          !other.classList.contains('lx-el-placed')) return false;
+      return true;
+    }).map(elSnapshotRect);
+  }
+  document.addEventListener('pointerdown', e => {
+    if (shown === 'classic' || !root || e.button !== 0 || elDrag) return;
+    stopPress();
+    elSuppressClick = false;
+    if (!e.isPrimary || e.target.closest('.lx-el-toolbar, .lx-chrome, dialog, .lx-switcher')) return;
+    const el = e.target.closest('[data-el-id]');
+    if (!el) return;
+    if (elEditing) {
+      e.preventDefault();
+      e.stopPropagation();
+      const resizing = !!e.target.closest('.lx-el-resize');
+      elSelect(el.dataset.elId);
+      el.setPointerCapture(e.pointerId);
+      elDrag = {el,resizing,pointer:e.pointerId,bucket:elBucket(),rect:elSnapshotRect(el),
+        startX:e.clientX,startY:e.clientY,width:innerWidth,height:innerHeight,
+        threshold:e.pointerType==='touch'?7:4};
+      return;
+    }
+    if (e.target.closest('button, input, select, textarea, a, [data-app-index]')) return;
     const id = el.dataset.elId, x = e.clientX, y = e.clientY;
     el.classList.add('long-pressing');
     const timer = setTimeout(() => {
-      elPress = null;
-      el.classList.remove('long-pressing');
+      stopPress();
+      if (!el.isConnected || elEditing) return;
       elSuppressClick = true;
       enterElementEdit(id);
     }, 2000);
-    elPress = { timer, el, x, y };
+    elPress = { timer, el, x, y, pointer:e.pointerId };
   }, true);
-  document.addEventListener('pointermove', e => {
-    if (elPress &&
-        Math.hypot(e.clientX - elPress.x, e.clientY - elPress.y) > 12) {
-      clearTimeout(elPress.timer);
-      elPress.el.classList.remove('long-pressing');
-      elPress = null;
+  function moveElement(e) {
+    if (elPress && e.pointerId === elPress.pointer &&
+        Math.hypot(e.clientX-elPress.x,e.clientY-elPress.y)>12) stopPress();
+    const d = elDrag;
+    if (!d || e.pointerId !== d.pointer) return;
+    if (d.width !== innerWidth || d.height !== innerHeight || !d.el.isConnected)
+      return stopElementDrag();
+    const dx=e.clientX-d.startX,dy=e.clientY-d.startY;
+    if (!d.preview) {
+      if (Math.hypot(dx,dy)<d.threshold) return;
+      d.walls=obstacles(d.el);
+      d.preview=h('div','lx-drop-preview');
+      document.body.append(d.preview);
     }
-    if (!elDrag) return;
-    const dx = (e.clientX - elDrag.startX) / innerWidth;
-    const dy = (e.clientY - elDrag.startY) / innerHeight;
-    const r = { ...elDrag.rect };
-    if (elDrag.resizing) {
-      r.w = Math.min(1 - r.x, Math.max(60 / innerWidth, r.w + dx));
-      r.h = Math.min(1 - r.y, Math.max(40 / innerHeight, r.h + dy));
-    } else {
-      r.x = Math.min(1 - 40 / innerWidth, Math.max(-r.w + 40 / innerWidth, r.x + dx));
-      r.y = Math.min(1 - 32 / innerHeight, Math.max(0, r.y + dy));
-    }
-    elStoreRect(elDrag.id, r);
-  }, true);
-  for (const ev of ['pointerup', 'pointercancel']) {
-    document.addEventListener(ev, () => {
-      if (elPress) {
-        clearTimeout(elPress.timer);
-        elPress.el.classList.remove('long-pressing');
-        elPress = null;
-      }
-      elDrag = null;
-    }, true);
+    const r=HomeLayout.drag(d.rect,dx,dy,d.width,d.height,d.resizing,false);
+    d.next=HomePlacement.limit(d.rect,r,d.walls,d.width,d.height,d.resizing,96);
+    const p=d.next||r;
+    d.preview.classList.toggle('blocked',!d.next);
+    Object.assign(d.preview.style,{left:p.x*100+'%',top:p.y*100+'%',width:p.w*100+'%',height:p.h*100+'%'});
   }
+  document.addEventListener('pointermove',moveElement,true);
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) {
+    document.addEventListener(ev,e=>{
+      if (e.pointerId===elPress?.pointer) stopPress();
+      if (e.pointerId!==elDrag?.pointer) return;
+      if (ev==='pointerup') moveElement(e);
+      stopElementDrag(ev==='pointerup');
+    },true);
+  }
+  for (const ev of ['blur','resize']) window.addEventListener(ev,()=>stopElementDrag());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopElementDrag()});
   document.addEventListener('click', e => {
     if (elSuppressClick) {
       elSuppressClick = false;
@@ -1514,7 +1619,12 @@
     enterElementEdit(el.dataset.elId);
   }, true);
   document.addEventListener('keydown', e => {
-    if (elEditing && e.key === 'Escape') exitElementEdit();
+    if (elEditing && (e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z') {
+      e.preventDefault();e.stopImmediatePropagation();undoElement();
+    }
+    if (elEditing && e.key === 'Escape') {
+      if (elDrag) stopElementDrag(); else exitElementEdit();
+    }
   }, true);
   window.ElementEdit = {
     enter: enterElementEdit, exit: exitElementEdit,
@@ -1751,7 +1861,7 @@
   function setHMode(next) {
     hMode = next;
     try { localStorage.setItem(H_KEY, hMode); } catch {}
-    if (shown === 'h') paintHMode();
+    if (shown === 'h') {paintHMode();applyElementEdits()}
   }
   function paintHMode() {
     if (!root) return;
@@ -1761,7 +1871,8 @@
       pane.hidden = pane.dataset.pane !== hMode;
   }
   function applyShown(next) {
-    if (elEditing && next !== shown) exitElementEdit();
+    if (elEditing) exitElementEdit();
+    stopPress();
     // Re-register on every layout change so the diagnostic and the
     // hook fallback always reflect the current layout, never a stale
     // registration from a previous one.
@@ -2052,7 +2163,9 @@
   let saveTimer = null;
   window.addEventListener('resize', () => {
     paintSizeClass();
+    root?.querySelectorAll('.lx-el-placed').forEach(releaseSlot);
     applyElementEdits();
+    clampToolbar();
     requestAnimationFrame(updateCompactFolderFade);
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
@@ -2198,7 +2311,7 @@
         !Array.isArray(raw.design) ? raw.design : undefined;
       clean['homedeck.layout.desktop-v2'] = JSON.stringify({
         v: 1, snap: home.snap, items: home.items,
-        density: home.density, design });
+        buckets: home.buckets, density: home.density, design });
     }
     for (const key of ['touchdeck-art-v1', 'touchdeck-wall-fit-v1', 'touchdeck-mode-design-v1'])
       if (clean[key]) JSON.parse(clean[key]);
