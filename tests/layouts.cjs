@@ -268,6 +268,7 @@ fs.mkdirSync(shotDir, { recursive: true });
   await page.waitForTimeout(400);
 
   // themes drive the new layouts (ember in G, luna in H)
+  await page.evaluate(()=>{const el=document.getElementById('accentSource');el.value='theme';el.dispatchEvent(new Event('change'))});
   const themeBg = () => page.evaluate(() =>
     getComputedStyle(document.querySelector('.lx-folder.active, .lx-h-tab.active'))
       .backgroundColor);

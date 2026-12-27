@@ -10,7 +10,7 @@
     if (text != null) el.textContent = text;
     return el;
   };
-  const VERSION = '0.19.0';
+  const VERSION = '0.22.0';
 
   // ── error ring for diagnostics (scrubbed on export) ────────────────
   const errorLog = [];
@@ -37,7 +37,7 @@
   // Existing export rule kept: personal program/file paths are NOT
   // included. Button targets are stripped and the UI says so.
   const BACKUP_PREFIXES = ['touchdeck', 'homedeck'];
-  const BACKUP_KEYS = ['idleSeconds', 'shade'];
+  const BACKUP_KEYS = ['idleSeconds', 'shade',...Object.keys(DeckSettings.defaults)];
   function stripPaths(value) {
     if (Array.isArray(value)) return value.map(stripPaths);
     if (value && typeof value === 'object') {
@@ -52,7 +52,7 @@
     return value;
   }
   function collectBackup() {
-    const settings = {};
+    const settings = {...DeckSettings.defaults};
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key) continue;
@@ -72,17 +72,17 @@
   }
   function applyBackup(data) {
     if (!data || data.type !== 'deckmonitor-backup' ||
-        !data.settings || typeof data.settings !== 'object')
+        (data.version!=null&&data.version!==1) || Array.isArray(data.settings) || !data.settings || typeof data.settings !== 'object')
       throw new Error(tdText('백업 파일 형식이 아닙니다'));
-    let count = 0;
+    const entries=[];
     for (const [key, value] of Object.entries(data.settings)) {
       if (!BACKUP_KEYS.includes(key) &&
           !BACKUP_PREFIXES.some(p => key.startsWith(p))) continue;
-      localStorage.setItem(key,
-        typeof value === 'string' ? value : JSON.stringify(value));
-      count++;
+      entries.push([key,typeof value === "string" ? value : JSON.stringify(value)]);
     }
-    return count;
+    DeckSettings.commit(entries);
+    window.refreshSkin?.();
+    return entries.length;
   }
 
   // ── 2. macro buttons ───────────────────────────────────────────────
@@ -96,7 +96,7 @@
     catch { return {}; }
   }
   function saveMacros(all) {
-    localStorage.setItem(macroKey(), JSON.stringify(all));
+    localStorage.setItem(macroKey(), JSON.stringify(all));window.dispatchEvent(new Event("deck-changed"));
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function runStep(step) {

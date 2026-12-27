@@ -18,6 +18,10 @@ The Windows dashboard also works on its own. Choose English or Korean in Setting
 
 ## Build your Windows deck
 
+### Find a setting
+
+Search for **blur**, **QR** or **hotkey**. Wide windows keep the category list beside the controls. In compact windows use the back arrow to return to categories. Sensors, the settings button and mobile pairing each have their own page.
+
 ### Choose a layout
 
 | Layout | Best for |
@@ -30,7 +34,7 @@ The Windows dashboard also works on its own. Choose English or Korean in Setting
 
 ### Set button styles across layouts
 
-In **Settings → Design → Button style · All layouts**, choose Glass, Minimal Light, OLED Dark or Original. Adjust the default button transparency and blur independently. Individual button designs take priority over per-layout tile settings, which take priority over these defaults. To use the defaults again, reset the individual button design and the tile settings for that layout.
+In **Settings → Design → Button style · All layouts**, choose Glass, Minimal Light, OLED Dark or Original. Adjust the default button opacity and blur independently. Individual button designs take priority over per-layout tile settings, which take priority over these defaults. To use the defaults again, reset the individual button design and the tile settings for that layout.
 
 ### Organize shortcuts
 
@@ -70,7 +74,10 @@ To control OBS, enable its WebSocket server and test the connection under **Sett
 
 *Screenshots use demo data. Select the image for the portrait view.*
 
-- **Screen style** — Open **Settings → Theme & buttons → Screen style**. Adjust **Button and panel opacity** and blur independently. To see the blur clearly, try a detailed photo with opacity at 50%.
+- **Search and shortcuts** — Type a setting name to open matching groups, or jump directly to PC, Style, Layout, Wall, Clock or Backup.
+- **Separate settings** — In the layout group, enable separate settings for this PC to copy the shared profile. Switch it off to return to shared settings. Export a separate profile before forgetting its PC. Copy framing and layout between orientations and undo the copy if needed.
+- **Stand test** — Compare the battery level and temperature, when available, at the start and end of a session. The reconnect count is local to this session.
+- **Screen style** — Open **Settings → Theme & buttons → Screen style**. Adjust opacity and blur separately for buttons and panels. To see the blur clearly, try a detailed photo with opacity at 50%.
 - **Edit buttons** — Tap the pencil, pick a button and move it or make it two columns wide. Choose a built-in icon or a photo. Tap the pencil again to finish.
 - **Rotate** — Use the rotation button to change orientation. Configure rows, columns and the positions of sensors, playback and volume controls separately for portrait and landscape.
 - **Swipe** — Swipe the deck horizontally to switch folders. Swipe vertically over the track title to adjust PC volume.
@@ -102,6 +109,8 @@ cargo test --locked
 npm ci --ignore-scripts
 npm test
 npm run test:home
+npx playwright install chromium
+node tests/settings-regression.cjs
 ```
 
 The Windows executable is in `target/release/`. See the [Android build and test guide](mobile/README.md) for the Gradle project. The APK must be signed with your own key for installation.

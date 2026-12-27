@@ -66,7 +66,7 @@ fs.mkdirSync(shotDir, { recursive: true });
         const read=()=>target.evaluate(el=>[getComputedStyle(el).backdropFilter,getComputedStyle(el,'::before').opacity,getComputedStyle(el).backgroundColor]);
         const values=await read();
         console.log(m,skin,values);
-        assert.deepEqual(values,['blur(23px)','0.6','rgba(0, 0, 0, 0)']);
+        assert.deepEqual(values,['blur(23px)','0.4','rgba(0, 0, 0, 0)']);
         if(skin==='light')await page.screenshot({path:path.join(shotDir,m+'-213.png')});
       }
       await page.evaluate(mode=>{

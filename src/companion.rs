@@ -58,13 +58,16 @@ struct Inner {
 }
 static STATE: OnceLock<Mutex<Inner>> = OnceLock::new();
 fn state() -> &'static Mutex<Inner> {
-    STATE.get_or_init(|| Mutex::new(Inner {
+    STATE.get_or_init(||Mutex::new(initial_state()))
+}
+fn initial_state()->Inner {
+    Inner {
         dir: PathBuf::new(), hooks: Hooks::default(), enabled: false, port: 47821,
         pc_id: String::new(), pc_name: "DeckMonitor PC".into(), devices: vec![],
         pairing: None, deck: default_deck(), theme: default_theme(),
         actions: HashMap::new(), running: false, legacy:false, pin:None,generation:0,error: None,
         clients: HashMap::new(), mdns: None,
-    }))
+    }
 }
 fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
 fn hash(s: &str) -> String { format!("{:x}", Sha256::digest(s.as_bytes())) }
@@ -86,29 +89,57 @@ fn default_deck() -> Value {
 }
 
 fn config_path(dir: &PathBuf) -> PathBuf { dir.join("companion.json") }
-fn save(inner: &Inner) {
-    if inner.dir.as_os_str().is_empty() { return; }
-    let _ = std::fs::create_dir_all(&inner.dir);
+fn persist(inner: &Inner) -> std::io::Result<()> {
+    if inner.dir.as_os_str().is_empty() { return Ok(()); }
+    std::fs::create_dir_all(&inner.dir)?;
     let data = json!({"enabled":inner.enabled && !inner.legacy,"port":inner.port,"pcId":inner.pc_id,
         "pcName":inner.pc_name,"devices":inner.devices});
-    let _ = std::fs::write(config_path(&inner.dir), data.to_string());
+    let tmp=inner.dir.join(format!("companion-{}.tmp",uuid::Uuid::new_v4()));
+    let result=(|| {
+        let mut out=std::fs::OpenOptions::new().create_new(true).write(true).open(&tmp)?;
+        out.write_all(data.to_string().as_bytes())?;
+        out.sync_all()?;
+        drop(out);
+        std::fs::rename(&tmp,config_path(&inner.dir))
+    })();
+    if result.is_err(){let _=std::fs::remove_file(tmp);}
+    result
+}
+fn save(inner:&mut Inner)->bool {
+    if persist(inner).is_ok(){
+        if inner.error.as_deref().is_some_and(|e|e.starts_with("연결 설정 저장 실패")){inner.error=None}
+        return true
+    }
+    // If replacement failed (e.g. full volume), quarantine an older grant
+    // whenever the directory still permits a rename.
+    let _=std::fs::rename(config_path(&inner.dir),inner.dir.join("companion.failed"));
+    inner.running=false;
+    inner.enabled=false;
+    inner.pairing=None;
+    inner.generation+=1;
+    inner.clients.clear();
+    stop_mdns(inner);
+    inner.error=Some("연결 설정 저장 실패 · 서버를 중지했습니다. 저장 공간과 권한을 확인한 뒤 재시작 전에 다시 저장하세요.".into());
+    false
 }
 
 pub fn init(dir: PathBuf, pc_name: String, hooks: Hooks) {
     let mut inner = state().lock().unwrap();
     inner.dir = dir; inner.hooks = hooks;
     if !pc_name.is_empty() { inner.pc_name = pc_name; }
-    if let Ok(raw) = std::fs::read_to_string(config_path(&inner.dir)) {
+    let config=config_path(&inner.dir);
+    if config.try_exists().unwrap_or(true) {
+        let Ok(raw)=std::fs::read_to_string(&config) else {inner.error=Some("연결 설정 읽기 실패".into());return};
         if let Ok(v) = serde_json::from_str::<Value>(&raw) {
             inner.enabled = v["enabled"].as_bool().unwrap_or(false);
             inner.port = v["port"].as_u64().unwrap_or(47821) as u16;
             inner.pc_id = v["pcId"].as_str().unwrap_or_default().into();
             if let Some(n) = v["pcName"].as_str() { if !n.is_empty() { inner.pc_name = n.into(); } }
             inner.devices = v["devices"].as_array().cloned().unwrap_or_default();
-        }
+        } else {inner.error=Some("연결 설정 파일을 확인하세요".into());return}
     }
     if !inner.pc_id.starts_with("pc_") || inner.pc_id.len()<11 || !inner.pc_id.is_ascii() { inner.pc_id = format!("pc_{}", uuid::Uuid::new_v4().simple()); }
-    save(&inner);
+    save(&mut inner);
     if inner.enabled { start_locked(&mut inner); }
 }
 
@@ -128,7 +159,7 @@ pub fn set_enabled(enabled: bool, port: Option<u16>, legacy:bool) -> Value {
     inner.enabled = enabled;
     if enabled && !inner.running { start_locked(&mut inner);inner.enabled=inner.running; }
     if !enabled { inner.generation+=1; inner.pin=None; inner.pairing=None;inner.error=None;inner.legacy=false; inner.running = false; stop_mdns(&mut inner); inner.clients.clear(); }
-    save(&inner);
+    save(&mut inner);
     drop(inner);
     status()
 }
@@ -169,7 +200,7 @@ pub fn permissions(id:&str,power:bool,foreground:bool) {
     if let Some(d)=inner.devices.iter_mut().find(|d|d["id"]==id && d["legacy"]==false){
         d["power"]=json!(power);
         d["foreground"]=json!(foreground);
-        save(&inner);
+        save(&mut inner);
     }
 }
 fn allowed(inner:&Inner,id:&str,key:&str)->bool{
@@ -179,7 +210,7 @@ pub fn device_revoke(id: &str) -> Value {
     let mut inner = state().lock().unwrap();
     inner.devices.retain(|d| d["id"].as_str() != Some(id));
     inner.clients.remove(id);
-    save(&inner);
+    save(&mut inner);
     drop(inner);
     status()
 }
@@ -291,7 +322,21 @@ fn background_meta(dir: &PathBuf) -> Option<(PathBuf, Value)> {
     };
     let revision = meta.modified().ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(1);
-    let mut digest=Sha256::new();std::io::copy(&mut std::fs::File::open(&path).ok()?,&mut digest).ok()?;let sha=format!("{:x}",digest.finalize());
+    static CACHE:OnceLock<Mutex<Option<(PathBuf,u64,SystemTime,String)>>> = OnceLock::new();
+    let mut cache=CACHE.get_or_init(||Mutex::new(None)).lock().ok()?;
+    let modified=meta.modified().ok()?;
+    let sha=match cache.as_ref(){
+        Some((p,n,t,hash)) if p==&path && *n==meta.len() && *t==modified=>hash.clone(),
+        _=>{
+            let mut digest=Sha256::new();
+            std::io::copy(&mut std::fs::File::open(&path).ok()?,&mut digest).ok()?;
+            let after=std::fs::metadata(&path).ok()?;
+            if after.modified().ok()?!=modified || after.len()!=meta.len(){return None}
+            let hash=format!("{:x}",digest.finalize());
+            *cache=Some((path.clone(),meta.len(),modified,hash.clone()));
+            hash
+        }
+    };
     Some((path.clone(), json!({"revision":revision,"kind":kind,
         "fileName":path.file_name().unwrap_or_default().to_string_lossy(),
         "mimeType":mime,"sizeBytes":meta.len(),"sha256":sha})))
@@ -432,13 +477,13 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
         for d in inner.devices.iter_mut() {
             if d["id"].as_str() == Some(&device_id) { d["lastSeen"] = json!(now_ms()); }
         }
-        save(&inner);
+        save(&mut inner);
     }
     let session=uuid::Uuid::new_v4(); let (tx, rx) = channel::<String>();
     {
         let mut inner = state().lock().unwrap();
         if !inner.running || inner.generation!=generation || !inner.devices.iter().any(|d|d["id"]==device_id){return}
-        inner.clients.insert(device_id.clone(), (session,tx));
+        inner.clients.insert(device_id.clone(), (session,tx.clone()));
     }
     let _ = control.set_read_timeout(Some(Duration::from_millis(200)));
     // Snapshots
@@ -461,9 +506,16 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
                  msg("audio.snapshot", hooks_audio()), msg("media.snapshot", hooks_media())] {
         if !send(&mut ws, text) { cleanup(&device_id,session); return; }
     }
-    if let Some((_,bg)) = background_meta(&dir) {
-        if !send(&mut ws, msg("background.changed", bg)) { cleanup(&device_id,session); return; }
-    }
+    // Hashing a large video must not hold up the control loop.
+    let (wall_tx,wall_rx)=std::sync::mpsc::sync_channel::<()>(1);
+    let _=wall_tx.try_send(());
+    std::thread::spawn(move||{
+        while wall_rx.recv().is_ok(){
+            let bg=background_meta(&dir).map(|(_,v)|v).unwrap_or_else(||json!({"kind":"none"}));
+            if tx.send(msg("background.changed",bg)).is_err(){break}
+        }
+    });
+    static SAMPLES:OnceLock<Mutex<Option<(Instant,Value)>>> = OnceLock::new();
     let mut last_sensors = Instant::now() - Duration::from_secs(2);
     let mut last_state = Instant::now();
     loop {
@@ -476,7 +528,13 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
         }
         if last_sensors.elapsed() >= Duration::from_secs(1) {
             last_sensors = Instant::now();
-            let mut sample=hooks_sensors();
+            let mut sample={
+                let mut cache=SAMPLES.get_or_init(||Mutex::new(None)).lock().unwrap();
+                match cache.as_ref(){
+                    Some((t,v)) if t.elapsed()<Duration::from_millis(850)=>v.clone(),
+                    _=>{let fresh=hooks_sensors();*cache=Some((Instant::now(),fresh.clone()));fresh}
+                }
+            };
             let (power,foreground,query)={
                 let i=state().lock().unwrap();
                 (allowed(&i,&device_id,"power"),allowed(&i,&device_id,"foreground"),i.hooks.foreground)
@@ -493,7 +551,7 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
         match ws.read() {
             Ok(tungstenite::Message::Text(t)) => {
                 if state().lock().unwrap().clients.get(&device_id).map(|x|x.0)!=Some(session){break;}
-                if let Some(reply) = handle_message(&t,&device_id) {
+                if let Some(reply) = handle_message(&t,&device_id,&wall_tx) {
                     if !send(&mut ws, reply) { break; }
                 }
             }
@@ -523,11 +581,11 @@ fn try_pair(code: &str, device_name: &str) -> Option<(String, String)> {
     let name: String = device_name.chars().take(40).collect();
     let legacy=inner.legacy;inner.devices.push(json!({"legacy":legacy,"id":id,"name":if name.is_empty() {"모바일".into()} else {name},
         "hash":hash(&token),"created":now_ms(),"lastSeen":now_ms()}));
-    save(&inner);
+    if !save(&mut inner){inner.devices.pop();return None}
     Some((id, token))
 }
 
-fn handle_message(text: &str,device:&str) -> Option<String> {
+fn handle_message(text: &str,device:&str,wall:&std::sync::mpsc::SyncSender<()>) -> Option<String> {
     let m: Value = serde_json::from_str(text).ok()?;
     let id = m["id"].as_str().unwrap_or("").to_string();
     let p = &m["payload"];
@@ -567,10 +625,8 @@ fn handle_message(text: &str,device:&str) -> Option<String> {
             "media.next" => { hooks.4("next")?; Ok(None) }
             "media.prev" | "media.previous" => { hooks.4("prev")?; Ok(None) }
             "background.request" => {
-                let dir = state().lock().unwrap().dir.clone();
-                let meta = background_meta(&dir).map(|(_, m)| m)
-                    .unwrap_or_else(|| json!({"kind":"none"}));
-                Ok(Some(msg("background.changed", meta)))
+                let _=wall.try_send(());
+                Ok(None)
             }
             "power" => {
                 let run={
@@ -597,6 +653,28 @@ fn handle_message(text: &str,device:&str) -> Option<String> {
 #[cfg(test)]
 mod connection_tests {
     use super::*;
+    #[test]
+    fn save_failure_stops_remote_control_and_allows_retry(){
+        let dir=std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let mut i=initial_state();
+        i.dir=dir.clone();
+        i.running=true;
+        i.enabled=true;
+        i.devices.push(json!({"id":"first"}));
+        assert!(save(&mut i));
+        i.devices.clear();
+        i.dir=config_path(&dir); // a regular file cannot be a configuration directory
+        assert!(!save(&mut i));
+        assert!(!i.enabled && !i.running && i.error.is_some());
+        i.dir=dir.clone();
+        assert!(save(&mut i));
+        let disk:Value=serde_json::from_slice(&std::fs::read(config_path(&dir)).unwrap()).unwrap();
+        assert_eq!(disk["devices"],json!([]));
+        assert_eq!(disk["enabled"],false);
+        assert!(i.error.is_none());
+        std::fs::remove_file(config_path(&dir)).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
     #[test]
     fn accepted_nonblocking_socket_waits_for_client() {
         let listener=TcpListener::bind("127.0.0.1:0").unwrap();

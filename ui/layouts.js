@@ -2103,7 +2103,7 @@
   // personal data: button targets/paths, folder contents, the wallpaper
   // file itself, language, always-on-top and window geometry.
   const PRESETS_KEY = 'touchdeck-presets-v1';
-  const PRESET_KEYS = [
+  const PRESET_KEYS = [...Object.keys(DeckSettings.defaults),
     'homedeck.layout.desktop-v2', PANEL_OPACITY_KEY, BG_KIND_KEY,
     BG_COLOR_KEY, 'touchdeck-clearDock', 'touchdeck-clearMedia', 'shade',
     'touchdeck-gear-fade', 'touchdeck-gear-size', 'touchdeck-gear-round',
@@ -2150,7 +2150,7 @@
     localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
   }
   function capturePresetSettings() {
-    const settings = {};
+    const settings = {...DeckSettings.defaults};
     for (const key of PRESET_KEYS) {
       const v = localStorage.getItem(key);
       if (v != null) settings[key] = v;
@@ -2187,7 +2187,7 @@
       if (v == null) continue;
       if (typeof v !== 'string' || v.length > 262144)
         throw new Error('bad preset value');
-      clean[key] = v;
+      DeckSettings.check(key,v);clean[key] = v;
     }
     if (clean['homedeck.layout.desktop-v2']) {
       const raw = JSON.parse(clean['homedeck.layout.desktop-v2']);
@@ -2258,8 +2258,8 @@
   }
   function applyPreset(preset) {
     const settings = validatePresetSettings(preset.settings);
-    for (const [key, value] of Object.entries(settings))
-      localStorage.setItem(key, value);
+    DeckSettings.commit(Object.entries(settings));
+    window.refreshSkin?.();
     refreshAfterPreset();
     toast(tdText('프리셋') + ': ' + preset.name);
   }
@@ -2404,6 +2404,7 @@
     copy.append(h('b', '', tdText('레이아웃')),
       h('small', '', tdText('클래식') + ' · ' + tdText('리빙 월페이퍼') + ' · ' +
         tdText('모드 전환') + ' · ' + tdText('공간 대시보드') + ' · ' + tdText('컴팩트 덱')));
+    copy.lastChild.textContent=tdEnglish?'Choose a workspace':'화면 구성 선택';
     entry.append(copy);
     entry.onclick = () => { $('settings').close(); openSwitcher(); };
     rootPage.prepend(entry);
@@ -2432,7 +2433,7 @@
     };
     opacityLabel.append(opacityInput, opacityOut);
     opacityRow.append(opacityLabel);
-    (window.PrefHub?.panel('design') || rootPage).append(opacityRow);
+    (window.PrefHub?.panel('design') || rootPage).prepend(opacityRow);
     // toggle rows: hotkey scope/badge, always-on-top (general + compact)
     const toggleRow = (id, label, isOn, onToggle) => {
       const row = h('div', 'prefRow');
@@ -2508,7 +2509,7 @@
           if (typeof schedule === 'function') schedule();
         });
     // Settings hub: each row lives in its tab, not dumped on the root.
-    (window.PrefHub?.panel('design') || rootPage).append(gearRow);
+    (window.PrefHub?.panel('gear') || rootPage).append(gearRow);
     // Self-test + diagnostic copy: one tap proves the in-app key path
     // and button execution, and the copied text shows registration /
     // hook / last-input state without needing a screenshot.

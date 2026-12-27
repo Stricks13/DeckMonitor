@@ -41,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await p.locator('.tile img').count(),0);
  assert.equal(await p.innerText('#sCpu'),'33%');
  await p.click('.tile');await p.click('[data-media="media.prev"]');
- assert.deepEqual(await p.evaluate(()=>sent.slice(-2).map(m=>m.type)),['button.press','media.prev']);
+ assert.deepEqual(await p.evaluate(()=>sent.filter(m=>m.type!=='ping').slice(-2).map(m=>m.type)),['button.press','media.prev']);
  await p.evaluate(()=>deckEvent("close",sid,"lost"));await p.waitForTimeout(1200);
  assert.equal(await p.evaluate(()=>sid),3);
  assert.deepEqual(errors,[]);console.log('MOBILE OK');

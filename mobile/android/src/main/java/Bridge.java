@@ -48,6 +48,15 @@ public final class Bridge {
     @JavascriptInterface public boolean savePairings(String value){
         return activity.getSharedPreferences("connections",0).edit().putString("state",value).commit();
     }
+    // Read coarse device metrics only while the local stand test is active.
+    @JavascriptInterface public String batterySample(){
+        android.content.Intent i=activity.registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        if(i==null)return "";
+        int level=i.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),scale=i.getIntExtra(BatteryManager.EXTRA_SCALE,0);
+        int temp=i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,Integer.MIN_VALUE);
+        if(level<0||scale<=0)return "";
+        return Math.round(level*100f/scale)+"%"+(temp==Integer.MIN_VALUE?"":" · "+temp/10f+"°C");
+    }
     @JavascriptInterface public boolean plugged(){
         android.content.Intent i=activity.registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
         return i!=null && i.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)!=0;

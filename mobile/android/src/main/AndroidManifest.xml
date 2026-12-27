@@ -5,7 +5,7 @@
  <uses-permission android:name="android.permission.VIBRATE"/>
  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
  <uses-feature android:name="android.hardware.camera" android:required="false"/>
- <application android:label="DeckMonitor 0.3" android:icon="@drawable/deck" android:allowBackup="false" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.Material.NoActionBar">
+ <application android:label="DeckMonitor" android:icon="@drawable/deck" android:allowBackup="false" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.Material.NoActionBar">
   <activity android:name="local.deckmonitor.mobile.Launcher" android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|uiMode" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>

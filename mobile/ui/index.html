@@ -115,9 +115,10 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
       <div class="logo">🖥️</div>
       <h1 style="text-align:center">PC와 연결</h1>
       <p class="sub" style="text-align:center">PC DeckMonitor의 QR 코드를 찍거나,<br>이전에 연결한 PC를 선택하세요.</p>
-      <div class="qrwrap" id="qrBtn"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><span class="scanline"></span><span style="font-size:44px">▦</span><b style="position:absolute;bottom:24px;font-size:14px">QR 스캔</b></div>
+      <button class="qrwrap" id="qrBtn"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><span class="scanline"></span><span style="font-size:44px">▦</span><b style="position:absolute;bottom:24px;font-size:14px">QR 스캔</b></button>
       <label class="compat"><input id="legacy" type="checkbox"> 구버전 PC 호환 · 암호화 없음</label>
       <div id="linkStatus" role="status"></div>
+      <div id="retryBar" hidden><button class="ghost" id="retryNow"></button><button class="ghost" id="retryStop"></button></div>
       <div id="routeChoice" hidden>
         <button class="ghost" id="routeBtn"></button>
         <p class="sub" id="routeHelp"></p>
@@ -173,7 +174,7 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
         <div class="bar-row"><span style="width:42px">CPU</span><div class="bar"><i id="bCpu" style="background:var(--cpu)"></i></div><b id="bCpuV">--%</b></div>
         <div class="bar-row"><span style="width:42px">GPU</span><div class="bar"><i id="bGpu" style="background:var(--gpu)"></i></div><b id="bGpuV">--%</b></div>
         <div class="bar-row"><span style="width:42px">RAM</span><div class="bar"><i id="bRam" style="background:var(--ram)"></i></div><b id="bRamV">--%</b></div>
-        <p id="rates"></p><canvas id="graph" width="640" height="150" style="width:100%;height:76px;margin-top:8px"></canvas>
+        <p id="rates"></p><small id="gpuStatus"></small><canvas id="graph" width="640" height="150" style="width:100%;height:76px;margin-top:8px"></canvas>
       </div>
       <div class="card glass"><h3>앱별 볼륨</h3><div id="appVols"></div></div>
       <div class="card glass"><h3>출력 장치</h3><div id="outputs"></div></div>
@@ -186,6 +187,8 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
     <div class="scroll">
       <div class="card glass"><label class="setrow language">언어<select class="languageChoice"><option value="auto">기기 설정</option><option value="ko">한국어</option><option value="en">English</option></select></label></div>
       <div class="card glass"><h3>등록된 PC</h3><div id="pcSwitch"></div>
+        <button class="ghost" id="retrySave" hidden></button><div id="retryBar2" hidden></div>
+        <button class="ghost" id="editMac"></button>
         <button class="ghost" id="wolBtn">⏻ PC 켜기 (Wake-on-LAN)</button>
         <button class="ghost" id="addPcBtn">＋ 다른 PC 연결</button>
       </div>

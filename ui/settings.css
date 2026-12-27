@@ -1,0 +1,80 @@
+dialog#settings[open]{width:min(956px,95vw);height:min(780px,94vh);padding:20px;gap:12px;overflow:hidden;border-radius:24px;background:linear-gradient(145deg,#142337,#0b1423 64%)}
+#settings .prefsHead{padding:0;flex:none}
+#settings .prefsHead h2{font-size:21px}
+#settings .prefSearch{border-radius:13px;min-height:44px;background:#06101e99;border:1px solid #ffffff29;color:white;font:inherit;padding:8px 15px;flex:none}
+#settings .prefSearch::placeholder{color:#adbdcf}
+#settings :focus-visible{outline:2px solid #89edda;outline-offset:-2px}
+#settings .menu{flex:1;min-height:0}
+#settings .menu>.prefPage{border-radius:16px;min-width:0}
+#settings .menu>.prefNav{background:none}
+#settings .prefNav .prefEntry{padding:11px;gap:12px;border-radius:13px;min-height:52px;box-shadow:none}
+#settings .prefNav .prefEntry[aria-current=true]{background:#71e9da20;color:#a3fff0;box-shadow:inset 3px 0 #71e9da}
+#settings .prefNav .prefEntry b{font-size:16px}
+#settings .prefNav .prefEntry small{font-size:13px;line-height:1.4;word-break:keep-all}
+#settings .prefNav .prefEntry .prefIcon:first-child{width:34px;height:34px;border-radius:11px}
+#settings .prefIcon svg{width:20px;height:20px}
+#settings .prefNav #pref-layout:before{content:'▦';display:grid;place-items:center;flex:none;font-size:23px;color:#ffca9b;background:#ffca9b18;width:34px;height:34px;border-radius:11px}
+#settings .prefEmpty{color:#b6c9e0;padding:12px}
+#settings .menu .prefRow button:has(+small){padding:15px 18px 5px!important}
+#settings .menu .prefRow button+small{position:static;display:block;margin:0;padding:0 18px 14px;white-space:normal;overflow-wrap:anywhere}
+#settings #skinPicker{padding:16px;gap:9px}
+#settings #skinPicker button{display:flex;border-radius:12px;border:1px solid #ffffff30;font-size:14px;padding:8px 12px;gap:8px}
+#settings #skinPicker button[aria-pressed=true]{border-color:#7be6d8;background:#70f9e31a}
+#settings #skinPicker label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:42px}
+#settings #skinPicker :is(.materialDemo,button:not([data-choice])){grid-column:1/-1}
+#settings #skinPicker button:not([data-choice]){min-height:36px;justify-content:center;color:#9df3df}
+#settings #skinPicker button:not([data-choice]):before{display:none}
+#settings #skinPicker select{padding:9px 12px;background:#172b42;border:1px solid #ffffff33;border-radius:10px;color:white}
+.materialDemo{display:flex;gap:12px;padding:15px;border-radius:16px;background:linear-gradient(110deg,#113a7c,#dd8562 45%,#501b81 55%,#256b81)}
+.materialDemo.checks{background:repeating-conic-gradient(#263657 0 25%,#556a93 0 50%) 0 0/24px 24px}
+.materialDemo strong{position:relative;isolation:isolate;flex:1;padding:17px 4px;text-align:center;border-radius:14px;color:var(--sk-fg,white);backdrop-filter:blur(var(--factory-blur))}
+.materialDemo strong:before{content:'';position:absolute;inset:0;background:var(--sk-bg,#17283a);border-radius:inherit;opacity:var(--factory-alpha);z-index:-1}
+@media(min-width:780px){
+ #settings .menu{display:grid;grid-template-columns:minmax(242px,32%) minmax(0,1fr);grid-template-rows:100%;gap:16px;overflow:hidden}
+ #settings .menu>.prefPage{overflow:auto;scrollbar-width:thin;scrollbar-gutter:stable}
+ #settings .menu>.prefNav:only-child,#settings .menu>.prefNav:not(:has(~.prefPage:not([hidden]))){grid-column:1/-1}
+}
+@media(max-width:779px){
+ dialog#settings[open]{width:min(560px,96vw);padding:12px;gap:8px}
+ #settings .prefsHead{gap:6px}
+ #settings .prefsHead h2{font-size:17px}
+ #settings .prefsHead #close{padding:0 12px}
+ #settings .menu .prefRow{overflow-wrap:anywhere}
+}
+@media(max-height:760px){#monitorPanel .readings{row-gap:.4vh}#monitorPanel .reading{gap:0}}
+body[data-layout=i]:not([data-size=narrow]) .lx-i{padding-top:max(64px,calc(6.6vmin + 12px))}
+#settings .prefNav .prefEntry small{word-break:keep-all;overflow-wrap:anywhere}
+body :is(#grid,#profiles) button>span:last-child:not([hidden]):not([data-wrap]){line-height:1.48!important}
+
+@media(min-width:780px){
+ #settings .prefNav .prefEntry{padding:8px 10px;gap:10px}
+ #settings .prefNav .prefEntry small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px}
+ #settings .prefNav .prefCopy{min-width:0}
+ #settings .prefNav .prefEntry .prefIcon:last-child{display:none}
+}
+#settings .prefRow>small:last-child{position:static;display:block;margin:0;padding:0 18px 14px;overflow-wrap:anywhere}
+#settings #skinPicker+div.prefRow{border-bottom:1px solid #ffffff20}
+#settings #skinPicker button:not([data-choice]){border-color:#fff2}
+#settings #modeDesignEntry{padding:15px 18px}
+body dialog#settings[open]{background:linear-gradient(145deg,#14263d,#101c31 68%)!important}
+#settings .prefNav .prefEntry{justify-content:flex-start;text-align:left}
+#settings .prefNav .prefEntry .prefCopy{flex:1}
+#settings .prefNav,#settings .menu>.prefPage{scrollbar-color:#61779455 transparent}
+@media(min-width:780px) and (max-height:770px){
+ #settings .prefNav .prefEntry{padding:4px 10px;min-height:50px}
+ #settings .prefNav .prefEntry small{margin-top:1px}
+}
+@media(min-width:780px) and (max-height:650px){
+ #settings .prefNav .prefEntry small{display:none}
+}
+#settings #skinPicker button[hidden]{display:none!important}
+#settings #retryConfig[hidden]{display:none!important}
+.materialDemo{position:relative;isolation:isolate;overflow:hidden}
+.materialDemo canvas{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.materialDemo.wall canvas{display:block}
+@media(max-height:760px){
+ #settings #skinPicker{gap:6px;padding:12px 16px}
+ #settings #skinPicker label{padding-top:3px}
+ #settings #skinPicker button[data-choice]{min-height:42px}
+ #settings .materialDemo{padding:10px}
+}

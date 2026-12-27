@@ -2,6 +2,7 @@ const tdSavedLanguage=localStorage.getItem('touchdeck-language');
 const tdEnglish=tdSavedLanguage==='en'||(tdSavedLanguage!=='ko'&&!/^ko(?:-|$)/i.test(globalThis.deckWindowsLanguage||navigator.language));
 
 const tdWords={
+  "실패":"Failed","좌하단":"Bottom left","우하단":"Bottom right","좌상단":"Top left","우상단":"Top right",
   "클래식": "Classic",
   "리빙 월페이퍼": "Living Wallpaper",
   "모드 전환": "Modes",
@@ -426,10 +427,76 @@ const tdWords={
   "현재 설정 저장": "Save Current Settings",
   "프리셋 이름": "Preset Name",
   "단축키 표시": "Show Shortcuts",
-  "단축키": "Shortcuts"
+  "편집":"Edit", "단축키": "Shortcuts"
 };
+Object.assign(tdWords,{
+  "배치 편집, 테마, 모드별 요소 블러/투명도, 센서 표시": "Layout, themes, blur and sensors",
+  "버튼과 단축키": "Buttons & shortcuts",
+  "버튼 연결, 하단 독, 컴팩트 단축키와 진단": "Bindings, dock and shortcut diagnostics",
+  "일반": "General",
+  "자동 실행, 모니터 이동, 항상 위에 표시, 시계 모드, 종료": "Startup, screen, clock and exit",
+  "물빛 프리셋, 내 프리셋 저장, 내보내기/가져오기": "Save, import and export presets",
+  "위젯을 추가하고 위치와 크기를 조절합니다. 현재 화면 그대로 편집됩니다.": "Add, move or resize widgets in the current layout.",
+  "설정 버튼 위치": "Settings position",
+  "기본 (배치 따름)": "Layout default",
+  "모드별 디자인": "Style by layout",
+  "재생바 · 패널 · 독 · 타일 블러/투명도/둥글기 (모드마다 따로 저장)": "Media, panels, dock and buttons · blur, opacity and corners",
+  "현재 폴더의 버튼에 앱, 파일, 센서를 연결하고 단축키를 지정합니다.": "Assign apps, files, sensors and shortcuts in this folder.",
+  "등록": "Registered",
+  "건": "",
+  "개": "",
+  "범위": "Scope",
+  "전역": "Global",
+  "앱내": "In app",
+  "키보드 훅 폴백": "Keyboard fallback",
+  "이벤트 리스너": "Event listener",
+  "등록됨": "Ready",
+  "마지막 전역 수신": "Last global key",
+  "마지막 앱내 키": "Last local key",
+  "마지막 실행 버튼": "Last button",
+  "알 수 없음 (구형식 응답)": "Unknown (older response)",
+  "등록 중": "Registering",
+  "전역 단축키 등록 대기": "Waiting for shortcuts",
+  "OBS 연동": "OBS integration",
+  "OBS 연결 저장": "Save OBS settings",
+  "OBS 연결 테스트": "Test OBS connection",
+  "진단 로그 내보내기": "Export diagnostics",
+  "처음 안내 다시 보기": "Show introduction",
+  "설정 백업 내보내기": "Export settings",
+  "설정 백업 가져오기": "Import settings",
+  "폴더·버튼·배경 설정·테마·모드별 디자인을 파일 하나로 저장합니다. 프로그램/파일 연결 경로와 OBS 비밀번호는 포함되지 않습니다.": "Includes folders, buttons, background preferences, themes and styles. Program paths and OBS passwords are excluded.",
+  "백업을 복원했습니다": "Settings restored",
+  "모바일 연결": "Mobile connection",
+  "QR 연결 준비 중…": "Preparing QR…",
+  "서버 상태 확인 중": "Checking server",
+  "모바일 연결 서버": "Mobile server",
+  "포트": "Port",
+  "구버전 호환 (암호화 없음 · 개인망 전용)": "Legacy mode (unencrypted · private networks only)",
+  "모바일 연결 · QR": "Mobile & QR",
+  "휴대전화와 태블릿 연결, 기기 관리": "Pair and manage devices",
+  "같은 네트워크에서 DeckMonitor 앱으로 스캔하세요.": "Scan with DeckMonitor on the same network.",
+  "일회용 연결 QR 코드": "Single-use pairing code",
+  "서버 끄기": "Stop server",
+  "서버 켜기": "Start server",
+  "새 기기 연결 QR 표시": "Show pairing QR",
+  "서버 켜고 QR 표시": "Start server and show QR",
+  "평문": "Unencrypted",
+  "연결된 기기": "Devices",
+  "서버 꺼짐 · 신뢰하는 개인 네트워크에서만 켜세요.": "Server off · Only enable on a trusted private network.",
+  "모바일": "Mobile",
+  " · 연결 중": " · Connected",
+  "연결 해제": "Revoke access",
+  "활성 앱 이름 공유": "Share active app name",
+  "잠금 · 절전 · 재시작 · 종료 허용": "Allow lock, sleep, restart and shutdown",
+  "이 기기가 PC를 종료하거나 재시작할 수 있어요. 저장하지 않은 작업을 잃을 수 있습니다. 허용할까요?": "Allow this device to restart or shut down this PC? Unsaved changes may be lost.",
+  "서버 상태 확인 실패 · ": "Could not check server · ",
+  "포트는 1024~65535 사이로 입력하세요.": "Enter a port from 1024 to 65535.",
+  "서버를 시작할 수 없어요.": "Could not start server.",
+  "QR이 만료됐어요. 새 QR을 표시해 주세요.": "QR expired. Generate a new code."
+});
 function tdText(s){
  if(!tdEnglish)return s;
+ if(Object.hasOwn(tdWords,s))return tdWords[s];
  return s.replace(/[가-힣][가-힣a-zA-Z0-9 .·,!?%()~\/+→°↘−–—:…_\-]*/g,part=>{
    const key=part.trimEnd();
    return (tdWords[key]||key)+part.slice(key.length);

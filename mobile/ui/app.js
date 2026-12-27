@@ -3,9 +3,10 @@ const $ = s => document.querySelector(s);
 const inTauri = !!(window.__TAURI__ && window.__TAURI__.core);
 const invoke = inTauri ? window.__TAURI__.core.invoke : null;
 
+const localText=(ko,en)=>useEnglish?en:ko;
 const store = {
   get(k, d) { try { const v = localStorage.getItem("dm." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("dm." + k, JSON.stringify(v)); } catch {} }
+  set(k, v) { try { localStorage.setItem("dm." + k, JSON.stringify(v));return true; } catch {return false} }
 };
 const settings = Object.assign({ haptics: true, keepAwake: true, autoReconnect: true, wifiOnly: true, followTheme: true, cols: 0, bgAskedFor: null }, store.get("settings", {}));
 let pcs = store.get("pcs", []); // {id,name,host,port,mac,token}
@@ -18,8 +19,20 @@ if(lastId===undefined&&pcs.length===1&&pcs[0].pin)lastId=pcs[0].id;
 function persistPcs(id=lastId){
   try {
     if(native?.savePairings?.(JSON.stringify({pcs,last:id}))===false)throw Error();
+    if(native?.savePairings){
+      // Android is authoritative. Avoid stale copies when WebView storage runs out.
+      if(!store.set("pcs",pcs)||!store.set("last",id)){
+        try{localStorage.removeItem("dm.pcs");localStorage.removeItem("dm.last")}catch{}
+      }
+    }else{
+      const old=localStorage.getItem("dm.pcs");
+      if(!store.set("pcs",pcs))throw Error();
+      if(!store.set("last",id)){
+        if(old===null)localStorage.removeItem("dm.pcs");else localStorage.setItem("dm.pcs",old);
+        throw Error();
+      }
+    }
     lastId=id;
-    store.set("pcs",pcs);store.set("last",lastId);
     return true;
   } catch {
     toast(tr("연결 기록을 저장할 공간을 확인하세요"));
@@ -90,20 +103,24 @@ function renderDeck() {
   });
   const grid = $("#buttonGrid"); grid.innerHTML = "";
   ordered(deck.folders[activeFolder]?.buttons || []).forEach(b => {
-    const el = document.createElement("div"); el.className = "tile"; el.dataset.id = b.id;
+    const el = document.createElement("button"); el.type="button";el.className = "tile"; el.dataset.id = b.id;
     const icon=document.createElement("span"),caption=document.createElement("span");
     if(b.kind==="sensor"){icon.className="val";icon.dataset.sensor=b.sensor;icon.textContent=sensorValue(b.sensor);}
     else{icon.className="ic";drawIcon(icon,b);}
-    caption.textContent=b.label;el.append(icon,caption);
+    caption.textContent=b.localOnly?b.label+" · PC":b.label;
+    el.setAttribute("aria-label",caption.textContent);
+    if(b.localOnly&&!editing)el.setAttribute("aria-disabled","true");el.append(icon,caption);
     el.style.gridColumn="span "+Math.min(layout().wide.includes(b.id)?2:1,+document.documentElement.style.getPropertyValue("--cols"));
     el.onclick = () => editing ? editTile(b) : pressButton(b,el);
     grid.appendChild(el);
   });
 }
 function pressButton(b, el) {
+  if(b.localOnly)return toast(localText("PC에서만 사용할 수 있어요","Available on PC only"));
+  if(b.kind==="sensor"){show("detail");return}
   vibrate(22); el.classList.add("pressed"); setTimeout(() => el.classList.remove("pressed"), 180);
   if (demo && b.id === "btn_play") togglePlay();
-  send("button.press", { buttonId: b.id });
+  send("button.press", { buttonId: b.remoteId||b.id });
   if (demo) toast(b.label + tr(" 실행 (데모)"));
 }
 function renderSensors() {
@@ -116,11 +133,17 @@ function renderSensors() {
   });
   $("#cCpu").textContent = p(sensors.cpu?.usage); $("#cRam").textContent = p(sensors.ram?.usage); $("#cGpu").textContent = p(sensors.gpu?.usage);
   document.querySelectorAll(".tile [data-sensor]").forEach(el => el.textContent = sensorValue(el.dataset.sensor));
-  for (const k of ["cpu", "gpu", "ram"]) { history[k].push(sensors[k]?.usage || 0); if (history[k].length > 60) history[k].shift();
+  for (const k of ["cpu", "gpu", "ram"]) { history[k].push(sensors[k]?.usage ?? null); if (history[k].length > 60) history[k].shift();
     const values=history[k].slice(-30);
-    const points=sensors[k]?.usage==null?"":values.map((v,i)=>((30-values.length+i)*100/29)+","+(17-Math.max(0,Math.min(100,v))*.16)).join(" ");
-    document.getElementById("mini-"+k)?.setAttribute("points",points);
+    let pen=false;
+    const path=values.map((v,i)=>{
+      if(v==null){pen=false;return ""}
+      const cmd=pen?"L":"M";pen=true;
+      return cmd+((30-values.length+i)*100/29)+","+(17-Math.max(0,Math.min(100,v))*.16);
+    }).join(" ");
+    document.getElementById("mini-"+k)?.setAttribute("d",path);
   }
+  $("#gpuStatus").textContent=sensors.gpu?.usage==null?localText("GPU 측정값 없음","GPU unavailable"):sensors.gpu.tempC!=null?"GPU · "+Math.round(sensors.gpu.tempC)+"°C":"";
   drawGraph();
 }
 function drawGraph() {
@@ -130,7 +153,7 @@ function drawGraph() {
   ["cpu","gpu","ram"].forEach(k => {
     const col=colors.getPropertyValue("--"+k).trim();
     x.beginPath(); x.strokeStyle = col; x.lineWidth = 3;
-    history[k].forEach((v, i) => { const px = i / 59 * c.width, py = c.height - v / 100 * (c.height - 12) - 6; i ? x.lineTo(px, py) : x.moveTo(px, py); });
+    history[k].forEach((v, i) => { if(v==null)return;const px = i / 59 * c.width, py = c.height - v / 100 * (c.height - 12) - 6; i && history[k][i-1]!=null ? x.lineTo(px, py) : x.moveTo(px, py); });
     x.stroke();
   });
 }
@@ -144,12 +167,12 @@ function renderAudio() {
     row.innerHTML = `<span style="width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>`;row.firstChild.textContent=a.name;
     const r = document.createElement("input"); r.type = "range"; r.min = 0; r.max = 100; r.value = Math.round(a.level * 100);
     const val = document.createElement("b"); val.textContent = r.value + "%";
-    r.oninput = () => { val.textContent = r.value + "%"; sendThrottled("audio.app.set", { sessionId: a.sessionId, level: r.value / 100 }); };
+    r.ariaLabel=a.name; r.oninput = () => { a.level=r.value/100;val.textContent = r.value + "%"; sendThrottled("audio.app.set", { sessionId: a.sessionId, level: r.value / 100 }); };
     row.append(r, val); av.appendChild(row);
   });
   const out = $("#outputs"); out.innerHTML = "";
   (audio.outputs||[]).forEach(d => {
-    const el = document.createElement("span"); el.className = "chip" + (d.active ? " on" : ""); el.textContent = (d.active ? "✓ " : "") + d.name;
+    const el = document.createElement("button");el.setAttribute("aria-pressed",String(!!d.active)); el.className = "chip" + (d.active ? " on" : ""); el.textContent = (d.active ? "✓ " : "") + d.name;
     el.onclick = () => { vibrate(); audio.outputs.forEach(o => o.active = o === d); renderAudio(); send("audio.output.set", { deviceId: d.deviceId }); };
     out.appendChild(el);
   });
@@ -163,11 +186,36 @@ function togglePlay() { media.playing = !media.playing; renderMedia(); send("med
 $("#playBtn").onclick = () => { vibrate(); togglePlay(); };
 document.querySelectorAll("[data-media]").forEach(b => b.onclick = () => { vibrate(); send(b.dataset.media, {}); if (demo) toast(tr("곡 이동 (데모)")); });
 
-let volTimer = null, pendingVol = null;
-function sendThrottled(type, payload) {
-  pendingVol = [type, payload];
-  if (volTimer) return;
-  volTimer = setTimeout(() => { volTimer = null; if (pendingVol) send(...pendingVol); pendingVol = null; }, 40);
+let volTimer=null;
+const pendingVol=new Map(), awaitingVolume=new Map();
+function clearVolume(){
+  clearTimeout(volTimer);volTimer=null;pendingVol.clear();awaitingVolume.clear();
+}
+function sendThrottled(type,payload){
+  const key=type+":"+(payload.sessionId??"");
+  pendingVol.set(key,[type,payload]);
+  if(volTimer)return;
+  const session=ws;
+  volTimer=setTimeout(()=>{
+    volTimer=null;
+    if(session===ws)for(const [key,args] of pendingVol){
+      const id=send(...args);
+      if(id)awaitingVolume.set(key,{id,args,until:Date.now()+3000});
+    }
+    pendingVol.clear();
+  },40);
+}
+function updateAudio(snapshot){
+  Object.assign(audio,snapshot);
+  const apply=([type,p])=>{
+    if(type==="audio.master.set")audio.master=p.level;
+    else {const a=audio.apps?.find(x=>x.sessionId===p.sessionId);if(a)a.level=p.level}
+  };
+  for(const [k,v] of awaitingVolume){
+    if(v.until<Date.now())awaitingVolume.delete(k);else apply(v.args);
+  }
+  pendingVol.forEach(apply);
+  if(!document.querySelector("#appVols input:active,#masterVol:active,#railVol:active"))renderAudio();
 }
 function onMasterVol(v) {
   audio.master = v / 100; $("#masterVolVal").textContent = v + "%"; $("#railVolVal").textContent = v + "%";
@@ -182,15 +230,24 @@ let msgSeq = 0;
 function send(type, payload) {
   if(demo)return;
   if(!ws||ws.readyState!==1||(!ready&&type!=="auth")){toast(tr("PC 연결을 확인하세요"));return;}
-  ws.send(JSON.stringify({ v: 1, id: "m" + (++msgSeq), type, ts: Date.now(), payload }));
+  const id="m"+(++msgSeq);ws.send(JSON.stringify({v:1,id,type,ts:Date.now(),payload}));return id;
 }
 function handleMessage(m) {
   const p = m.payload || {};
+  if(m.type==="ack"||m.type==="error")for(const [k,v] of awaitingVolume)if(v.id===m.id)awaitingVolume.delete(k);
   switch (m.type) {
-    case "deck.snapshot": case "deck.changed": deck = p; if(!p.folders[activeFolder])activeFolder=0; renderDeck(); break;
+    case "deck.snapshot": case "deck.changed": deck = p;
+      for(const f of deck.folders)for(const b of f.buttons){
+        if(!b.stableId||b.stableId===b.id)continue;
+        b.remoteId=b.id;b.id=b.stableId;
+        if(prefs.tiles[b.remoteId]&&!prefs.tiles[b.id]){prefs.tiles[b.id]=prefs.tiles[b.remoteId];delete prefs.tiles[b.remoteId]}
+        for(const l of [prefs.portrait,prefs.landscape])for(const k of ["wide","order"])
+          l[k]=l[k].map(id=>id===b.remoteId?b.id:id);
+      }
+       if(!p.folders[activeFolder])activeFolder=0; renderDeck(); break;
     case "theme.snapshot": case "theme.changed": pcColors=p.colors; paint(); break;
     case "pong": if(p.stamp)$("#latency").textContent=Math.max(0,Date.now()-p.stamp)+" ms"; break;
-    case "audio.snapshot": case "audio.changed": audio = Object.assign(audio, p); if(!document.querySelector("#appVols input:active"))renderAudio(); break;
+    case "audio.snapshot": case "audio.changed": updateAudio(p); break;
     case "media.snapshot": case "media.changed": media = Object.assign(media, p); renderMedia(); break;
     case "sensors.snapshot": case "sensors.changed": sensors = p; renderSensors(); telemetry(p); break;
     case "background.changed": wallMessage(p); break;
@@ -234,7 +291,7 @@ function cancelProbe(){clearTimeout(probeTimer);probeTimer=null}
 function stop(){
   cancelProbe();
   clearTimeout(wallTimer);wallTimer=null;lastApp="";$("#power").disabled=true;
-  ready=false;clearTimeout(timeout);clearTimeout(reconnectTimer);clearTimeout(volTimer);volTimer=null;pendingVol=null;
+  ready=false;clearTimeout(timeout);clearTimeout(reconnectTimer);clearVolume();
   clearInterval(demoTimer);
   const old=ws;ws=null;old?.close();
   $("#modal").classList.remove("on");
@@ -253,7 +310,10 @@ $("#routeBtn").onclick=()=>{
   connect({...routePc,direct:!routePc.direct});
 };
 function statusLine(msg){
-  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.3.9 · "+msg;
+  $("#retryBar").hidden=ready||!currentPc?.token||!!ws;
+  $("#retryBar2").hidden=$("#retryBar").hidden;
+  if(!ready&&currentPc?.lastSuccess)msg+=" · "+localText("마지막 연결 ","Last connected ")+new Date(currentPc.lastSuccess).toLocaleString();
+  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.4.0 · "+msg;
 }
 function connect(pc, remaining=[], fallback=null){
   if(!pc.token&&!pc.pairingCode){toast(tr("첫 연결은 PC에서 QR을 표시한 뒤 스캔하세요"));return;}
@@ -267,7 +327,7 @@ function connect(pc, remaining=[], fallback=null){
     pcColors=null; paint(); show("connect");
   }
   if(routePc&&(!pc.token||routePc.id!==pc.id))offerRoute(null);
-  lastHost=pc.id;currentPc=pc;demo=false;statusLine(pc.host+":"+pc.port+tr(" 연결 중…"));
+  lastHost=pc.id;currentPc=pc;demo=false;$("#retrySave").hidden=true;statusLine(pc.host+":"+pc.port+tr(" 연결 중…"));
   let s;
   try{s=ws=native?new NativeSocket(pc):new WebSocket(`ws://${pc.host}:${pc.port}/ws/v1`);}
   catch {statusLine(tr("연결을 시작하지 못했어요"));return;}
@@ -276,7 +336,7 @@ function connect(pc, remaining=[], fallback=null){
   s.onopen=()=>{
     if(ws!==s)return;
     opened=true;
-    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:"DeckMonitor Android",appVersion:"0.3.9"});
+    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:"DeckMonitor Android",appVersion:"0.4.0"});
   };
   s.onmessage=e=>{
     if(ws!==s)return;
@@ -296,10 +356,14 @@ function connect(pc, remaining=[], fallback=null){
           stop();currentPc=null;show("connect");statusLine(tr("저장된 PC와 다른 기기입니다. PC의 QR을 확인하세요."));return;
         }
         offerRoute(null);if(pc.pin)foundPCs.delete(pc.id);
-        clearTimeout(timeout);ready=true;reconnectDelay=1000;
+        clearTimeout(timeout);ready=true;reconnectDelay=1000;loadProfile();
         if(native)native.authorize(s.id,pc.token);
-        pcs=[pc,...pcs.filter(x=>x.id!==pc.id)];persistPcs(pc.id);
-        statusLine((pc.pin?"TLS · ":tr("평문 · "))+(m.payload.name||"PC")+tr(" 연결됨"));
+        if(pc.lastSuccess&&standRun)standRun.reconnects++;
+        pc.lastSuccess=Date.now();
+        pcs=[pc,...pcs.filter(x=>x.id!==pc.id)];
+        const stored=persistPcs(pc.id);
+        $("#retrySave").hidden=stored;
+        statusLine(!stored?localText("이번 실행만 연결됨 · 설정에서 다시 저장하세요","Connected for this session only · Retry saving in Settings"):(pc.pin?"TLS · ":tr("평문 · "))+(m.payload.name||"PC")+tr(" 연결됨"));
         return;
       }
       handleMessage(m);
@@ -308,7 +372,7 @@ function connect(pc, remaining=[], fallback=null){
   };
   s.onclose=e=>{
     if(ws!==s)return;
-    cancelProbe();clearTimeout(timeout);ready=false;ws=null;$("#power").disabled=true;clearTimeout(wallTimer);wallTimer=null;
+    cancelProbe();clearTimeout(timeout);ready=false;clearVolume();ws=null;$("#power").disabled=true;clearTimeout(wallTimer);wallTimer=null;
     renderPcSwitch();
     if(!opened&&fallback){
       foundPCs.delete(pc.id);connect(fallback);return;
@@ -358,7 +422,7 @@ async function discover(search=true) {
     try { found = await invoke("discover_pcs"); } catch (e) { $("#diag").textContent = "mDNS: " + e; }
   }
   const known = pcs.filter(p=>lan(p.host)).map(p => ({ ...p, known: true }));
-  const all = [...known, ...found.filter(f => lan(f.host)&&!pcs.some(p => p.host === f.host))];
+  const all = [...known, ...found.filter(f => lan(f.host)&&!pcs.some(p => f.id ? p.id===f.id : p.host===f.host&&p.port===f.port))];
   if (!all.length && !$("#linkStatus").textContent) {
     $("#discoverStat").textContent = (native||inTauri) ? tr("찾은 PC가 없어요. 첫 연결은 PC에서 QR을 표시해 주세요.") : tr("브라우저 미리보기에서는 PC 검색이 안 돼요. 데모 모드를 눌러보세요.");
     return;
@@ -368,6 +432,11 @@ async function discover(search=true) {
     const el = document.createElement("div"); el.className = "pcitem glass";
     el.innerHTML = `<span class="dot"></span><div style="flex:1"><b></b><div class="connstat">${pc.host}:${pc.port || 47821}${pc.known ? tr(" · 연결한 적 있음") : ""}</div></div><span>›</span>`;
     el.querySelector("b").textContent=pc.name;
+    const focus=el.querySelector("b").parentElement;
+    if(pc.host){
+      focus.tabIndex=0;focus.setAttribute("role","button");
+      focus.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click()}};
+    }
     el.onclick = () => {
       vibrate();
       const previous=pcs.find(p=>p.pin&&p.id===pc.id);
@@ -445,7 +514,7 @@ $("#ipBtn").onclick=()=>{
   else scanQr({host,port});
 };
 $("#demoBtn").onclick = () => {
-  stop();activeFolder=0;pcColors=null;paint();statusLine(tr("데모"));demo = true; currentPc = { name: tr("데모 PC") }; deck = DEMO_DECK;
+  stop();activeFolder=0;pcColors=null;paint();statusLine(tr("데모"));demo = true; currentPc = { name: tr("데모 PC") }; deck=DEMO_DECK;loadProfile();
   audio.outputs=[{deviceId:"spk",name:tr("스피커"),active:true},{deviceId:"hp",name:tr("헤드폰")}];
   audio.apps = [{ sessionId: "sys", name: tr("시스템 소리"), level: 1 }, { sessionId: "yt", name: tr("유튜브"), level: .8 }, { sessionId: "dc", name: tr("디스코드"), level: .65 }];
   media = { playing: false, title: tr("재생 대기 중"), artist: "" };
@@ -502,9 +571,13 @@ async function fetchBackground() {
 $("#bgFetchBtn").onclick = () => requestWall();
 
 /* ---------- settings / multi-PC / WoL / clock ---------- */
-function saveSettings() { store.set("settings", settings); }
+function saveSettings() { if(!store.set("settings", settings))toast(localText("저장 공간을 확인하세요","Check available storage")); }
 document.querySelectorAll("[data-set]").forEach(el => {
-  const k = el.dataset.set; el.classList.toggle("on", !!settings[k]);
+  const k = el.dataset.set;
+  el.setAttribute("role","switch");el.ariaLabel=el.parentElement.textContent.trim();
+  const reflect=()=>el.setAttribute("aria-checked",String(!!settings[k]));
+  new MutationObserver(reflect).observe(el,{attributes:true,attributeFilter:["class"]});reflect();
+  el.classList.toggle("on", !!settings[k]);
   el.onclick = () => { settings[k] = !settings[k]; el.classList.toggle("on", settings[k]); saveSettings(); vibrate(10); if (k === "keepAwake") keepAwake();paint(); };
 });
 $("#colsSel").value = String(settings.cols || 0);
@@ -523,11 +596,15 @@ function confirmForget(pc){
   $("#cancel").textContent=tr("취소");
   insert(sheet,'<p class="forgetTarget"></p>').textContent=pc.name+" · "+pc.host+":"+pc.port;
   insert(sheet,'<p class="sub"></p>').textContent=tr("이 휴대전화에서만 연결 기록을 지워요. 다시 연결하려면 PC의 새 QR 코드가 필요해요.");
+  if(store.get("studio.pc."+encodeURIComponent(pc.id),null))
+    insert(sheet,'<p class="sub"></p>').textContent=localText("이 PC 전용 화면 설정도 삭제됩니다.","The separate settings for this PC will also be removed.");
   button(sheet,"confirmForget",tr("삭제"),()=>{
     sheet.close();
     const old=pcs;
     pcs=pcs.filter(item=>item.id!==pc.id);
     if(!persistPcs(lastId===pc.id?null:lastId)){pcs=old;return}
+    const key="dm.studio.pc."+encodeURIComponent(pc.id);
+    try{localStorage.removeItem(key);localStorage.removeItem(key+".active")}catch{}
     const active=currentPc?.id===pc.id;
     const routed=routePc?.id===pc.id;
     if(active||routed)offerRoute(null);
@@ -543,7 +620,7 @@ function confirmForget(pc){
   });
 }
 function renderPcSwitch() {
-  $("#unpairBtn").textContent=demo?tr("데모 종료"):tr("이 PC와 연결 해제");
+  $("#unpairBtn").textContent=demo?tr("데모 종료"):localText("현재 PC 기록 삭제","Forget current PC");
   const wrap = $("#pcSwitch"); wrap.innerHTML = "";
   const all = pcs.length ? pcs : (currentPc ? [currentPc] : []);
   all.forEach(pc => {
@@ -551,7 +628,17 @@ function renderPcSwitch() {
     const active = ready && currentPc && pc.id === currentPc.id;
     el.innerHTML = `<span class="dot${active ? "" : " off"}"></span><div style="flex:1"><b></b><div class="connstat">${pc.host || tr("데모")}${active ? tr(" · 연결됨") : pc.host ? tr(" · 눌러서 다시 연결") : ""}</div></div>`;
     el.querySelector("b").textContent=pc.name;
+    const focus=el.querySelector("b").parentElement;
+    if(pc.host){
+      focus.tabIndex=0;focus.setAttribute("role","button");
+      focus.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click()}};
+    }
     el.onclick = () => { if(pc.host){scanAgain();retrySaved(pc);} };
+    if(pc.lastSuccess){
+      const stamp=document.createElement("small");
+      stamp.textContent=localText("최근 ","Last ")+new Date(pc.lastSuccess).toLocaleString();
+      focus.append(stamp);
+    }
     if(pcs.includes(pc))addForgetButton(el,pc);
     wrap.appendChild(el);
     if(active&&pc.direct&&native?.openWifi){
@@ -566,12 +653,30 @@ $("#unpairBtn").onclick = () => {
   if(!demo&&currentPc){confirmForget(currentPc);return}
   $("#addPcBtn").click();
 };
+function storeMac(raw){
+  const clean=raw.trim().replace(/[:-]/g,"").toUpperCase();
+  if(raw.trim()&&!/^[A-F0-9]{12}$/.test(clean))return toast(localText("MAC 주소를 확인하세요","Check the MAC address"));
+  if(!currentPc?.id||demo){toast(tr("PC 연결을 확인하세요"));return false}
+  const mac=clean.match(/../g)?.join(":")||"";
+  const previous=pcs;
+  pcs=pcs.map(p=>p.id===currentPc.id?{...p,mac}:p);
+  if(!persistPcs()){pcs=previous;return false}
+  currentPc.mac=mac;return true;
+}
+$("#editMac").onclick=()=>{
+  if(!currentPc?.id||demo)return toast(tr("PC 연결을 확인하세요"));
+  const value=prompt(localText("MAC 주소 · 비우면 삭제","MAC address · Clear to remove"),currentPc.mac||"");
+  if(value!==null&&storeMac(value))toast(localText("저장했어요","Saved"));
+};
+$("#retrySave").onclick=()=>{if(currentPc?.token&&persistPcs(currentPc.id))$("#retrySave").hidden=true};
+$("#retryNow").onclick=()=>{if(currentPc?.token)retrySaved(currentPc)};
+$("#retryStop").onclick=()=>{stop();currentPc=null;show("connect");statusLine(localText("재시도 중지","Retry stopped"));manualOptions()};
 $("#wolBtn").onclick = async () => {
   vibrate();
   const mac = currentPc?.mac || prompt(tr("PC의 MAC 주소를 입력해 주세요 (예: AA:BB:CC:DD:EE:FF)"));
   if (!mac) return;
-  if (currentPc) { currentPc.mac = mac; pcs = pcs.map(p => p.host === currentPc.host ? currentPc : p); persistPcs(); }
-  if(native&&!invoke)return native.wake(mac);
+  if(!storeMac(mac)||!currentPc.mac)return;
+  if(native&&!invoke)return native.wake(currentPc.mac);
   if (invoke) { try { await invoke("wake_on_lan", { mac }); toast(tr("PC 켜기 신호를 보냈어요")); } catch (e) { toast(tr("WoL 실패: ") + e); } }
   else toast(tr("WoL은 앱에서만 동작해요 (데모)"));
 };
@@ -594,4 +699,4 @@ setTimeout(()=>{
   const last=pcs.find(p=>p.id===lastId);
   if(!$("#manual").open&&!currentPc&&!demo&&settings.autoReconnect&&last?.pin&&last.token&&native)retrySaved(last);
 },250);
-$("#diag").textContent = native?"DeckMonitor 0.3.9":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");
+$("#diag").textContent = native?"DeckMonitor 0.4.0":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");

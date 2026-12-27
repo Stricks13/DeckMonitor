@@ -13,17 +13,17 @@ if(k==='choose_target')return window.cancelPicker?null:{key:a.program?'11111111-
 if(k==='launch_target')actions.push(a.key);
 if(k==='save_targets'&&a.keys.length)window.savedTargets=a.keys;
 if(k==='usage')return {cpu:12,ram:24,used:11,total:48}}}}});
-await p.goto(require('url').pathToFileURL(process.cwd()+'/ui/index.html').href);
+await p.addInitScript(()=>{window.deckWindowsLanguage='ko'});await p.goto(require('url').pathToFileURL(process.cwd()+'/ui/index.html').href);
 await p.waitForTimeout(1300);
 await p.screenshot({path:'docs/tide.jpg'});
-assert.equal(await p.locator('body').getAttribute('data-mood'),'aqua');
-assert.equal(await p.locator('#extra-meter0').count(),1);
+assert.equal(await p.locator("body").getAttribute("data-mood"),"classic");
+assert(await p.locator("#grid .placed").count()>0);
 await p.click('#options');
 await p.screenshot({path:'docs/preferences.jpg'});
-for(const id of ['home','keys','display','wall']){
+for(const id of ['design','keys','general','wall']){
  await p.click('#pref-'+id);
- assert(await p.evaluate(()=>[...document.querySelectorAll('.prefRow small')].filter(n=>n.offsetHeight).every(n=>n.previousElementSibling.offsetHeight>=n.offsetHeight+60)));
- if(id==='display'){
+ assert(await p.evaluate(()=>[...document.querySelectorAll('.prefRow small')].filter(n=>n.offsetHeight).every(n=>n.getBoundingClientRect().width>0&&n.scrollWidth<=n.clientWidth+1)));
+ if(id==='general'){
    for(const state of ['false','true','false']){
      if(state==='true'||await p.getAttribute('#loginStart','aria-checked')==='true')await p.click('#loginStart');
      assert.equal(await p.getAttribute('#loginStart','aria-checked'),state);
@@ -31,7 +31,7 @@ for(const id of ['home','keys','display','wall']){
    await p.screenshot({path:'docs/startup.jpg'});
  }
  if(id==='wall')await p.screenshot({path:'docs/wall-settings.jpg'});
- if(id==='keys')await p.keyboard.press('Escape');else await p.click('.prefBack');
+ if(id==='keys')await p.keyboard.press('Escape');
  assert(await p.isVisible('#pref-design'));
 }
 await p.click('#pref-gear');

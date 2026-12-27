@@ -1,0 +1,51 @@
+name: Companion checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: cargo build --locked --manifest-path tests/server/Cargo.toml
+      - run: python3 tests/companion-flow.py
+      - run: python3 tests/companion-flow.py --legacy
+      - run: node tests/settings-regression.cjs
+      - name: Check layouts, QR, mobile settings and reconnect
+        run: |
+          python3 -m http.server 8179 -b 127.0.0.1 -d mobile/ui >/tmp/mobile.log 2>&1 &
+          mobile=$!
+          python3 -m http.server 8182 -b 127.0.0.1 -d ui >/tmp/windows.log 2>&1 &
+          desktop=$!
+          trap 'kill "$mobile" "$desktop"' EXIT
+          export DM_TEST_URL=http://127.0.0.1:8182/
+          node tests/all-skins.cjs
+          node tests/qr.cjs
+          for suite in language reopen manual forget graph opacity idle smoke; do
+            node "mobile/tests/$suite.cjs"
+          done
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: gradle --no-daemon -p mobile/android assembleRelease

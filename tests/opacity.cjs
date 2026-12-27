@@ -25,7 +25,7 @@ const failures=await p.evaluate(()=>{
    const blur=document.querySelector('#keyBlur');
    blur.value=v*.3;blur.dispatchEvent(new Event('input'));
    if(getComputedStyle(button).backdropFilter!=='blur('+blur.value+'px)')fail.push([skin,'blur',blur.value,getComputedStyle(button).backdropFilter]);
-   if(+getComputedStyle(button,'::before').opacity!==1-v/100||getComputedStyle(button).backgroundImage!=='none')fail.push(skin+v);
+   if(+getComputedStyle(button,'::before').opacity!==v/100||getComputedStyle(button).backgroundImage!=='none')fail.push(skin+v);
   }
  }
  for(const skin of ['keycap','oled','glass','plastic','flat','crystal']){

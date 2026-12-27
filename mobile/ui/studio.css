@@ -181,3 +181,32 @@ body #app #buttonGrid .tile:before,body #app #sample:before{
 #app.light .forgetPc{color:#94213a;background:#fff3f4;border-color:#efb6c0}
 .forgetTarget{overflow-wrap:anywhere;margin:14px 0;font-weight:700}
 #sheet #confirmForget{margin-top:16px;width:100%}
+#app [hidden]{display:none!important}
+button.tile,button.chip,button.qrwrap{color:inherit;font-family:inherit}
+button.qrwrap{padding:0}
+#app button:focus-visible,#app summary:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+#app .chip{min-height:46px}
+#app .tile[aria-disabled=true]{opacity:.72}
+#app .findSettings{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px}
+.findSettings input{border:1px solid var(--line);background:#12244280;color:var(--text);border-radius:14px;padding:11px 14px;font:inherit;width:100%;min-width:0}
+.light .findSettings input{background:#ffffffb3;color:#172545}
+.findSettings input::placeholder{color:inherit;opacity:.78}
+.shortcuts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.shortcuts button{border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:650;padding:0 11px;min-height:42px;white-space:nowrap;border-radius:14px;flex:1}
+#scr-settings .scroll{flex:1}
+#scr-settings details.card{padding:0 15px;margin-bottom:9px}
+#scr-settings details[open]{padding-bottom:14px}
+#scr-settings summary{padding:16px 0;min-height:52px;list-style:none}
+#scr-settings summary:after{content:"＋";float:right;color:var(--accent)}
+#scr-settings details[open] summary:after{content:"−"}
+#scr-settings .setrow{flex-wrap:wrap;gap:7px}
+#scr-settings .setrow span{flex:1;min-width:85px}
+#scr-settings .clockQuick{margin:0 0 15px;text-align:center}
+#scr-settings #sample{position:sticky;top:0;z-index:2;margin:12px 0;border-radius:15px}
+#scr-settings #sample.pattern{background:repeating-conic-gradient(#243555 0 25%,#7484ad 0 50%) 0 0/24px 24px}
+body[data-skin] #app :is(.playbar,nav,.statBox):before{opacity:var(--panelAlpha);backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-skin] #app :is(.playbar,nav,.statBox),#app .glass:not(.tile){backdrop-filter:blur(var(--panelBlur));-webkit-backdrop-filter:blur(var(--panelBlur))}
+#app #scr-settings .card{background:color-mix(in srgb,var(--surface) 91%,transparent)}
+#app.light #scr-settings .card{background:#f7faffeb}
+#app #gpuStatus{color:var(--dim)}
+@media(max-height:520px){#scr-settings h1{display:none}#app .findSettings{display:grid;grid-template-columns:32% minmax(0,1fr);margin:0 0 6px}}

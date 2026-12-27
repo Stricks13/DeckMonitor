@@ -42,7 +42,7 @@ for(const language of ['ko','en']){
  await p.evaluate(lang=>localStorage.setItem('touchdeck-language',lang),language);
  await p.reload();
  const label=p.locator('#profiles button:nth-child(5) span');
- assert.equal(await label.textContent(),'상세 모니터링');
+ assert.equal(await label.textContent(),language==='en'?'System monitor':'상세 모니터링');
  for(const [width,height] of [[1120,700],[1280,800],[1463,914],[2560,1600]]){
   await p.setViewportSize({width,height});
   if(width===1463&&language==='ko'){await p.waitForTimeout(250);await p.screenshot({path:'docs/labels.jpg'})}

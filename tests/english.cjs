@@ -29,8 +29,8 @@ assert.deepEqual(await p.locator('#profiles button span').allTextContents(),['Ho
 assert.equal(await p.evaluate(()=>DockStore.display({kind:'target',label:'파일'})),'파일');
 const check=async()=>assert.doesNotMatch((await p.locator('body').innerText()).replaceAll('한국어',''),/[가-힣]/);
 await check();await p.click('#options');await check();
-for(const id of ['home','keys','wall','signals','gear','display']){
- await p.click('#pref-'+id);await check();await p.click('.prefBack');
+for(const id of ['design','keys','wall','mobile','gear','signals','general','presets']){
+ await p.click('#pref-'+id);await check();
 }
 await Promise.all([p.waitForEvent('load'),p.selectOption('#language','ko')]);
 await p.waitForSelector('#options');

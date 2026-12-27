@@ -3,13 +3,26 @@ const root=document.documentElement, body=document.body;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const color=v=>/^#[0-9a-f]{6}$/i.test(v);
 const blank=()=>({cols:0,rows:0,order:[],wide:[],fit:"cover",x:0,y:0,zoom:1,sensor:"top",media:"bottom",volume:"auto"});
-const defaults={skin:"glass",portrait:blank(),landscape:blank(),style:"theme",tone:"aqua",accent:"#63e6d8",opacity:50,blur:12,radius:20,font:14,size:28,dim:22,
+const defaults={skin:"glass",portrait:blank(),landscape:blank(),style:"theme",tone:"aqua",accent:"#63e6d8",opacity:50,panelOpacity:50,panelBlur:12,blur:12,radius:20,font:14,size:28,dim:22,
  direction:0,full:false,night:false,start:"22:00",end:"07:00",brightness:15,idle:0,chargingOnly:false,dock:false,clockBg:false,clockSize:100,clockPos:"center",drift:true,gestures:true,rules:"",tiles:{}};
 let prefs={...JSON.parse(JSON.stringify(defaults)),...store.get("studio",{})},pcColors=null,editing=false,plugged=false,lastTouch=performance.now(),lastApp="",locked=false;
+if(store.get("studio",{})?.panelOpacity==null){
+ prefs.panelOpacity=prefs.opacity;prefs.panelBlur=prefs.blur;
+}
+let prefsKey="studio";
+function profileKey(){return currentPc?.id?"studio.pc."+encodeURIComponent(currentPc.id):null}
+function loadProfile(){
+ const key=profileKey();
+ prefsKey=key&&store.get(key+".active",false)?key:"studio";
+ const saved=store.get(prefsKey,store.get("studio",{}));
+ prefs={...JSON.parse(JSON.stringify(defaults)),...saved};
+ prefs.panelOpacity=saved.panelOpacity??prefs.opacity;prefs.panelBlur=saved.panelBlur??prefs.blur;
+ controls.forEach(fn=>fn());refresh();
+}
 const horizontal=()=>innerWidth>innerHeight;
 function layout(){return horizontal()?prefs.landscape:prefs.portrait}
 function save(){
- try{localStorage.setItem("dm.studio",JSON.stringify(prefs));}
+ try{localStorage.setItem("dm."+prefsKey,JSON.stringify(prefs));return true}
  catch{toast(tr("저장 공간이 부족해요. 이미지 아이콘을 줄여 주세요"));}
 }
 function insert(parent,html){parent.insertAdjacentHTML("beforeend",html);return parent.lastElementChild}
@@ -28,7 +41,7 @@ function field(parent,key,title,type,options,local=false){
  const source=()=>local?layout():prefs;
  const sync=()=>{
    if(type==="checkbox")el.checked=source()[key];else el.value=source()[key];
-   if(type==="range")row.querySelector("small").textContent=el.value+(key==="opacity"?"%":"");
+   if(type==="range")row.querySelector("small").textContent=el.value+(/opacity/i.test(key)?"%":/blur/i.test(key)?"px":"");
  };
  controls.push(sync);sync();
  el.oninput=()=>{
@@ -57,7 +70,8 @@ field(theme,"tone",tr("모바일 테마"),"select",{aqua:tr("아쿠아"),violet:
 field(theme,"accent",tr("강조색 직접 선택"),"color");
 field(theme,"style",tr("내부 아이콘"),"select",{theme:tr("A · 테마 라인"),white:tr("B · 화이트 라인"),duo:tr("C · 컬러 듀오")});
 insert(theme,'<div id="sample">'+["youtube","steam","discord","files","up"].map(k=>'<span data-key="'+k+'">'+glyph(k)+'</span>').join("")+'</div>');
-for(const [k,t,a,b] of [["opacity",tr("버튼·패널 불투명도"),0,100],["blur",tr("흐림"),0,30],["radius",tr("모서리"),0,36],["size",tr("아이콘 크기"),16,44],["font",tr("글자 크기"),10,21]])field(theme,k,t,"range",[a,b]);
+for(const [k,t,a,b] of [["opacity",localText("버튼 불투명도","Button opacity"),0,100],["blur",localText("버튼 흐림","Button blur"),0,30],["panelOpacity",localText("패널 불투명도","Panel opacity"),0,100],["panelBlur",localText("패널 흐림","Panel blur"),0,30],["radius",tr("모서리"),0,36],["size",tr("아이콘 크기"),16,44],["font",tr("글자 크기"),10,21]])field(theme,k,t,"range",[a,b]);
+button(theme,"sampleBg",localText("미리보기 배경 전환","Switch preview background"),()=>$("#sample").classList.toggle("pattern"));
 const arrangement=group(tr("화면 방향 · 배치"),"rotate");
 field(arrangement,"direction",tr("화면 방향"),"select",[tr("자동 회전"),tr("세로"),tr("가로"),tr("역세로"),tr("역가로")]);
 field(arrangement,"full",tr("전체 화면"),"checkbox");
@@ -74,6 +88,29 @@ field(arrangement,"media",tr("미디어"),"select",{top:tr("위"),bottom:tr("아
 field(arrangement,"volume",tr("볼륨"),"select",{auto:tr("자동"),left:tr("왼쪽"),right:tr("오른쪽"),bottom:tr("아래"),hide:tr("숨김")},true);
 field(arrangement,"gestures",tr("밀어서 폴더 · 볼륨 조절"),"checkbox");
 insert(arrangement,'<p class="sub">' + tr("덱 상단 연필로 버튼 순서 · 너비 · 아이콘을 바꿔요. 덱을 좌우로 밀면 폴더가 바뀌고, 재생 제목을 위아래로 밀면 볼륨이 조절돼요.") + '</p>');
+const individual=insert(arrangement,'<label class="setrow">'+localText("이 PC만 별도 설정","Separate settings for this PC")+'<input type="checkbox" id="pcProfile"></label>').lastChild;
+controls.push(()=>{individual.disabled=!profileKey();individual.checked=prefsKey!=="studio"});
+individual.onchange=()=>{
+ const key=profileKey();
+ if(!key||!save()||(individual.checked&&!store.get(key,null)&&!store.set(key,prefs))||!store.set(key+".active",individual.checked)){
+   individual.checked=!individual.checked;return toast(localText("저장 실패","Could not save"));
+ }
+ loadProfile();
+};
+let undoCopy;
+const copy=button(arrangement,"copyOrientation",localText("반대 방향으로 배치 복사","Copy to other orientation"),()=>{
+ const dest=horizontal()?"portrait":"landscape";
+ const msg=(horizontal()?localText("가로 → 세로","Landscape → Portrait"):localText("세로 → 가로","Portrait → Landscape"))+" · "+layout().cols+" × "+layout().rows+" · "+localText("배치와 배경 구도를 덮어쓸까요? (0은 자동)","Replace layout and framing? (0 means automatic)");
+ if(!confirm(msg))return;
+ undoCopy={dest,old:prefs[dest],owner:prefs};
+ prefs[dest]=JSON.parse(JSON.stringify(layout()));
+ if(!save()){prefs[dest]=undoCopy.old;return}
+ undo.hidden=false;
+});
+const undo=button(arrangement,"undoOrientation",localText("복사 취소","Undo copy"),()=>{
+ if(undoCopy?.owner===prefs){prefs[undoCopy.dest]=undoCopy.old;save();controls.forEach(f=>f());refresh()}
+ undo.hidden=true;
+});undo.hidden=true;controls.push(()=>{if(undoCopy?.owner!==prefs)undo.hidden=true});
 const clock=group(tr("시계 · 야간 · 충전 거치"),"clock");
 field(clock,"clockBg",tr("시계에 배경 표시"),"checkbox");
 field(clock,"clockSize",tr("시계 크기"),"range",[50,145]);
@@ -101,7 +138,7 @@ for(const [key,id] of [["cpu","sCpu"],["ram","sRam"],["gpu","sGpu"]]){
  const plot=document.createElementNS("http://www.w3.org/2000/svg","svg");
  plot.setAttribute("viewBox","0 0 100 18");plot.setAttribute("preserveAspectRatio","none");
  plot.setAttribute("aria-hidden","true");plot.classList.add("spark",key);
- const line=document.createElementNS(plot.namespaceURI,"polyline");line.id="mini-"+key;
+ const line=document.createElementNS(plot.namespaceURI,"path");line.id="mini-"+key;
  plot.append(line);box.append(plot);
 }
 insert($(".sensorline"),'<span id="latency"></span>');
@@ -131,12 +168,12 @@ function paint(){
  const presetAccent={light:"#2053e7",oled:"#c2fc38",glass:"#ffca90"}[prefs.skin];
  const accent=color(pc?.accent)?pc.accent:(prefs.tone==="aqua" && prefs.accent===palettes.aqua[0] && presetAccent || prefs.accent);
  if(prefs.skin==="original")delete body.dataset.skin;else body.dataset.skin=prefs.skin;
- const vars={accent,accent2:color(pc?.accent2)?pc.accent2:second,panel:base+Math.round(prefs.opacity*2.55).toString(16).padStart(2,"0"),tileAlpha:prefs.opacity/100};
+ const vars={accent,accent2:color(pc?.accent2)?pc.accent2:second,panel:base+Math.round(prefs.panelOpacity*2.55).toString(16).padStart(2,"0"),tileAlpha:prefs.opacity/100,panelAlpha:prefs.panelOpacity/100,panelBlur:prefs.panelBlur+"px"};
  for(const k of ["blur","radius","size","font"])vars[k]=prefs[k]+"px";
  for(const [k,v] of Object.entries(vars))root.style.setProperty("--"+k,v);
  body.dataset.style=prefs.style;
- root.style.setProperty("--ink",ink(accent));
- root.style.setProperty("--light-panel","rgba(255,255,255,"+prefs.opacity/100+")");
+ root.style.setProperty("--ink",ink(accent));window.dispatchEvent(new Event("pc-color"));
+ root.style.setProperty("--light-panel","rgba(255,255,255,"+prefs.panelOpacity/100+")");
 }
 function ordered(arr){
  const order=layout().order;
@@ -282,6 +319,7 @@ function wallStore(record){
 }
 let wallVersion=0,wallTimer,composing=false;
 function wallMessage(meta){
+ if(meta.kind!=="none"&&meta.sha256&&bgMeta?.sha256===meta.sha256&&!wallTimer)return;
  bgMeta=meta;
  if(wallTimer){
    clearTimeout(wallTimer);wallTimer=null;
@@ -291,6 +329,7 @@ function wallMessage(meta){
 function requestWall(){
  if(demo)return fetchBackground();
  if(!ready)return toast(tr("PC 연결을 확인하세요"));
+ if(wallTimer)return;
  clearTimeout(wallTimer);toast(tr("PC 배경 확인 중…"));
  wallTimer=setTimeout(()=>{wallTimer=null;toast(tr("PC 배경 응답이 없어요. 다시 시도하세요"))},15000);
  send("background.request",{});
@@ -440,8 +479,34 @@ function updateDisplay(){
  const args=[prefs.direction,prefs.full,night?prefs.brightness:-1];
  if(displayState!==String(args)){native?.display?.(...args);displayState=String(args);playWall()}
 }
+const clockStatus=insert(clock,'<p class="sub" id="clockStatus"></p>');
+let standRun=null;
+const standInfo=insert(clock,'<p class="sub"></p>');
+const standTest=button(clock,"standTest",localText("거치 상태 측정 시작","Start stand test"),()=>{
+ if(standRun){
+   standSample(true);standRun=null;
+   standTest.textContent=localText("거치 상태 측정 시작","Start stand test");
+ }else{
+   standRun={start:Date.now(),last:0,reconnects:0,first:native.batterySample()};
+   standSample(true);standTest.textContent=localText("측정 종료","Stop test");
+ }
+});
+standTest.hidden=!native?.batterySample;
+function standSample(force=false){
+ if(!standRun||(!force&&Date.now()-standRun.last<60000))return;
+ standRun.last=Date.now();
+ standInfo.textContent=Math.floor((standRun.last-standRun.start)/60000)+localText("분 · 배터리 "," min · Battery ")+
+   (standRun.first||"—")+" → "+(native.batterySample()||"—")+localText(" · 재연결 "," · Reconnects ")+standRun.reconnects;
+}
+function clockInfo(){
+ const left=Math.max(0,Math.ceil(prefs.idle-(performance.now()-lastTouch)/1000));
+ clockStatus.textContent=!prefs.idle?localText("유휴 시계 꺼짐","Idle clock off"):
+ idleBlocked()?localText("편집 또는 대화 중에는 대기해요","Paused during editing or dialogs"):
+ localText("시계 전환까지 ","Clock in ")+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+}
 function tick(){
  if(document.hidden)return;
+ clockInfo();standSample();
  const power=!!native?.plugged?.();
  if(plugged!==power){
    plugged=power;keepAwake();
@@ -479,7 +544,7 @@ function validated(data){
  function copy(schema,input){
    const out={};
    for(const [key,d] of Object.entries(schema)){
-     const v=key==="skin"&&input[key]===undefined?"original":input[key],el=$("#pref-"+key);
+     const v=input[key]??(key==="skin"?"original":key==="panelOpacity"?input.opacity:key==="panelBlur"?input.blur:undefined),el=$("#pref-"+key);
      check(typeof d===typeof v&&v!==null);
      if(Array.isArray(d))check(Array.isArray(v)&&v.length<=2000&&v.every(id=>typeof id==="string"&&id.length<=256));
      else if(key==="tiles"){
@@ -507,9 +572,72 @@ $("#filePrefs").onchange=async e=>{
    if(file.size>4000000)throw Error();
    const data=JSON.parse(await file.text()),next=validated(data);
    if(!confirm(tr("현재 화면 설정을 백업 내용으로 바꿀까요?")))return;
-   prefs=next;recordActivity();settings.followTheme=data.follow;saveSettings();save();
+   const dst="dm."+prefsKey,old=localStorage.getItem(dst);
+   try{
+     localStorage.setItem(dst,JSON.stringify(next));
+     try{localStorage.setItem("dm.settings",JSON.stringify({...settings,followTheme:data.follow}))}
+     catch(err){if(old===null)localStorage.removeItem(dst);else localStorage.setItem(dst,old);throw err}
+   }catch{return toast(localText("저장 실패 · 이전 설정을 확인하세요","Could not save · Check previous settings"))}
+   prefs=next;recordActivity();settings.followTheme=data.follow;
    $('[data-set="followTheme"]').classList.toggle("on",data.follow);
    controls.forEach(f=>f());refresh();toast(tr("설정을 복원했어요"));
  }catch{toast(tr("유효한 DeckMonitor 설정 파일을 선택하세요"))}
 };
 refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주세요")));tick();setInterval(tick,2000);
+
+// Keep the same controls and listeners when switching between search and categories.
+(()=>{
+ const t=localText,scroll=$("#scr-settings .scroll"),devices=$("#pcSwitch").closest(".card");
+ const lang=scroll.querySelector(".language").closest(".card"),behavior=$("#clockBtn").closest(".card");
+ const tools=insert($("#scr-settings"),'<div class="findSettings"><input type="search"><div class="shortcuts"></div></div>');
+ scroll.before(tools);$("#scr-settings>p").hidden=true;
+ const search=tools.firstChild,links=tools.lastChild;
+ search.placeholder=t("설정 검색","Search settings");search.ariaLabel=search.placeholder;
+ const message=insert(scroll,'<p hidden class="sub">'+t("일치하는 설정이 없어요","No settings found")+'</p>');
+ const labels={
+  editMac:t("MAC 주소 변경 · 삭제","Edit or clear MAC address"),
+  retryNow:t("지금 재시도","Retry now"),retryStop:t("재시도 중지","Stop retrying"),
+  retrySave:t("연결 기록 다시 저장","Retry saving this PC")
+ };
+ for(const [id,label] of Object.entries(labels))$("#"+id).textContent=label;
+ for(const id of ["retryNow","retryStop"])button($("#retryBar2"),id+"2",labels[id],()=>$("#"+id).click());
+ const linkSource=insert(theme,'<p class="sub"></p>');
+ const showSource=()=>linkSource.textContent=settings.followTheme?(pcColors?t("강조색 출처 · PC","Accent · PC"):t("PC 색상 대기 중 · 모바일 색상 사용","Using local color until the PC connects")):t("강조색 출처 · 모바일","Accent · Mobile");
+ theme.addEventListener("input",showSource);theme.addEventListener("click",showSource);
+ window.addEventListener("pc-color",showSource);showSource();
+ const powerTools=group(t("PC 켜기 · 전원","Wake & power"),"power");
+ powerTools.append($("#wolBtn"),$("#editMac"),$("#power"),devices.querySelector("p.sub"));
+ devices.append($("#unpairBtn"));
+ const fold=card=>{
+   const el=group(card.querySelector("h3").textContent,card===wallpaper?"gallery":"options");
+   card.querySelector("h3").remove();el.append(...card.childNodes);card.remove();return el;
+ };
+ const wall=fold(wallpaper),general=fold(behavior);
+ general.before(lang);
+ const immediate=insert(scroll,'<div class="clockQuick"></div>');immediate.append($("#clockBtn"),clockStatus);
+ const categories=[devices,theme,arrangement,wall,clock,immediate,general,lang,powerTools,profile,backup];
+ scroll.append(...categories,message,$("#diag"));
+ const jump=(card)=>{
+   search.value="";search.oninput();
+   if(card.tagName==="DETAILS")card.open=true;
+   card.scrollIntoView({block:"start"});
+ };
+ for(const [el,ko,en] of [[devices,"연결","PC"],[theme,"스타일","Style"],[arrangement,"배치","Layout"],[wall,"배경","Wall"],[clock,"시계","Clock"],[backup,"백업","Backup"]]){
+   const btn=document.createElement("button");btn.textContent=t(ko,en);btn.onclick=()=>jump(el);links.append(btn);
+ }
+ let previous=null;
+ search.oninput=()=>{
+   const q=search.value.toLowerCase().trim();
+   if(q&&!previous)previous=categories.map(c=>c.open);
+   let found=false;
+   categories.forEach((card,i)=>{
+     const matches=!q||card.textContent.toLowerCase().includes(q);
+     card.hidden=!matches;found||=matches;
+     if(card.tagName==="DETAILS"&&previous)card.open=q?matches:previous[i];
+   });
+   if(!q)previous=null;
+   message.hidden=found;scroll.scrollTop=0;
+ };
+ for(const [id,ko,en] of [["masterVol","전체 볼륨","Master volume"],["railVol","전체 볼륨","Master volume"],["edit","버튼 편집","Edit buttons"],["lock","잠금","Lock"],["rotate","회전","Rotate"],["playBtn","재생 또는 일시 정지","Play or pause"]])$("#"+id).ariaLabel=t(ko,en);
+ for(const b of document.querySelectorAll("[data-media]"))b.ariaLabel=b.dataset.media.endsWith("prev")?t("이전 곡","Previous track"):t("다음 곡","Next track");
+})();
