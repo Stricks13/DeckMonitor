@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const empty=node('div','prefEmpty',tdEnglish?'No matching settings':'일치하는 설정이 없어요');
  root.append(empty);
  const matches=(el,q)=>el.textContent.toLowerCase().includes(q);
- const aliases={design:'스킨 테마 색상 블러 투명도 버튼 디자인 opacity blur skin color',signals:'온도 cpu gpu ram 센서 meter',mobile:'폰 페어링 연결 qr mobile',general:'obs 시계 화면 종료',presets:'백업 복원 backup restore',wall:'배경 구도 wallpaper',keys:'단축키 바로가기 shortcut hotkey'};
+ const aliases={design:'스킨 테마 색상 블러 투명도 버튼 디자인 opacity blur skin color',signals:'온도 cpu gpu ram 센서 meter',mobile:'폰 페어링 연결 qr mobile',general:'obs 시계 화면 종료',presets:'백업 복원 backup restore',wall:'배경 구도 wallpaper',keys:'단축키 바로가기 shortcut hotkey 매크로 macro 야간 모드 night 음량 볼륨 volume'};
  function filter(){
    const q=find.value.trim().toLowerCase();
    let count=0;

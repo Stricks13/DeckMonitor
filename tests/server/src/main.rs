@@ -20,6 +20,10 @@ fn main(){
     let mut line=String::new();
     while std::io::stdin().read_line(&mut line).unwrap()>0{
         if line.trim()=="stop"{break}
+        if line.trim()=="solid"{
+            companion::publish(json!(null),json!({"wall":{"kind":"solid","color":"#294762"}}),Default::default());
+            println!("solid");line.clear();continue
+        }
         if let Some(id)=line.trim().strip_prefix("grant "){
             companion::permissions(id,true,true);
             println!("granted");line.clear();continue

@@ -89,9 +89,14 @@ To control OBS, enable its WebSocket server and test the connection under **Sett
 
 Export a settings backup under **Presets** on Windows to save folders, buttons, themes and layout designs. Reconnect local programs and files and re-enter the OBS password after moving to another PC.
 
+A full restore resets settings and macros missing from the backup. Export your existing setup first and only restore files you trust. Buttons with omitted targets stay inactive until you choose an action or reconnect the file. Their dock shortcuts become empty slots. Older backups may require you to reassign some renamed buttons.
+
 Android backups include layout, wallpaper framing, icons and app switching rules. They exclude wallpaper files and PC credentials. Pair the new device and select the wallpaper again.
 
 ## Connection and privacy
+
+- Use **Wake** on a saved PC card to send a Wake-on-LAN packet. **Address** opens the stored address and port for editing.
+- Set **This device name** on Android to identify the phone on the PC after it reconnects. **Remove device** on the PC revokes its access.
 
 - To forget a PC, select **Remove** on the connection screen or under **Settings → Saved PCs**. Check the name and address before confirming. This stops automatic reconnection on this phone. To revoke access, also remove the phone on the PC. Pair again using a fresh QR code.
 - The QR code pins the PC certificate. Keep legacy plaintext compatibility off. Scan only a code displayed on your own PC.

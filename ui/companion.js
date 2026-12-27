@@ -7,6 +7,7 @@
     mute:'🔇', capture:'📸', files:'📁', down:'🔉', up:'🔊', dim:'🌙', calc:'🧮', sound:'🎚',
     prev:'⏮', next:'⏭', play:'⏯', cpu:'🧠', ram:'💾', gpu:'🎛' };
   const SENSOR_KEY = { cpu:'cpu.usage', ram:'ram.usage', gpu:'gpu.usage', gputemp:'gpu.temp' };
+  let fileRevision=0;
   function buildPublish() {
     const actions = {};
     const folders = window.companionFolders().map(({id:profile,name,ids:defaults}) => {
@@ -19,7 +20,7 @@
         const m = meta[i] || {};
         const view = window.Widgets?.resolve(id, m) || {};
         const buttonId = `${profile}:${i}:${id}`;
-        const localOnly=!!macros[i]?.length || !!(view.sensor&&!SENSOR_KEY[view.sensor]) || !(m.target?.key||view.action||view.sensor);
+        const localOnly=!!m.relink || ['monitor','mixer','outputs','dim'].includes(view.action) || !!macros[i]?.length || !!(view.sensor&&!SENSOR_KEY[view.sensor]) || !(m.target?.key||view.action||view.sensor);
         if(!localOnly&&m.target?.key) actions[buttonId] = { targetKey: m.target.key };
         else if (!localOnly&&view.action) actions[buttonId] = { action: view.action };
         const sensor = view.sensor && SENSOR_KEY[view.sensor];
@@ -38,7 +39,9 @@
     const accent = cs.getPropertyValue('--sk-pop').trim() || cs.getPropertyValue('--glow').trim() || '#63e6d8';
     return {
       deck: { revision: Date.now(), folders },
-      theme: { revision: Date.now(), name: document.body.dataset.mood || 'aqua', colors: { accent, accent2: cs.getPropertyValue('--lit').trim() || '#57b8ff' } },
+      theme: { revision: Date.now(), wall:localStorage.getItem('touchdeck-bg-kind')==='solid'?
+        {kind:'solid',color:localStorage.getItem('touchdeck-bg-color')||'#0b1026'}:{kind:'file',revision:fileRevision},
+        name: document.body.dataset.mood || 'aqua', colors: { accent, accent2: cs.getPropertyValue('--lit').trim() || '#57b8ff' } },
       actions,
     };
   }
@@ -51,6 +54,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     let status=null, expiry, revision=0;
     publish();
+    window.addEventListener("wall-kind",publish);
+    window.addEventListener("deckmonitor-background-file",()=>{fileRevision++;publish()});
     window.addEventListener("deck-changed",publish);window.addEventListener("home-skin",publish);
     new MutationObserver(publish).observe(document.body,{attributes:true,attributeFilter:["data-mood","data-skin"]});
 
@@ -115,6 +120,9 @@
         $('compStatus').textContent = status.error || (status.running
           ? `${status.legacy?tdText('평문'):'TLS'} · ${status.hosts?.[0] || 'IP 없음'} · ${tdText('연결된 기기')} ${status.connected}`
           : tdText('서버 꺼짐 · 신뢰하는 개인 네트워크에서만 켜세요.'));
+        if(status.configReady===false){
+          $('compStatus').textContent=(status.error||'')+(tdEnglish?' · Restore companion.json and restart. The original file is unchanged.':' · companion.json을 복구한 뒤 다시 시작하세요. 원본은 보존했습니다.');
+        }
         const wrap = $('compDevices');
         wrap.innerHTML = status.devices?.length ? `<h4 style="margin:14px 0 6px">${tdText('연결된 기기')}</h4>` : '';
         for (const d of status.devices || []) {
@@ -124,7 +132,10 @@
           label.textContent = `${d.name || tdText('모바일')}${d.connected ? tdText(' · 연결 중') : ''}`;
           const btn = document.createElement('button');
           btn.textContent = tdText('연결 해제');
-          btn.onclick = async () => { await invoke('companion_revoke', { id: d.id }); refresh(); };
+          btn.onclick = async () => { if(!confirm(label.textContent+(tdEnglish?' · Remove access?':' · 이 기기의 등록을 해제할까요?')))return;await invoke('companion_revoke', { id: d.id }); refresh(); };
+          const stamp=d.lastSeen?new Date(d.lastSeen).toLocaleString():'';
+          label.append(document.createElement('br'),document.createTextNode('#'+d.id.slice(-8)+(stamp?' · '+stamp:'')));
+          btn.textContent=tdEnglish?'Remove device':'등록 해제';
           row.append(label, btn);
           wrap.append(row);
           if(d.secure){
@@ -149,6 +160,7 @@
     $('compPort').oninput=()=>{portEdited=true;};
     function lock(value){
       busy=value;
+      value=value||status?.configReady===false;
       $('compPair').disabled=$('compToggle').disabled=value;
     }
     async function refresh(){

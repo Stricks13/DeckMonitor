@@ -97,12 +97,20 @@ got=collect(r,["error"]); assert got["error"]["payload"]["ok"] is False
 print("button.press OK, arbitrary ID rejected OK")
 # 4. volume
 send(s,{"v":1,"id":"c1","type":"audio.master.set","payload":{"level":0.7}})
-got=collect(r,["audio.changed"]); assert abs(got["audio.changed"]["payload"]["master"]-0.7)<0.01
+got=collect(r,["audio.changed"]); assert got["audio.changed"]["id"]=="c1"; assert abs(got["audio.changed"]["payload"]["master"]-0.7)<0.01
 print("volume OK"); s.close()
 # 5. token reconnect + background download
 s,buf=connect(); r=Reader(s,buf)
 send(s,{"v":1,"id":"a3","type":"auth","payload":{"token":token}})
-got=collect(r,["hello","deck.snapshot"]); assert "hello" in got; s.close()
+got=collect(r,["hello","deck.snapshot","background.changed"])
+assert "hello" in got
+if server:
+    assert got["hello"]["payload"]["viewUpdates"] is True
+    send(s,{"v":1,"type":"client.view","payload":{"view":"clock"}})
+    sample=collect(r,["sensors.changed"])
+    assert "sensors.changed" in sample
+    send(s,{"v":1,"type":"client.view","payload":{"view":"active"}})
+    assert "audio.changed" in collect(r,["audio.changed"])
 def background(auth):
     with tcp() as sock:
         header="Authorization: Bearer "+auth+"\r\n" if auth else ""
@@ -111,6 +119,13 @@ def background(auth):
         return resp.status,resp.read()
 assert background(token)==(200,b"<svg/>")
 assert background(None)[0]==401
+if server:
+    server.stdin.write("solid\n");server.stdin.flush()
+    assert server.stdout.readline().strip()=="solid"
+    assert collect(r,["background.changed"])["background.changed"]["payload"]=={"kind":"solid","color":"#294762"}
+    assert background(token)[0]==404
+    print("Clock, resume and solid wallpaper OK")
+s.close()
 s,buf=connect()
 send(s,{"v":1,"id":"reuse","type":"auth","payload":{"pairingCode":pairing["pairingCode"]}})
 assert Reader(s,buf).msg()["type"]=="error"

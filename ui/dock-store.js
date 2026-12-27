@@ -61,5 +61,5 @@ function validDock(slots) {
    await native('save_targets',{keys:slots.filter(s=>s.kind==='target').map(s=>s.target.key)});
    try{localStorage.setItem(key,JSON.stringify({v:1,slots}))}catch{throw Error(tdText('독을 저장하지 못했습니다. 저장 공간을 확인하세요.'))}
  }
- return {display,load,save,defaults,makeFolder:label=>({kind:'folder',id:'f-'+crypto.randomUUID(),label})};
+ return {display,load,save,defaults,validDock,makeFolder:label=>({kind:'folder',id:'f-'+crypto.randomUUID(),label})};
 })();

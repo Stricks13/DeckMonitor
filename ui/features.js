@@ -10,7 +10,7 @@
     if (text != null) el.textContent = text;
     return el;
   };
-  const VERSION = '0.22.0';
+  const VERSION = '0.22.1';
 
   // ── error ring for diagnostics (scrubbed on export) ────────────────
   const errorLog = [];
@@ -41,9 +41,11 @@
   function stripPaths(value) {
     if (Array.isArray(value)) return value.map(stripPaths);
     if (value && typeof value === 'object') {
+      if(value.kind==='target')return {kind:'empty'};
       const out = {};
+      if(value.target){out.relink=true;out.noTap=true;}
       for (const [k, v] of Object.entries(value)) {
-        if (k === 'target') continue; // program/file link (personal path)
+        if (k === 'target'||(value.target&&k==='noTap')) continue; // program/file link (personal path)
         out[k] = stripPaths(v);
       }
       return out;
@@ -53,41 +55,85 @@
   }
   function collectBackup() {
     const settings = {...DeckSettings.defaults};
+    let omittedDock=0;
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key) continue;
-      if (!BACKUP_KEYS.includes(key) &&
-          !BACKUP_PREFIXES.some(p => key.startsWith(p))) continue;
-      if (key.includes('obs') || key.includes('password')) continue;
+      if(!managed(key))continue;
       const raw = localStorage.getItem(key);
-      try { settings[key] = stripPaths(JSON.parse(raw)); }
+      try {
+        const value=JSON.parse(raw);
+        if(key==='touchdeck-dock-v1')omittedDock=value.slots.filter(s=>s.kind==='target').length;
+        settings[key]=stripPaths(value);
+      }
       catch { settings[key] = stripPaths(raw); }
     }
     return {
-      type: 'deckmonitor-backup', version: 1, appVersion: VERSION,
+      type: 'deckmonitor-backup', version: 2, appVersion: VERSION,
       exportedAt: new Date().toISOString(),
       note: '프로그램/파일 연결 경로와 OBS 비밀번호는 포함되지 않습니다.',
-      settings
+      settings,omittedDock
     };
   }
-  function applyBackup(data) {
-    if (!data || data.type !== 'deckmonitor-backup' ||
-        (data.version!=null&&data.version!==1) || Array.isArray(data.settings) || !data.settings || typeof data.settings !== 'object')
-      throw new Error(tdText('백업 파일 형식이 아닙니다'));
-    const entries=[];
-    for (const [key, value] of Object.entries(data.settings)) {
-      if (!BACKUP_KEYS.includes(key) &&
-          !BACKUP_PREFIXES.some(p => key.startsWith(p))) continue;
-      entries.push([key,typeof value === "string" ? value : JSON.stringify(value)]);
+  function managed(key){
+    return !/obs|password/i.test(key) &&
+      (BACKUP_KEYS.includes(key)||BACKUP_PREFIXES.some(p=>key.startsWith(p)));
+  }
+  function restorePlan(data){
+    const fail=()=>{throw Error(tdText('백업 파일 형식이 아닙니다'))};
+    if(data?.type!=='deckmonitor-backup'||![undefined,1,2].includes(data.version)||
+      !data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))fail();
+    const entries=[], incoming=new Set();
+    let disconnected=0,empty=0;
+    for(const [key,raw] of Object.entries(data.settings)){
+      if(!managed(key))continue;
+      const value=stripPaths(raw);
+      if(key==='touchdeck-dock-v1'){
+        if(value?.v!==1||!Array.isArray(value.slots))fail();
+        // v1 exports also stripped the target field, leaving an invalid slot.
+        empty=Number.isInteger(data.omittedDock)?data.omittedDock:raw.slots.filter(s=>s?.kind==='target').length;
+        if(!DockStore.validDock(value.slots))fail();
+      }
+      if(key.startsWith('touchdeck-buttons-v1-')){
+        if(!ButtonStore.validateSnapshot(value))fail();
+        for(const [idx,m] of Object.entries(value.meta)){
+          if(idx==='deck')continue;
+          // Legacy files have no marker distinguishing a custom title from a lost binding.
+          if(data.version!==2 && !('target' in raw.meta[idx]) && (m.name||m.sensorName||m.icon||('name' in m && 'icon' in m))&&!m.noTap)m.relink=true;
+          if(m.relink){m.noTap=true;disconnected++}
+        }
+      }
+      if(key==='touchdeck-mode-design-v1'&&(!value||typeof value!=='object'||Array.isArray(value)))fail();
+      if(key.startsWith(MACRO_PREFIX)){
+        if(!value||typeof value!=='object'||Array.isArray(value))fail();
+        for(const [slot,steps] of Object.entries(value)){
+          if(!/^([0-9]|1[01])$/.test(slot)||!Array.isArray(steps)||
+            steps.some(s=>!['action','media','volume','folder','layout','obs','delay'].includes(s?.type)))fail();
+        }
+      }
+      incoming.add(key);
+      entries.push([key,typeof value==='string'?value:JSON.stringify(value)]);
     }
-    DeckSettings.commit(entries);
+    if(!entries.length)fail();
+    // Versionless settings patches keep their original merge semantics.
+    const remove=data.version==null?[]:Object.keys(localStorage).filter(k=>managed(k)&&!incoming.has(k));
+    return {changes:[...remove.map(k=>[k,null]),...entries],disconnected,empty,removed:remove.length};
+  }
+  function applyBackup(data,ask=false) {
+    const {changes,disconnected,empty,removed}=restorePlan(data);
+    if(ask){
+      const note=tdEnglish?
+        'Replace current settings? Missing settings will reset ('+removed+'). Buttons to relink: '+disconnected+'. Dock shortcuts cleared: '+empty+'. Only restore trusted macros.':
+        '현재 설정을 교체할까요? 백업에 없는 설정 '+removed+'개가 초기화됩니다. 다시 연결할 버튼 '+disconnected+'개, 비울 독 바로가기 '+empty+'개입니다. 신뢰하는 매크로만 복원하세요.';
+      if(!confirm(note))return 0;
+    }
+    DeckSettings.commit(changes);
     window.refreshSkin?.();
-    return entries.length;
+    return changes.length;
   }
 
   // ── 2. macro buttons ───────────────────────────────────────────────
-  // Stored apart from editor meta so editor transactions never
-  // overwrite them: touchdeck-macros-v1-<profile> = {index: [steps]}
+  // Committed together with the button snapshot: touchdeck-macros-v1-<profile> = {index: [steps]}
   const MACRO_PREFIX = 'touchdeck-macros-v1-';
   const macroKey = () => MACRO_PREFIX +
     encodeURIComponent(window.currentProfile?.() || '기본');
@@ -101,8 +147,12 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function runStep(step) {
     switch (step.type) {
-      case 'action': await invoke(step.id); break;
-      case 'media': await invoke(step.id); break;
+      case 'action':
+      case 'media':
+        if(step.id==='dim')toggleDim();
+        else if(DeckModules.has(step.id))await DeckModules.run(step.id);
+        else await native('act',{id:step.id});
+        break;
       case 'volume': {
         const cur = await native('audio_master', {});
         const level = Math.max(0, Math.min(100,
@@ -113,28 +163,38 @@
       case 'layout': window.DeckLayouts?.setMode(step.mode); break;
       case 'folder': {
         const btn = [...document.querySelectorAll('#profiles button')]
-          .find(b => b.textContent.includes(step.name));
-        btn?.click();
+          .find(b => b.dataset.profileName===step.name);
+        if(!btn)throw Error(tdEnglish?'Folder unavailable':'폴더를 찾지 못했어요');
+        btn.click();
         break;
       }
       case 'delay': await sleep(Math.min(10000, Number(step.ms) || 0)); break;
-      case 'obs': await obsCommand(step.op, step.scene); break;
+      case 'obs':
+        if(!['scene','record','stream'].includes(step.op))throw Error('OBS');
+        await obsCommand(step.op, step.scene); break;
+      default: throw Error(tdEnglish?'Unknown step':'알 수 없는 단계');
     }
   }
+  const running=new Set();
   async function runMacro(index) {
-    const steps = loadMacros()[index] || [];
-    for (const step of steps) {
-      try { await runStep(step); }
-      catch (e) { toast(tdText('매크로 단계 실패') + ': ' + scrub(e)); }
-    }
-    return steps.length;
+    const key=macroKey()+':'+index;
+    if(running.has(key)||window.editor.meta(index).relink)return 0;
+    const steps=loadMacros()[index]||[];
+    running.add(key);
+    let completed=0;
+    try {
+      for (const step of steps) {await runStep(step);completed++}
+    }catch(e){
+      toast(tdText('매크로 단계 실패')+' ('+(completed+1)+'/'+steps.length+') · '+scrub(e));
+    }finally{running.delete(key)}
+    return completed;
   }
   document.addEventListener('click', e => {
-    if (document.body.classList.contains('studio')) return;
+    if (document.body.matches('.studio,.dim,.rest')) return;
     const btn = e.target.closest?.('#grid .glass');
     if (!btn) return;
     const index = Number(btn.dataset.index);
-    if (!(loadMacros()[index] || []).length) return;
+    if (window.editor.meta(index).relink || !(loadMacros()[index] || []).length) return;
     e.preventDefault();
     e.stopPropagation();
     runMacro(index);
@@ -181,10 +241,7 @@
     };
     typeSel.onchange = paintValues;
     paintValues();
-    const selectedIndex = () => {
-      const chosen = document.querySelector('#grid .glass.chosen');
-      return chosen ? Number(chosen.dataset.index) : 0;
-    };
+    const selectedIndex = () => window.editor.macroIndex();
     const stepLabel = s => tdText({
       action: '실행', media: '재생', volume: '볼륨', layout: '레이아웃',
       folder: '폴더', delay: '지연', obs: 'OBS'
@@ -193,19 +250,14 @@
        (s.type === 'volume' ? s.delta : s.ms + 'ms') || '');
     const paint = () => {
       const index = selectedIndex();
-      const steps = loadMacros()[index] || [];
+      const steps = window.editor.macroSteps()?.[index] || [];
       list.replaceChildren(...steps.map((step, i) => {
         const row = h('div', 'macroStep');
         row.append(h('span', '', (i + 1) + '. ' + stepLabel(step)));
         const mk = (label, fn) => {
           const b = h('button', '', label);
           b.onclick = () => {
-            const all = loadMacros();
-            const arr = all[index] || [];
-            fn(arr);
-            if (arr.length) all[index] = arr; else delete all[index];
-            saveMacros(all);
-            paint();
+            window.editor.changeSteps(fn);
           };
           return b;
         };
@@ -220,7 +272,6 @@
         list.append(h('small', '', tdText('단계가 없으면 일반 버튼으로 동작합니다.')));
     };
     addBtn.onclick = () => {
-      const index = selectedIndex();
       const type = typeSel.value, v = valueSel.value;
       const step = { type };
       if (type === 'action' || type === 'media') step.id = v;
@@ -233,19 +284,14 @@
         if (v === 'scene')
           step.scene = prompt(tdText('전환할 OBS 장면 이름')) || '';
       }
-      const all = loadMacros();
-      (all[index] = all[index] || []).push(step);
-      saveMacros(all);
-      paint();
+      window.editor.changeSteps(steps=>steps.push(step));
     };
     const controls = h('div', 'macroControls');
     controls.append(typeSel, valueSel, addBtn);
     box.append(title, list, controls);
     studio.insertBefore(box, studio.lastElementChild);
-    new MutationObserver(() => { if (!studio.hidden) paint(); })
-      .observe(studio, { attributes: true, attributeFilter: ['hidden'] });
-    document.getElementById('grid')?.addEventListener('click',
-      () => setTimeout(paint, 50));
+
+    window.DeckFeatures.paintMacros=paint;
     paint();
   }
 
@@ -260,7 +306,8 @@
       let cfg;
       try { cfg = await native('obs_config_get'); }
       catch { cfg = { url: 'ws://127.0.0.1:4455' }; }
-      const ws = new WebSocket(cfg.url || 'ws://127.0.0.1:4455');
+      let ws;
+      try{ws=new WebSocket(cfg.url || 'ws://127.0.0.1:4455')}catch(e){reject(e);return}
       const timer = setTimeout(() => {
         ws.close(); reject(new Error(tdText('OBS 연결 시간 초과')));
       }, 5000);
@@ -391,9 +438,11 @@
       file.onchange = async () => {
         try {
           const data = JSON.parse(await file.files[0].text());
-          const count = applyBackup(data);
+          file.value="";
+          const count = applyBackup(data,true);
+          if(!count)return;
           toast(tdText('백업을 복원했습니다') + ' (' + count + ')');
-          setTimeout(() => location.reload(), 800);
+          location.reload();
         } catch (e) { toast(scrub(e.message || e)); }
       };
       const note = h('small', '',

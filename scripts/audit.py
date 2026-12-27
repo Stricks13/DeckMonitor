@@ -13,10 +13,12 @@ RULES = {
 }
 
 def scan(data):
-    # ASCII markers in UTF-16LE/BE may start at either byte offset.
-    plain = data.replace(b"\x00", b"")
+    # Strip only the interleaved NULs in UTF-16 ASCII runs. Removing every
+    # NUL joins unrelated DLL strings and can manufacture token-like text.
+    wide = b"\n".join(m.group().replace(b"\0", b"") for m in
+                       re.finditer(rb"(?:[\x20-\x7e]\x00){4,}", data+b"\0"))
     return [k for k, rule in RULES.items() if re.search(rule, data, re.I)
-            or re.search(rule, plain, re.I)]
+            or re.search(rule, wide, re.I)]
 
 def check(path):
     if path.suffix.lower() != ".zip":

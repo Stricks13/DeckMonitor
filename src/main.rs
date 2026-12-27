@@ -176,7 +176,7 @@ fn companion_hooks() -> companion::Hooks {
         media_snapshot: || {
             let m = tauri::async_runtime::block_on(music());
             match m { Some(v) => serde_json::json!({"playing": v["playing"], "title": v["title"], "artist": ""}),
-                      None => serde_json::json!({"playing": false, "title": "재생 대기 중", "artist": ""}) }
+                      None => serde_json::json!({"playing": false, "title": "", "artist": ""}) }
         },
         media_control: |id| actions::run(id),
         sensors: || {

@@ -5,9 +5,9 @@ const fs=require('node:fs');
 const window={};
 const storage=new Map();
 const env=vm.createContext({window,tdText:s=>s,navigator:{hardwareConcurrency:12},structuredClone,localStorage:{
-  getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)
+  getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)
 }});
-for(const name of ['icons','modules','metrics','sensors','widgets','deck','button-store']){
+for(const name of ['settings-core','icons','modules','metrics','sensors','widgets','deck','button-store']){
   let code=fs.readFileSync(__dirname+'/../ui/'+name+'.js','utf8');
   if(name==='deck')code=code.split('const KEY =')[0];
   vm.runInContext(code,env);

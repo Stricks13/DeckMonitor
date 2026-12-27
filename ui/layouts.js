@@ -1111,6 +1111,7 @@
     const solid = bgKind() === 'solid';
     document.body.classList.toggle('solid-bg', solid);
     document.body.style.setProperty('--solid-bg', bgColor());
+    window.dispatchEvent(new Event('wall-kind'));
     const media = document.querySelector('#scene video');
     if (media) {
       if (solid) media.pause();
@@ -2173,6 +2174,7 @@
     settings[COMPACT_BG_KEY] ??= compactBgOn() ? 'on' : 'off';
     settings[COMPACT_SENSORS_KEY] ??= compactSensorsOn() ? 'on' : 'off';
     settings[HOTKEY_BADGE_KEY] ??= hotkeyBadgeOn() ? 'on' : 'off';
+    settings['touchdeck-mode-design-v1'] ??= '{}';
     settings['touchdeck-art-v1'] ??= '{}';
     settings['touchdeck-wall-fit-v1'] ??=
       JSON.stringify({ fit: 'cover', x: 50, y: 50 });
@@ -2258,6 +2260,7 @@
   }
   function applyPreset(preset) {
     const settings = validatePresetSettings(preset.settings);
+    settings['touchdeck-mode-design-v1'] ??= '{}';
     DeckSettings.commit(Object.entries(settings));
     window.refreshSkin?.();
     refreshAfterPreset();
@@ -2576,10 +2579,14 @@
       trayBtn.textContent = tdText('트레이로 최소화 (시계 옆 아이콘)') +
         ': ' + (trayOn ? tdText('켜짐') : tdText('꺼짐'));
     };
-    trayBtn.onclick = () => {
-      trayOn = !trayOn;
-      paintTray();
-      native('tray_prefs_set', { minimizeToTray: trayOn }).catch(() => {});
+    trayBtn.onclick = async () => {
+      trayBtn.disabled=true;
+      try{
+        await native('tray_prefs_set',{minimizeToTray:!trayOn});
+        trayOn=!trayOn;
+        paintTray();
+      }catch{toast(tdEnglish?'Could not save tray setting':'트레이 설정을 저장하지 못했어요')}
+      finally{trayBtn.disabled=false}
     };
     paintTray();
     native('tray_prefs_get').then(v => {

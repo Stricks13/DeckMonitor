@@ -9,6 +9,7 @@ const store = {
   set(k, v) { try { localStorage.setItem("dm." + k, JSON.stringify(v));return true; } catch {return false} }
 };
 const settings = Object.assign({ haptics: true, keepAwake: true, autoReconnect: true, wifiOnly: true, followTheme: true, cols: 0, bgAskedFor: null }, store.get("settings", {}));
+let commonFollow=settings.followTheme;
 let pcs = store.get("pcs", []); // {id,name,host,port,mac,token}
 let lastId=store.get("last",undefined);
 try{
@@ -161,24 +162,53 @@ function renderAudio() {
   const pct = Math.round((audio.master || 0) * 100);
   $("#masterVol").value = pct; $("#railVol").value = pct;
   $("#masterVolVal").textContent = pct + "%"; $("#railVolVal").textContent = pct + "%";
-  const av = $("#appVols"); av.innerHTML = "";
-  (audio.apps||[]).forEach(a => {
-    const row = document.createElement("div"); row.className = "bar-row";
-    row.innerHTML = `<span style="width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>`;row.firstChild.textContent=a.name;
-    const r = document.createElement("input"); r.type = "range"; r.min = 0; r.max = 100; r.value = Math.round(a.level * 100);
-    const val = document.createElement("b"); val.textContent = r.value + "%";
-    r.ariaLabel=a.name; r.oninput = () => { a.level=r.value/100;val.textContent = r.value + "%"; sendThrottled("audio.app.set", { sessionId: a.sessionId, level: r.value / 100 }); };
-    row.append(r, val); av.appendChild(row);
-  });
-  const out = $("#outputs"); out.innerHTML = "";
-  (audio.outputs||[]).forEach(d => {
-    const el = document.createElement("button");el.setAttribute("aria-pressed",String(!!d.active)); el.className = "chip" + (d.active ? " on" : ""); el.textContent = (d.active ? "✓ " : "") + d.name;
-    el.onclick = () => { vibrate(); audio.outputs.forEach(o => o.active = o === d); renderAudio(); send("audio.output.set", { deviceId: d.deviceId }); };
-    out.appendChild(el);
-  });
+  const av=$("#appVols");
+  // Retain DOM nodes across periodic updates, including keyboard/reader focus.
+  const active=new Set((audio.apps||[]).map(a=>a.sessionId));
+  for(const row of [...av.children])if(!active.has(row.dataset.key))row.remove();
+  for(const a of audio.apps||[]){
+    let row=[...av.children].find(el=>el.dataset.key===a.sessionId);
+    if(!row){
+      row=document.createElement("div");row.className="bar-row";row.dataset.key=a.sessionId;
+      row.innerHTML='<span style="width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><input type="range" min="0" max="100"><b></b>';
+      av.append(row);
+    }
+    const [label,r,val]=row.children;
+    label.textContent=r.ariaLabel=a.name;
+    if(!r.matches(":active"))r.value=Math.round(a.level*100);
+    val.textContent=r.value+"%";
+    r.oninput=()=>{
+      const app=audio.apps.find(item=>item.sessionId===row.dataset.key);
+      if(!app)return;
+      app.level=r.value/100;val.textContent=r.value+"%";
+      sendThrottled("audio.app.set",{sessionId:app.sessionId,level:app.level});
+    };
+  }
+  const out=$("#outputs"),devices=audio.outputs||[];
+  for(const btn of [...out.children])if(!devices.some(d=>d.deviceId===btn.dataset.key))btn.remove();
+  for(const d of devices){
+    let el=[...out.children].find(b=>b.dataset.key===d.deviceId);
+    if(!el){
+      el=document.createElement("button");el.dataset.key=d.deviceId;
+      el.onclick=()=>{
+        if(outputRequest)return;
+        vibrate();
+        if(demo){for(const item of audio.outputs)item.active=item.deviceId===el.dataset.key}
+        else {
+          const id=send("audio.output.set",{deviceId:el.dataset.key});
+          if(id)outputRequest={id,key:el.dataset.key,until:Date.now()+5000};
+        }
+        renderAudio();
+      };
+      out.append(el);
+    }
+    el.setAttribute("aria-pressed",String(!!d.active));
+    el.className="chip"+(d.active?" on":"");
+    el.textContent=(outputRequest?.key===d.deviceId?"… ":d.active?"✓ ":"")+d.name;
+  }
 }
 function renderMedia() {
-  $("#mediaTitle").textContent = media.title || tr("재생 대기 중");
+  $("#mediaTitle").textContent = (media.title==="재생 대기 중"&&!media.playing?"":media.title) || tr("재생 대기 중");
   $("#mediaArtist").textContent = media.artist || "";
   $("#playBtn").innerHTML=glyph(media.playing?"pause":"play");
 }
@@ -186,10 +216,10 @@ function togglePlay() { media.playing = !media.playing; renderMedia(); send("med
 $("#playBtn").onclick = () => { vibrate(); togglePlay(); };
 document.querySelectorAll("[data-media]").forEach(b => b.onclick = () => { vibrate(); send(b.dataset.media, {}); if (demo) toast(tr("곡 이동 (데모)")); });
 
-let volTimer=null;
+let volTimer=null,outputRequest=null;
 const pendingVol=new Map(), awaitingVolume=new Map();
 function clearVolume(){
-  clearTimeout(volTimer);volTimer=null;pendingVol.clear();awaitingVolume.clear();
+  clearTimeout(volTimer);volTimer=null;pendingVol.clear();awaitingVolume.clear();outputRequest=null;
 }
 function sendThrottled(type,payload){
   const key=type+":"+(payload.sessionId??"");
@@ -205,7 +235,12 @@ function sendThrottled(type,payload){
     pendingVol.clear();
   },40);
 }
-function updateAudio(snapshot){
+function updateAudio(snapshot,id){
+  const master=awaitingVolume.get("audio.master.set:");
+  // Old hosts reply with "srv" for direct master-only updates.
+  if(master && (master.id===id || ((!id||id==="srv")&&snapshot.master!=null&&!snapshot.apps)))
+    awaitingVolume.delete("audio.master.set:");
+  if(outputRequest&&outputRequest.until<=Date.now())outputRequest=null;
   Object.assign(audio,snapshot);
   const apply=([type,p])=>{
     if(type==="audio.master.set")audio.master=p.level;
@@ -232,29 +267,63 @@ function send(type, payload) {
   if(!ws||ws.readyState!==1||(!ready&&type!=="auth")){toast(tr("PC 연결을 확인하세요"));return;}
   const id="m"+(++msgSeq);ws.send(JSON.stringify({v:1,id,type,ts:Date.now(),payload}));return id;
 }
+function migrateTileIds(target){
+  let changed=false;
+  for(const f of deck?.folders||[])for(const b of f.buttons){
+    if(!b.remoteId)continue;
+    if(target.tiles[b.remoteId]){
+      target.tiles[b.id]??=target.tiles[b.remoteId];delete target.tiles[b.remoteId];changed=true;
+    }
+    for(const l of [target.portrait,target.landscape])for(const k of ["wide","order"]){
+      if(l[k].includes(b.remoteId)){
+        l[k]=[...new Set(l[k].map(id=>id===b.remoteId?b.id:id))];changed=true;
+      }
+    }
+  }
+  return changed;
+}
 function handleMessage(m) {
   const p = m.payload || {};
   if(m.type==="ack"||m.type==="error")for(const [k,v] of awaitingVolume)if(v.id===m.id)awaitingVolume.delete(k);
+  if(outputRequest?.id && outputRequest.id===m.id && ["ack","error"].includes(m.type)){
+    if(m.type==="ack")for(const d of audio.outputs)d.active=d.deviceId===outputRequest.key;
+    outputRequest=null;renderAudio();
+  }
   switch (m.type) {
-    case "deck.snapshot": case "deck.changed": deck = p;
+    case "deck.snapshot": case "deck.changed": {
+      const previous=deck?.folders[activeFolder]?.id;
+      deck=p;
       for(const f of deck.folders)for(const b of f.buttons){
         if(!b.stableId||b.stableId===b.id)continue;
         b.remoteId=b.id;b.id=b.stableId;
-        if(prefs.tiles[b.remoteId]&&!prefs.tiles[b.id]){prefs.tiles[b.id]=prefs.tiles[b.remoteId];delete prefs.tiles[b.remoteId]}
-        for(const l of [prefs.portrait,prefs.landscape])for(const k of ["wide","order"])
-          l[k]=l[k].map(id=>id===b.remoteId?b.id:id);
       }
-       if(!p.folders[activeFolder])activeFolder=0; renderDeck(); break;
+      if(migrateTileIds(prefs))save();
+      if(previous!=null)activeFolder=Math.max(0,deck.folders.findIndex(f=>f.id===previous));
+      if(!deck.folders[activeFolder])activeFolder=0;
+      renderDeck();break;
+    }
     case "theme.snapshot": case "theme.changed": pcColors=p.colors; paint(); break;
     case "pong": if(p.stamp)$("#latency").textContent=Math.max(0,Date.now()-p.stamp)+" ms"; break;
-    case "audio.snapshot": case "audio.changed": updateAudio(p); break;
+    case "audio.snapshot": case "audio.changed": updateAudio(p,m.id); break;
     case "media.snapshot": case "media.changed": media = Object.assign(media, p); renderMedia(); break;
     case "sensors.snapshot": case "sensors.changed": sensors = p; renderSensors(); telemetry(p); break;
     case "background.changed": wallMessage(p); break;
     case "error": toast(p.message || tr("PC에서 오류가 발생했어요")); break;
   }
 }
-let ready=false, timeout, lastHost, backgroundUrl;
+let ready=false, timeout, lastHost, backgroundUrl, viewUpdates=false;
+function reportView(){
+  if(ready&&viewUpdates&&!demo)send("client.view",{view:document.hidden?"hidden":clockOn()?"clock":"active"});
+}
+function clearDeviceView(){
+  editing=false;$("#edit").classList.remove("active");
+  $("#bgFetchBtn").textContent=localText("받기","Get");
+  if(sheet.open)sheet.close();
+  $("#rates").textContent=$("#foreground").textContent=$("#latency").textContent="";
+  activeFolder=0;deck=null;bgMeta=null;lastApp="";
+  sensors={};audio={master:0,apps:[],outputs:[]};media={};history={cpu:[],ram:[],gpu:[]};
+  pcColors=null;paint();
+}
 function lan(host) {
   if(typeof host!=="string"||!/^\d{1,3}(\.\d{1,3}){3}$/.test(host))return false;
   const parts=host.split(".").map(Number),[a,b]=parts;
@@ -313,7 +382,7 @@ function statusLine(msg){
   $("#retryBar").hidden=ready||!currentPc?.token||!!ws;
   $("#retryBar2").hidden=$("#retryBar").hidden;
   if(!ready&&currentPc?.lastSuccess)msg+=" · "+localText("마지막 연결 ","Last connected ")+new Date(currentPc.lastSuccess).toLocaleString();
-  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.4.0 · "+msg;
+  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.4.1 · "+msg;
 }
 function connect(pc, remaining=[], fallback=null){
   if(!pc.token&&!pc.pairingCode){toast(tr("첫 연결은 PC에서 QR을 표시한 뒤 스캔하세요"));return;}
@@ -321,10 +390,9 @@ function connect(pc, remaining=[], fallback=null){
   if(!pc.pin&&!$("#legacy").checked){show("connect");toast(tr("이 PC는 평문 연결입니다. 호환 옵션을 확인하세요."));return;}
   if(pc.pin&&!native){toast(tr("인증서 확인은 Android 앱에서 지원해요"));return;}
   stop();
+  const restoring=lastHost===pc.id&&deck&&!demo&&!$("#scr-connect").classList.contains("on");
   if(lastHost!==pc.id||demo){
-    activeFolder=0;deck=null;bgMeta=null;
-    sensors={};audio={master:0,apps:[],outputs:[]};media={};history={cpu:[],ram:[],gpu:[]};
-    pcColors=null; paint(); show("connect");
+    clearDeviceView();show("connect");
   }
   if(routePc&&(!pc.token||routePc.id!==pc.id))offerRoute(null);
   lastHost=pc.id;currentPc=pc;demo=false;$("#retrySave").hidden=true;statusLine(pc.host+":"+pc.port+tr(" 연결 중…"));
@@ -336,7 +404,7 @@ function connect(pc, remaining=[], fallback=null){
   s.onopen=()=>{
     if(ws!==s)return;
     opened=true;
-    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:"DeckMonitor Android",appVersion:"0.4.0"});
+    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:settings.deviceName||"DeckMonitor Android",appVersion:"0.4.1"});
   };
   s.onmessage=e=>{
     if(ws!==s)return;
@@ -348,6 +416,8 @@ function connect(pc, remaining=[], fallback=null){
           stop();offerRoute(null);currentPc=null;show("connect");manualOptions();statusLine(m.payload.message||tr("새 QR을 스캔하세요"));return;
         }
         if(m.type==="paired"&&/^[0-9a-f]{64}$/.test(m.payload.token)){
+          const prior=pcs.find(old=>old.id===pc.id&&old.pin&&old.pin===pc.pin);
+          if(prior&&!pc.mac)pc.mac=prior.mac||"";
           pc.token=m.payload.token;delete pc.pairingCode;
           pcs=[pc,...pcs.filter(x=>x.id!==pc.id)];persistPcs(pc.id);return;
         }
@@ -356,7 +426,9 @@ function connect(pc, remaining=[], fallback=null){
           stop();currentPc=null;show("connect");statusLine(tr("저장된 PC와 다른 기기입니다. PC의 QR을 확인하세요."));return;
         }
         offerRoute(null);if(pc.pin)foundPCs.delete(pc.id);
-        clearTimeout(timeout);ready=true;reconnectDelay=1000;loadProfile();
+        clearTimeout(timeout);ready=true;reconnectDelay=1000;
+        viewUpdates=!!m.payload.viewUpdates;reportView();
+        if(!deck)loadProfile();
         if(native)native.authorize(s.id,pc.token);
         if(pc.lastSuccess&&standRun)standRun.reconnects++;
         pc.lastSuccess=Date.now();
@@ -367,7 +439,7 @@ function connect(pc, remaining=[], fallback=null){
         return;
       }
       handleMessage(m);
-      if(m.type==="deck.snapshot")enterDeck();
+      if(m.type==="deck.snapshot")enterDeck(restoring);
     }catch{toast(tr("PC 응답을 읽지 못했어요"));}
   };
   s.onclose=e=>{
@@ -383,11 +455,11 @@ function connect(pc, remaining=[], fallback=null){
     }
     offerRoute(pc);
     const why=(tr(e.reason)||tr("연결 끊김"))+(pc.direct?tr(" · Wi-Fi 직접"):"")+" · "+pc.host+":"+pc.port;
-    if(!opened&&(!deck||!settings.autoReconnect)){
+    if(!opened&&(!deck||!settings.autoReconnect)&&!$("#manual").open){
       show("connect");
       manualOptions(pc.id);
       $("#ipInput").value=pc.host;$("#portInput").value=pc.port;
-      $("#manual").open=true;
+      // Keep automatic retry separate from a user editing the address.
       $("#linkStatus").scrollIntoView({block:"center"});
     }
     if(settings.autoReconnect&&pc.token&&!demo&&!(e.reason||"").includes("인증서")&&!(/TLS-0[123]/.test(why))){
@@ -401,13 +473,15 @@ function connect(pc, remaining=[], fallback=null){
   };
   s.onerror=()=>{};
 }
-function enterDeck() {
+function enterDeck(restoring=false) {
   if (!deck) return;
   renderDeck(); renderAudio(); renderMedia(); renderSensors(); renderPcSwitch();
   $("#manual").open=false;
-  show("deck"); keepAwake();
+  if(!restoring)show("deck");
+  keepAwake();
 }
 document.addEventListener("visibilitychange", () => {
+  reportView();
   if(!document.hidden)resumeConnection();else cancelProbe();
   if (!document.hidden) keepAwake();
 });
@@ -442,7 +516,21 @@ async function discover(search=true) {
       const previous=pcs.find(p=>p.pin&&p.id===pc.id);
       if(previous)retrySaved(previous);else connect(pc);
     };
-    if(known.includes(pc))addForgetButton(el,pc);
+    if(known.includes(pc)){
+      addForgetButton(el,pc);
+      const tools=document.createElement("div");tools.className="pcActions";
+      tools.onclick=e=>e.stopPropagation();
+      for(const [title,fn] of [[localText("켜기","Wake"),()=>wakePc(pc)],
+        [localText("주소 수정","Address"),()=>{
+          if(!ready&&currentPc){stop();currentPc=null;statusLine(localText("주소 수정 중","Editing address"))}
+          manualOptions(pc.id);$("#manual").open=true;$("#ipInput").focus()
+        }]]){
+        const btn=document.createElement("button");btn.textContent=title;btn.type="button";
+        btn.ariaLabel=pc.name+" · "+title;btn.onclick=e=>{e.stopPropagation();fn()};tools.append(btn);
+      }
+      if(!pc.pin)tools.lastChild.remove();
+      el.classList.add("withActions");el.append(tools);
+    }
     list.appendChild(el);
   });
 }
@@ -514,7 +602,7 @@ $("#ipBtn").onclick=()=>{
   else scanQr({host,port});
 };
 $("#demoBtn").onclick = () => {
-  stop();activeFolder=0;pcColors=null;paint();statusLine(tr("데모"));demo = true; currentPc = { name: tr("데모 PC") }; deck=DEMO_DECK;loadProfile();
+  stop();clearDeviceView();statusLine(tr("데모"));demo = true; currentPc = { name: tr("데모 PC") }; deck=DEMO_DECK;loadProfile();
   audio.outputs=[{deviceId:"spk",name:tr("스피커"),active:true},{deviceId:"hp",name:tr("헤드폰")}];
   audio.apps = [{ sessionId: "sys", name: tr("시스템 소리"), level: 1 }, { sessionId: "yt", name: tr("유튜브"), level: .8 }, { sessionId: "dc", name: tr("디스코드"), level: .65 }];
   media = { playing: false, title: tr("재생 대기 중"), artist: "" };
@@ -535,7 +623,7 @@ function startDemoSensors() {
 
 /* ---------- background sync ---------- */
 function maybeAskBackground() {
-  if (!bgMeta || settings.bgAskedFor === bgMeta.sha256) return;
+  if (!bgMeta || bgMeta.kind==="solid" || settings.bgAskedFor === bgMeta.sha256) return;
   $("#modalTitle").textContent = tr("PC 배경을 가져올까요?");
   $("#modalBody").textContent = `${bgMeta.fileName || tr("배경")} · ${fmtBytes(bgMeta.sizeBytes)}${bgMeta.kind === "video" ? tr(" · 영상 배경") : ""}\n${tr("승낙하면 내려받아 바로 적용합니다. 설정에서 언제든 다시 받을 수 있어요.")}`;
   $("#modal").classList.add("on");
@@ -543,11 +631,12 @@ function maybeAskBackground() {
 $("#modalNo").onclick = () => { settings.bgAskedFor = bgMeta?.sha256; saveSettings(); $("#modal").classList.remove("on"); };
 $("#modalYes").onclick = async () => { $("#modal").classList.remove("on"); await fetchBackground(); };
 async function fetchBackground() {
+  const owner=ws;
   if (!bgMeta) { toast(tr("PC 배경 정보가 아직 없어요")); return; }
   if (settings.wifiOnly && !demo && (native?!native.wifi():navigator.connection?.type==="cellular")) { toast(tr("Wi-Fi에서만 받기로 설정돼 있어요")); return; }
-  settings.bgAskedFor = bgMeta.sha256; saveSettings();
   if (demo) { toast(tr("배경 적용 (데모)")); $("#bgInfo").textContent = `${bgMeta.fileName} · ${fmtBytes(bgMeta.sizeBytes)} ${tr("적용됨")}`; return; }
   try {
+    $("#bgFetchBtn").textContent=localText("받기","Get");
     toast(tr("배경 받는 중… ") + fmtBytes(bgMeta.sizeBytes));
     const s=ws,meta=bgMeta;
     if(meta.sizeBytes>256*1024*1024)throw new Error(tr("모바일 배경은 최대 256MB예요"));
@@ -562,23 +651,29 @@ async function fetchBackground() {
     if (!r.ok) throw new Error(r.status);
     blob=await r.blob();
     }
-    if(ws!==s||meta!==bgMeta)return;
+    if(ws!==s||meta.sha256!==bgMeta?.sha256)return;
     if(blob.size!==meta.sizeBytes)throw new Error(tr("파일 크기 불일치"));
     await setWall({blob:blob.slice(0,blob.size,meta.mimeType),video:meta.kind==="video",name:"PC · "+meta.fileName});
+    if(ws!==s||meta.sha256!==bgMeta?.sha256)return;
+    settings.bgAskedFor=meta.sha256;saveSettings();
     toast(tr("PC 배경을 적용했어요"));
-  } catch (e) { toast(tr("배경 다운로드 실패: ") + e.message); }
+  } catch (e) {
+    if(ws!==owner)return;
+    toast(tr("배경 다운로드 실패: ") + e.message);
+    $("#bgFetchBtn").textContent=localText("다시 받기","Retry");
+  }
 }
 $("#bgFetchBtn").onclick = () => requestWall();
 
 /* ---------- settings / multi-PC / WoL / clock ---------- */
-function saveSettings() { if(!store.set("settings", settings))toast(localText("저장 공간을 확인하세요","Check available storage")); }
+function saveSettings() { if(!store.set("settings", {...settings,followTheme:commonFollow}))toast(localText("저장 공간을 확인하세요","Check available storage")); }
 document.querySelectorAll("[data-set]").forEach(el => {
   const k = el.dataset.set;
   el.setAttribute("role","switch");el.ariaLabel=el.parentElement.textContent.trim();
   const reflect=()=>el.setAttribute("aria-checked",String(!!settings[k]));
   new MutationObserver(reflect).observe(el,{attributes:true,attributeFilter:["class"]});reflect();
   el.classList.toggle("on", !!settings[k]);
-  el.onclick = () => { settings[k] = !settings[k]; el.classList.toggle("on", settings[k]); saveSettings(); vibrate(10); if (k === "keepAwake") keepAwake();paint(); };
+  el.onclick = () => { settings[k] = !settings[k]; el.classList.toggle("on", settings[k]); if(k==="followTheme")saveFollow();else saveSettings(); vibrate(10); if (k === "keepAwake") keepAwake();paint(); };
 });
 $("#colsSel").value = String(settings.cols || 0);
 $("#colsSel").onchange = e => { settings.cols = +e.target.value; saveSettings(); applyAdaptive(); };
@@ -653,15 +748,15 @@ $("#unpairBtn").onclick = () => {
   if(!demo&&currentPc){confirmForget(currentPc);return}
   $("#addPcBtn").click();
 };
-function storeMac(raw){
+function storeMac(raw,pc=currentPc){
   const clean=raw.trim().replace(/[:-]/g,"").toUpperCase();
   if(raw.trim()&&!/^[A-F0-9]{12}$/.test(clean))return toast(localText("MAC 주소를 확인하세요","Check the MAC address"));
-  if(!currentPc?.id||demo){toast(tr("PC 연결을 확인하세요"));return false}
+  if(!pc?.id||demo){toast(tr("PC 연결을 확인하세요"));return false}
   const mac=clean.match(/../g)?.join(":")||"";
   const previous=pcs;
-  pcs=pcs.map(p=>p.id===currentPc.id?{...p,mac}:p);
+  pcs=pcs.map(p=>p.id===pc.id?{...p,mac}:p);
   if(!persistPcs()){pcs=previous;return false}
-  currentPc.mac=mac;return true;
+  pc.mac=mac;if(currentPc?.id===pc.id)currentPc.mac=mac;return true;
 }
 $("#editMac").onclick=()=>{
   if(!currentPc?.id||demo)return toast(tr("PC 연결을 확인하세요"));
@@ -670,14 +765,15 @@ $("#editMac").onclick=()=>{
 };
 $("#retrySave").onclick=()=>{if(currentPc?.token&&persistPcs(currentPc.id))$("#retrySave").hidden=true};
 $("#retryNow").onclick=()=>{if(currentPc?.token)retrySaved(currentPc)};
-$("#retryStop").onclick=()=>{stop();currentPc=null;show("connect");statusLine(localText("재시도 중지","Retry stopped"));manualOptions()};
-$("#wolBtn").onclick = async () => {
+$("#retryStop").onclick=()=>{stop();$("#manual").open=false;currentPc=null;show("connect");statusLine(localText("재시도 중지","Retry stopped"));manualOptions()};
+$("#wolBtn").onclick=()=>wakePc(currentPc);
+async function wakePc(pc){
   vibrate();
-  const mac = currentPc?.mac || prompt(tr("PC의 MAC 주소를 입력해 주세요 (예: AA:BB:CC:DD:EE:FF)"));
+  const mac = pc?.mac || prompt(tr("PC의 MAC 주소를 입력해 주세요 (예: AA:BB:CC:DD:EE:FF)"));
   if (!mac) return;
-  if(!storeMac(mac)||!currentPc.mac)return;
-  if(native&&!invoke)return native.wake(currentPc.mac);
-  if (invoke) { try { await invoke("wake_on_lan", { mac }); toast(tr("PC 켜기 신호를 보냈어요")); } catch (e) { toast(tr("WoL 실패: ") + e); } }
+  if(!pc?.mac&&(!storeMac(mac,pc)||!pc?.mac))return;
+  if(native&&!invoke)return native.wake(pc.mac);
+  if (invoke) { try { await invoke("wake_on_lan", { mac:pc.mac }); toast(tr("PC 켜기 신호를 보냈어요")); } catch (e) { toast(tr("WoL 실패: ") + e); } }
   else toast(tr("WoL은 앱에서만 동작해요 (데모)"));
 };
 let wakeLock = null;
@@ -699,4 +795,4 @@ setTimeout(()=>{
   const last=pcs.find(p=>p.id===lastId);
   if(!$("#manual").open&&!currentPc&&!demo&&settings.autoReconnect&&last?.pin&&last.token&&native)retrySaved(last);
 },250);
-$("#diag").textContent = native?"DeckMonitor 0.4.0":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");
+$("#diag").textContent = native?"DeckMonitor 0.4.1":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");

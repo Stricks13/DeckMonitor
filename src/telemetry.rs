@@ -2,7 +2,7 @@ use std::{collections::HashMap, sync::Mutex, time::Instant};
 use windows::Win32::NetworkManagement::IpHelper::{GetIfTable2,FreeMibTable};
 use serde_json::{json,Value};
 type Counts=HashMap<u32,(u64,u64)>;
-static PREV:Mutex<Option<(Instant,Counts)>>=Mutex::new(None);
+static PREV:Mutex<Option<(Instant,Counts,Option<(f64,f64)>)>>=Mutex::new(None);
 
 fn rates(prev:&Counts,now:&Counts,seconds:f64)->Option<(f64,f64)>{
  if seconds<=0.0||seconds>5.0{return None}
@@ -20,6 +20,9 @@ fn rates(prev:&Counts,now:&Counts,seconds:f64)->Option<(f64,f64)>{
 }
 pub(crate) fn network()->Option<(f64,f64)>{
  let mut prev=PREV.lock().ok()?;
+ if let Some((at,_,value))=prev.as_ref(){
+  if at.elapsed().as_millis()<850{return *value}
+ }
  let mut ptr=std::ptr::null_mut();
  let mut counts=Counts::new();
  unsafe{
@@ -34,8 +37,8 @@ pub(crate) fn network()->Option<(f64,f64)>{
   FreeMibTable(ptr.cast());
  }
  let now=Instant::now();
- let value=prev.as_ref().and_then(|(t,c)|rates(c,&counts,now.duration_since(*t).as_secs_f64()));
- *prev=Some((now,counts));value
+ let value=prev.as_ref().and_then(|(t,c,_)|rates(c,&counts,now.duration_since(*t).as_secs_f64()));
+ *prev=Some((now,counts,value));value
 }
 #[tauri::command]
 pub async fn extended(performance:bool,net:bool,thermal:bool)->Result<Value,String>{

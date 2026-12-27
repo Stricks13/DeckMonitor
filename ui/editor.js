@@ -109,7 +109,7 @@
   // ── Undo stack management ────────────────────────────────────────────
 
   function pushSnapshot(layoutSrc, metaSrc) {
-    undoStack.push({ layout: copyLayout(layoutSrc), meta: copyMeta(metaSrc) });
+    undoStack.push({ layout: copyLayout(layoutSrc), meta: copyMeta(metaSrc), macros:structuredClone(activeTx.macros) });
     if (undoStack.length > MAX_UNDO) {
       undoStack.shift(); // drop oldest
     }
@@ -200,6 +200,7 @@
   function preview(fill=true){
     const v=viewOf(selected);
     paintHotkey();
+    window.DeckFeatures?.paintMacros?.();
     syncDesign();
     renderGrid();
     $('grid').children[selected].classList.add('chosen');
@@ -233,7 +234,7 @@
           if(id!=='icon'&&id!==v.sensor)delete item.sensorName;
           activeTx.meta[selected]={...item,display:id};
         }else{
-          activeTx.meta[selected]={...editable(selected),target:null,noTap:id==='none',display:v.sensor||'icon'};
+          activeTx.meta[selected]={...editable(selected),target:null,relink:false,noTap:id==='none',display:v.sensor||'icon'};
           if(id!=='none')layout[selected]=id;
         }
         preview()};
@@ -246,11 +247,14 @@
       const m=activeTx.meta;
       [layout[selected],layout[i]]=[layout[i],layout[selected]];
       [m[selected],m[i]]=[m[i]||{},m[selected]||{}];
+      const steps=activeTx.macros;
+      [steps[selected],steps[i]]=[steps[i],steps[selected]];
+      for(const n of [selected,i])if(!steps[n])delete steps[n];
     }
     selected=i;swapping=false;preview();
   }
   function start(index=0){
-    activeTx={layout:copyLayout(layout),meta:loadMeta()};
+    swapping=false;activeTx={layout:copyLayout(layout),meta:loadMeta(),macros:DeckFeatures.loadMacros()};
     editMode=true;undoStack=[];symbols=false;monitoring=!!viewOf(index).sensor;
     $('profileTitle').textContent=window.folderLabel()+tdText(' · 버튼 편집');
     document.body.classList.add('studio');$('studio').hidden=false;
@@ -263,7 +267,7 @@
     try{await native('save_targets',{keys})}catch(e){toast(String(e));return}
     finally{$('studio').inert=false;$('grid').inert=false}
     if(commit){
-      try{window.saveProfile(activeTx.meta)}catch{toast(tdText('저장 공간이 부족합니다. 편집한 내용은 유지됩니다.'));return}
+      try{window.saveProfile(activeTx.meta,activeTx.macros)}catch{toast(tdText('저장 공간이 부족합니다. 편집한 내용은 유지됩니다.'));return}
     }
     else layout.splice(0,SLOT_COUNT,...activeTx.layout);
     activeTx=null;editMode=false;undoStack=[];
@@ -276,8 +280,10 @@
     $('undo').disabled=false;
   };
   $('undo').onclick=()=>{const snap=popSnapshot();if(!snap)return;
-    layout.splice(0,SLOT_COUNT,...snap.layout);activeTx.meta=snap.meta;swapping=false;preview()};
-  $('resetKeys').onclick=()=>{pushSnapshot(layout,activeTx.meta);layout.splice(0,SLOT_COUNT,...window.factoryLayout());activeTx.meta={};swapping=false;preview()};
+    layout.splice(0,SLOT_COUNT,...snap.layout);activeTx.meta=snap.meta;activeTx.macros=snap.macros;swapping=false;preview()};
+  $('resetKeys').onclick=()=>{
+    if(Object.keys(activeTx.macros).length&&!confirm(tdEnglish?'Reset buttons and remove their macros?':'버튼을 초기화하고 연결된 매크로도 삭제할까요?'))return;
+    pushSnapshot(layout,activeTx.meta);layout.splice(0,SLOT_COUNT,...window.factoryLayout());activeTx.meta={};activeTx.macros={};swapping=false;preview()};
   $('swap').onclick=()=>{swapping=!swapping;preview()};
   $('sensors').onclick=()=>{monitoring=true;symbols=false;preview()};
   $('symbols').onclick=()=>{monitoring=false;symbols=true;preview()};
@@ -347,10 +353,20 @@
     try{
       const target=await native('choose_target',{program});
       if(!target||tx!==activeTx)return;
-      snapshot();activeTx.meta[index]={...editable(index),target,noTap:false,name:'',icon:''};preview();
+      snapshot();activeTx.meta[index]={...editable(index),target,relink:false,noTap:false,name:'',icon:''};preview();
     }catch(e){toast(String(e))}
   }
   $('program').onclick=()=>connect(true);$('document').onclick=()=>connect(false);
   $('unlink').onclick=()=>{snapshot();activeTx.meta[selected]={...editable(selected),target:null};preview()};
-  window.editor={meta,select,start,paint,beginPaint};
+  window.editor={meta,select,start,paint,beginPaint,
+    macroIndex:()=>selected, macroSteps:()=>activeTx?.macros,
+    changeSteps(update){
+      if(!activeTx)return;
+      snapshot();
+      const steps=activeTx.macros[selected]||[];
+      update(steps);
+      if(steps.length)activeTx.macros[selected]=steps;else delete activeTx.macros[selected];
+      preview(false);
+    }
+  };
 })();

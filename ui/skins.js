@@ -105,7 +105,10 @@
     const override=()=>document.body.classList.contains('dm-tile-alpha')||document.body.classList.contains('dm-tile-blur');
     const update=()=>{
       inheritance.hidden=!override();
-      inheritance.textContent=tdEnglish?'Layout overrides active · Use defaults':'현재 레이아웃에서 별도 설정 중 · 기본값 따르기';
+      const {classList,style}=document.body;
+      const alpha=classList.contains('dm-tile-alpha')?style.getPropertyValue('--dm-tile-alpha'):slider.value;
+      const blur=classList.contains('dm-tile-blur')?style.getPropertyValue('--dm-tile-blur'):blurInput.value+'px';
+      inheritance.textContent=(tdEnglish?'Layout · ':'레이아웃 · ')+alpha+'% / '+blur+(tdEnglish?' · Use defaults':' · 기본값 따르기');
     };
     inheritance.onclick=()=>{
       const key=window.ModeDesign.key, mode=document.body.dataset.layout||'classic';
@@ -113,10 +116,11 @@
       const cfg=data[mode]?.tile;
       if(cfg){
         delete cfg.alpha;delete cfg.blur;
-        localStorage.setItem(key,JSON.stringify(data));window.ModeDesign.apply();
+        try{localStorage.setItem(key,JSON.stringify(data));window.ModeDesign.apply()}
+        catch{toast(tdEnglish?'Could not save design':'디자인을 저장하지 못했어요')}
       }
     };
-    new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:['class','data-layout']});update();
+    new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:['class','data-layout','style']});update();
     row.append(inheritance,preview,sample,accentLabel);
     window.refreshSkin=()=>{
       slider.value=100-Number(localStorage.getItem(storage)||0);

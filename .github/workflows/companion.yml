@@ -19,6 +19,7 @@ jobs:
       - run: python3 tests/companion-flow.py
       - run: python3 tests/companion-flow.py --legacy
       - run: node tests/settings-regression.cjs
+      - run: node tests/review-regression.cjs
       - name: Check layouts, QR, mobile settings and reconnect
         run: |
           python3 -m http.server 8179 -b 127.0.0.1 -d mobile/ui >/tmp/mobile.log 2>&1 &

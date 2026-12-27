@@ -40,7 +40,8 @@
     } catch { return {}; }
   }
   function save(data) {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
+    try { localStorage.setItem(KEY, JSON.stringify(data));return true }
+    catch {toast(tdEnglish?'Could not save design':'디자인을 저장하지 못했어요');return false}
   }
   const currentMode = () =>
     MODES.includes(document.body.dataset.layout)
@@ -102,7 +103,7 @@
         data[modeSel.value][elSel.value] =
           data[modeSel.value][elSel.value] || {};
         data[modeSel.value][elSel.value][prop] = Number(input.value);
-        save(data);
+        if(!save(data))return paint();
         out.textContent = input.value + unit;
         apply();
       };

@@ -64,7 +64,7 @@
     return { ids: [...snap.ids], meta: structuredClone(snap.meta) };
   };
 
-  const write = (profile, ids, meta) => {
+  const write = (profile, ids, meta, macros) => {
     if (!isString(profile)) throw new TypeError('ButtonStore.write: profile must be a string');
     if (!validateIds(ids)) throw new TypeError('ButtonStore.write: invalid ids');
     if (!validateMeta(JSON.parse(JSON.stringify(meta)))) throw new TypeError('ButtonStore.write: invalid meta');
@@ -72,8 +72,11 @@
     const payload = JSON.stringify({ v: 1, ids: [...ids], meta: structuredClone(meta) });
     const key = KEY_PREFIX + encodeURIComponent(profile);
 
-    localStorage.setItem(key, payload);
+    const changes=[[key,payload]];
+    if(macros!==undefined)changes.push(['touchdeck-macros-v1-'+encodeURIComponent(profile),
+      Object.keys(macros).length?JSON.stringify(macros):null]);
+    DeckSettings.commit(changes);
   };
 
-  window.ButtonStore = Object.freeze({ read, write });
+  window.ButtonStore = Object.freeze({ read, write, validateSnapshot });
 })();

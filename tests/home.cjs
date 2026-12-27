@@ -43,7 +43,8 @@ await p.setViewportSize({width:1463,height:914});
 await open();await p.selectOption('#homeDensity','100');await bar('저장');
 assert(Math.abs((await rect()).width-full.width)<1);
 await click('#options');
-assert.equal(await p.locator('#settings .menu button').first().getAttribute('id'),'pref-mobile');
+for(const entry of ['#pref-layout','#pref-mobile'])assert(await p.locator(entry).isVisible());
+await click('#pref-mobile');assert(await p.locator('#compSection').isVisible());
 await p.screenshot({path:'docs/settings-0101.jpg',quality:86});
 await click('#close');
 for(const [selector,id] of [['#date','date'],['#ramGauge','ram'],['#song','media']]){

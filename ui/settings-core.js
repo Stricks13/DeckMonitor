@@ -13,12 +13,13 @@ window.DeckSettings=(()=>{
  }
  function commit(entries){
    const before=[];
-   for(const [k,v] of entries)check(k,v);
+   for(const [k,v] of entries)if(v!==null)check(k,v);
    try{
     for(const [k,v] of entries){
       const old=localStorage.getItem(k);
       if(old===v)continue;
-      localStorage.setItem(k,v);before.push([k,old]);
+      if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);
+      before.push([k,old]);
     }
    }catch(err){
     for(const [k,v] of before.reverse())v===null?localStorage.removeItem(k):localStorage.setItem(k,v);

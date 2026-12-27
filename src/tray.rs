@@ -43,19 +43,14 @@ pub fn tray_prefs_get(app: AppHandle) -> serde_json::Value {
     serde_json::json!({ "minimizeToTray": enabled(&app) })
 }
 #[tauri::command]
-pub fn tray_prefs_set(app: AppHandle, minimize_to_tray: bool) {
-    app.state::<TrayState>()
-        .minimize_to_tray
-        .store(minimize_to_tray, Ordering::Relaxed);
-    if let Some(f) = prefs_file(&app) {
-        if let Some(dir) = f.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = std::fs::write(
-            f,
-            serde_json::json!({ "minimizeToTray": minimize_to_tray }).to_string(),
-        );
-    }
+pub fn tray_prefs_set(app: AppHandle, minimize_to_tray: bool) -> Result<(),String> {
+    let f=prefs_file(&app).ok_or("Tray configuration unavailable")?;
+    if let Some(dir)=f.parent(){ std::fs::create_dir_all(dir).map_err(|e|e.to_string())?; }
+    let tmp=f.with_extension("tmp");
+    std::fs::write(&tmp,serde_json::json!({"minimizeToTray":minimize_to_tray}).to_string()).map_err(|e|e.to_string())?;
+    std::fs::rename(&tmp,f).map_err(|e|e.to_string())?;
+    app.state::<TrayState>().minimize_to_tray.store(minimize_to_tray,Ordering::Relaxed);
+    Ok(())
 }
 
 pub fn show_window(app: &AppHandle) {

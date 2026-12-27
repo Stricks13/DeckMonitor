@@ -55,6 +55,7 @@ struct Inner {
     error: Option<String>,
     clients: HashMap<String, (uuid::Uuid,Sender<String>)>,
     mdns: Option<mdns_sd::ServiceDaemon>,
+    advertised: Vec<String>, config_ready: bool,
 }
 static STATE: OnceLock<Mutex<Inner>> = OnceLock::new();
 fn state() -> &'static Mutex<Inner> {
@@ -66,13 +67,13 @@ fn initial_state()->Inner {
         pc_id: String::new(), pc_name: "DeckMonitor PC".into(), devices: vec![],
         pairing: None, deck: default_deck(), theme: default_theme(),
         actions: HashMap::new(), running: false, legacy:false, pin:None,generation:0,error: None,
-        clients: HashMap::new(), mdns: None,
+        clients: HashMap::new(), mdns: None, advertised: vec![], config_ready:false,
     }
 }
 fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
 fn hash(s: &str) -> String { format!("{:x}", Sha256::digest(s.as_bytes())) }
 fn default_theme() -> Value {
-    json!({"revision":1,"name":"물빛","colors":{"accent":"#63e6d8","accent2":"#57b8ff"}})
+    json!({"revision":1,"wall":{"kind":"pending"},"name":"물빛","colors":{"accent":"#63e6d8","accent2":"#57b8ff"}})
 }
 fn default_deck() -> Value {
     let btn = |id: &str, label: &str, icon: &str| json!({"id":id,"label":label,"icon":icon,"kind":"launch"});
@@ -106,6 +107,7 @@ fn persist(inner: &Inner) -> std::io::Result<()> {
     result
 }
 fn save(inner:&mut Inner)->bool {
+    if !inner.config_ready{return false}
     if persist(inner).is_ok(){
         if inner.error.as_deref().is_some_and(|e|e.starts_with("연결 설정 저장 실패")){inner.error=None}
         return true
@@ -123,6 +125,8 @@ fn save(inner:&mut Inner)->bool {
     false
 }
 
+fn valid_pc_id(id:&str)->bool {id.starts_with("pc_") && id.len()>=11 && id.is_ascii()}
+
 pub fn init(dir: PathBuf, pc_name: String, hooks: Hooks) {
     let mut inner = state().lock().unwrap();
     inner.dir = dir; inner.hooks = hooks;
@@ -130,7 +134,10 @@ pub fn init(dir: PathBuf, pc_name: String, hooks: Hooks) {
     let config=config_path(&inner.dir);
     if config.try_exists().unwrap_or(true) {
         let Ok(raw)=std::fs::read_to_string(&config) else {inner.error=Some("연결 설정 읽기 실패".into());return};
-        if let Ok(v) = serde_json::from_str::<Value>(&raw) {
+        if let Some(v) = serde_json::from_str::<Value>(&raw).ok().filter(|v|
+            v["devices"].is_array() && v["enabled"].is_boolean() &&
+            v["port"].as_u64().is_some_and(|p| (1024..=65535).contains(&p)) &&
+            v["pcId"].as_str().is_some_and(valid_pc_id)) {
             inner.enabled = v["enabled"].as_bool().unwrap_or(false);
             inner.port = v["port"].as_u64().unwrap_or(47821) as u16;
             inner.pc_id = v["pcId"].as_str().unwrap_or_default().into();
@@ -138,14 +145,15 @@ pub fn init(dir: PathBuf, pc_name: String, hooks: Hooks) {
             inner.devices = v["devices"].as_array().cloned().unwrap_or_default();
         } else {inner.error=Some("연결 설정 파일을 확인하세요".into());return}
     }
-    if !inner.pc_id.starts_with("pc_") || inner.pc_id.len()<11 || !inner.pc_id.is_ascii() { inner.pc_id = format!("pc_{}", uuid::Uuid::new_v4().simple()); }
+    inner.config_ready=true;
+    if !valid_pc_id(&inner.pc_id) { inner.pc_id = format!("pc_{}", uuid::Uuid::new_v4().simple()); }
     save(&mut inner);
     if inner.enabled { start_locked(&mut inner); }
 }
 
 pub fn status() -> Value {
     let inner = state().lock().unwrap();
-    json!({"enabled":inner.enabled,"running":inner.running,"legacy":inner.legacy,"pairing":inner.pairing.as_ref().is_some_and(|(_,t)|*t>Instant::now()),"port":inner.port,
+    json!({"configReady":inner.config_ready,"enabled":inner.enabled,"running":inner.running,"legacy":inner.legacy,"pairing":inner.pairing.as_ref().is_some_and(|(_,t)|*t>Instant::now()),"port":inner.port,
         "pcId":inner.pc_id,"pcName":inner.pc_name,"error":inner.error,
         "hosts":lan_hosts(),"connected":inner.clients.len(),
         "devices":inner.devices.iter().map(|d| json!({"id":d["id"],"name":d["name"],
@@ -155,6 +163,7 @@ pub fn status() -> Value {
 
 pub fn set_enabled(enabled: bool, port: Option<u16>, legacy:bool) -> Value {
     let mut inner = state().lock().unwrap();
+    if !inner.config_ready {drop(inner);return status()}
     if !inner.running && enabled { inner.pin=None;inner.legacy=legacy; if let Some(p) = port { if p >= 1024 { inner.port = p; } } }
     inner.enabled = enabled;
     if enabled && !inner.running { start_locked(&mut inner);inner.enabled=inner.running; }
@@ -171,6 +180,7 @@ pub fn publish(deck: Value, theme: Value, actions: HashMap<String, Value>) {
         let mut inner = state().lock().unwrap();
         if !deck.is_null() { inner.deck = deck; }
         if !theme.is_null() { inner.theme = theme; }
+        else if inner.theme["wall"]["kind"]=="pending"{inner.theme["wall"]=json!({"kind":"file"});}
         inner.actions = actions;
         deck_msg = msg("deck.changed", inner.deck.clone());
         theme_msg = msg("theme.changed", inner.theme.clone());
@@ -242,6 +252,7 @@ fn is_lan(ip: IpAddr) -> bool {
 }
 
 fn start_locked(inner: &mut Inner) {
+    if !inner.config_ready || !valid_pc_id(&inner.pc_id){return}
     let config=if inner.legacy {None} else {
         match transport::identity(&inner.dir) {
             Ok((cfg,pin))=>{inner.pin=Some(pin);Some(cfg)}
@@ -253,7 +264,7 @@ fn start_locked(inner: &mut Inner) {
             inner.running = true; inner.error = None;
             let _ = listener.set_nonblocking(true);
             let generation=inner.generation; std::thread::spawn(move || accept_loop(listener,config,generation));
-            start_mdns(inner);
+            start_mdns(inner,lan_hosts());
         }
         Err(e) => {
             inner.running = false;
@@ -261,14 +272,15 @@ fn start_locked(inner: &mut Inner) {
         }
     }
 }
-fn start_mdns(inner: &mut Inner) {
+fn start_mdns(inner: &mut Inner, hosts:Vec<String>) {
     stop_mdns(inner);
+    inner.advertised=hosts;
+    if inner.advertised.is_empty(){return}
     if let Ok(daemon) = mdns_sd::ServiceDaemon::new() {
-        let host = lan_hosts().into_iter().next().unwrap_or_else(|| "127.0.0.1".into());
         let props = [("v", "1"), ("name", inner.pc_name.as_str()), ("id", inner.pc_id.as_str()), ("pairing", "qr")];
         if let Ok(info) = mdns_sd::ServiceInfo::new(
             "_deckmonitor._tcp.local.", &format!("DeckMonitor-{}", &inner.pc_id[3..11]),
-            &format!("{}.local.", inner.pc_id), host.as_str(), inner.port, &props[..]) {
+            &format!("{}.local.", inner.pc_id), inner.advertised.as_slice(), inner.port, &props[..]) {
             let _ = daemon.register(info);
             inner.mdns = Some(daemon);
         }
@@ -279,7 +291,17 @@ fn stop_mdns(inner: &mut Inner) {
 }
 
 fn accept_loop(listener: TcpListener, config:Option<transport::Config>, generation:u64) {
+    let mut next_refresh=Instant::now()+Duration::from_secs(10);
     loop {
+        if Instant::now()>=next_refresh {
+            next_refresh=Instant::now()+Duration::from_secs(10);
+            let hosts=lan_hosts();
+            let mut inner=state().lock().unwrap();
+            if !inner.running || inner.generation!=generation{return}
+            if hosts!=inner.advertised || (inner.mdns.is_none()&&!hosts.is_empty()){
+                start_mdns(&mut inner,hosts);
+            }
+        }
         {
             let inner = state().lock().unwrap();
             if !inner.running || inner.generation!=generation { return; }
@@ -307,7 +329,15 @@ fn ack(id: &str, ok: bool, error: Option<&str>) -> String {
     json!({"v":1,"id":id,"type":if ok {"ack"} else {"error"},"ts":now_ms(),"payload":p}).to_string()
 }
 
+fn wall_info(dir:&PathBuf)->Value {
+    let wall=state().lock().unwrap().theme["wall"].clone();
+    if wall["kind"]=="solid" {return wall}
+    if wall["kind"]=="pending"{return json!({"kind":"none"})}
+    background_meta(dir).map(|(_,m)|m).unwrap_or_else(||json!({"kind":"none"}))
+}
+
 fn background_meta(dir: &PathBuf) -> Option<(PathBuf, Value)> {
+    if matches!(state().lock().unwrap().theme["wall"]["kind"].as_str(),Some("pending"|"solid")) {return None}
     let raw = std::fs::read_to_string(dir.join("wall.txt")).ok()?;
     let path = PathBuf::from(raw.trim());
     let meta = std::fs::metadata(&path).ok()?;
@@ -391,7 +421,7 @@ fn serve_json(stream: &mut Transport, head: &str, background: bool) {
     }
     let body = if background {
         let dir = state().lock().unwrap().dir.clone();
-        background_meta(&dir).map(|(_, m)| m).unwrap_or_else(|| json!({"kind":"none"}))
+        wall_info(&dir)
     } else {
         let inner = state().lock().unwrap();
         json!({"ok":true,"name":inner.pc_name,"pcId":inner.pc_id,"protocol":1})
@@ -475,7 +505,12 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
     {
         let mut inner = state().lock().unwrap();
         for d in inner.devices.iter_mut() {
-            if d["id"].as_str() == Some(&device_id) { d["lastSeen"] = json!(now_ms()); }
+            if d["id"].as_str() == Some(&device_id) {
+                d["lastSeen"] = json!(now_ms());
+                if let Some(name)=payload["deviceName"].as_str().map(str::trim).filter(|s|!s.is_empty()){
+                    d["name"]=json!(name.chars().take(32).collect::<String>());
+                }
+            }
         }
         save(&mut inner);
     }
@@ -489,7 +524,7 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
     // Snapshots
     let (hello, deck, theme, dir) = {
         let inner = state().lock().unwrap();
-        (json!({"name":inner.pc_name,"pcId":inner.pc_id,"appVersion":env!("CARGO_PKG_VERSION"),"protocol":1}),
+        (json!({"name":inner.pc_name,"pcId":inner.pc_id,"appVersion":env!("CARGO_PKG_VERSION"),"protocol":1,"viewUpdates":true}),
          inner.deck.clone(), inner.theme.clone(),
          inner.dir.clone())
     };
@@ -511,22 +546,28 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
     let _=wall_tx.try_send(());
     std::thread::spawn(move||{
         while wall_rx.recv().is_ok(){
-            let bg=background_meta(&dir).map(|(_,v)|v).unwrap_or_else(||json!({"kind":"none"}));
+            let bg=wall_info(&dir);
             if tx.send(msg("background.changed",bg)).is_err(){break}
         }
     });
     static SAMPLES:OnceLock<Mutex<Option<(Instant,Value)>>> = OnceLock::new();
     let mut last_sensors = Instant::now() - Duration::from_secs(2);
     let mut last_state = Instant::now();
+    let mut view=String::from("active");
+    let mut current_wall=state().lock().unwrap().theme["wall"].clone();
     loop {
         {
             let inner = state().lock().unwrap();
             if !inner.running || inner.clients.get(&device_id).map(|x|x.0)!=Some(session) { break; }
+            if inner.theme["wall"]!=current_wall {
+                current_wall=inner.theme["wall"].clone();
+                let _=wall_tx.try_send(());
+            }
         }
         while let Ok(text) = rx.try_recv() {
             if !send(&mut ws, text) { cleanup(&device_id,session); return; }
         }
-        if last_sensors.elapsed() >= Duration::from_secs(1) {
+        if view!="hidden" && last_sensors.elapsed() >= Duration::from_secs(if view=="clock"{3}else{1}) {
             last_sensors = Instant::now();
             let mut sample={
                 let mut cache=SAMPLES.get_or_init(||Mutex::new(None)).lock().unwrap();
@@ -543,7 +584,7 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
             if foreground {sample["foreground"]=json!(query());}
             if !send(&mut ws, msg("sensors.changed", sample)) { break; }
         }
-        if last_state.elapsed() >= Duration::from_secs(5) {
+        if view=="active" && last_state.elapsed() >= Duration::from_secs(5) {
             last_state = Instant::now();
             if !send(&mut ws, msg("audio.changed", hooks_audio())) { break; }
             if !send(&mut ws, msg("media.changed", hooks_media())) { break; }
@@ -551,6 +592,14 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
         match ws.read() {
             Ok(tungstenite::Message::Text(t)) => {
                 if state().lock().unwrap().clients.get(&device_id).map(|x|x.0)!=Some(session){break;}
+                if let Ok(m)=serde_json::from_str::<Value>(&t) {
+                    if m["type"]=="client.view" {
+                        view=match m["payload"]["view"].as_str(){Some("hidden")=>"hidden",Some("clock")=>"clock",_=>"active"}.into();
+                        last_sensors=Instant::now()-Duration::from_secs(3);
+                        last_state=Instant::now()-Duration::from_secs(5);
+                        continue;
+                    }
+                }
                 if let Some(reply) = handle_message(&t,&device_id,&wall_tx) {
                     if !send(&mut ws, reply) { break; }
                 }
@@ -609,7 +658,7 @@ fn handle_message(text: &str,device:&str,wall:&std::sync::mpsc::SyncSender<()>) 
                 let level = p["level"].as_f64().map(|v| (v.clamp(0.0, 1.0) * 100.0).round() as u8);
                 let muted = p["muted"].as_bool();
                 let snap = hooks.1(level, muted)?;
-                Ok(Some(msg("audio.changed", snap)))
+                Ok(Some(json!({"v":1,"id":id,"type":"audio.changed","ts":now_ms(),"payload":snap}).to_string()))
             }
             "audio.app.set" => {
                 let session = p["sessionId"].as_str().ok_or("sessionId가 없어요")?;
@@ -654,10 +703,25 @@ fn handle_message(text: &str,device:&str,wall:&std::sync::mpsc::SyncSender<()>) 
 mod connection_tests {
     use super::*;
     #[test]
+    fn unreadable_settings_cannot_start_or_overwrite(){
+        let dir=std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir_all(&dir).unwrap();
+        let file=config_path(&dir);
+        std::fs::write(&file,"incomplete").unwrap();
+        let mut i=initial_state();
+        i.dir=dir.clone();
+        start_locked(&mut i);
+        assert!(!i.running && !save(&mut i));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(),"incomplete");
+        std::fs::remove_file(file).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+    #[test]
     fn save_failure_stops_remote_control_and_allows_retry(){
         let dir=std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
         let mut i=initial_state();
         i.dir=dir.clone();
+        i.config_ready=true;
         i.running=true;
         i.enabled=true;
         i.devices.push(json!({"id":"first"}));

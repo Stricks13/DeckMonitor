@@ -24,7 +24,7 @@ function renderGrid() {
     btn.dataset.index = i;btn.dataset.id=id;
     const m=editor.meta(i), view=Widgets.resolve(id,m);
     btn.innerHTML=icon(m.icon||(m.target?'files':id))+'<span></span>';
-    btn.lastChild.textContent=view.title;
+    btn.lastChild.textContent=view.title+(m.relink?(tdEnglish?' · Relink':' · 재연결'):'');
     if(!m.icon&&m.target?.icon?.startsWith('data:image/png;base64,')){
       const img=new Image();img.src=m.target.icon;img.alt='';btn.firstChild.replaceWith(img);
     }
@@ -86,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
       editor.select(idx);
       return;
     }
+    if(editor.meta(idx).relink)return toast(tdEnglish?'Choose a program or action in Edit buttons':'버튼 편집에서 프로그램이나 동작을 다시 지정하세요');
     const {target,action:id}=Widgets.resolve(layout[idx],editor.meta(idx));
     if(target){native('launch_target',{key:target.key}).catch(e=>toast(String(e)));return}
 

@@ -104,8 +104,8 @@
 
   // ── saveProfile replaces the original save() body ─────────────────────
 
-  function saveProfile(meta) {
-    ButtonStore.write(activeProfile, layout, meta);
+  function saveProfile(meta,macros) {
+    ButtonStore.write(activeProfile, layout, meta, macros);
     profiles[activeProfile] = layout.slice();
     window.dispatchEvent(new Event("deck-changed"));
   }
