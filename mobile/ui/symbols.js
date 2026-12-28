@@ -26,6 +26,7 @@ Object.assign(icons,{
  qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4m-7 3h7"/>',
  star:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>'
 });
+icons.feedback='<path d="M3 5h18v14H3ZM3 5l9 8 9-8"/>';
 icons.download='<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>';
 function glyph(key){
  const shape=Object.prototype.hasOwnProperty.call(icons,key)?icons[key]:icons.homeDock;

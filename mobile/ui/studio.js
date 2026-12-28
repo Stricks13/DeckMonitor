@@ -645,6 +645,11 @@ refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주�
  general.before(lang);
  const immediate=insert(scroll,'<div class="clockQuick"></div>');immediate.append($("#clockBtn"),clockStatus);
  const categories=[devices,theme,arrangement,wall,clock,immediate,general,lang,powerTools,profile,backup];
+ if(window.mountFeedback){
+   const contact=group(t("문의 및 피드백","Feedback"),"feedback");
+   categories.push(contact);
+   window.mountFeedback(contact,true,t);
+ }
  if(window.mountUpdates&&native?.updateRequest){
    const card=group(t("업데이트","Updates"),"download");
    categories.push(card);

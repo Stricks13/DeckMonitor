@@ -23,6 +23,7 @@ dependencies {
 
 def updateAssets = tasks.register('copyUpdateAssets', Sync) {
     from('../../ui/updates.js')
+    from('../../ui/feedback.js')
     from('../../updates/android.pub')
     into(layout.buildDirectory.dir('generated/deckUpdates'))
 }

@@ -171,6 +171,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('pref-general').addEventListener('click',()=>syncLogin());
  group('presets',tdText('프리셋'),tdEnglish?'Save, export and restore':'저장 · 내보내기 · 복원','#94edef',
    'M12 3l2.5 5.5L20 9l-4 4 1 6-5-2.8L7 19l1-6-4-4 5.5-.5Z',[]);
+ group('feedback',tdEnglish?'Feedback':'문의 및 피드백',tdEnglish?'Bug reports and ideas':'오류 제보 · 기능 제안','#86e6db',
+   'M3 5h18v14H3ZM3 5l9 8 9-8',[]);
+ window.mountFeedback(window.PrefHub.panel('feedback'),false,(ko,en)=>tdEnglish?en:ko);
  group('updates',tdEnglish?'Updates':'업데이트',tdEnglish?'Version and downloads':'버전 확인 · 다운로드','#86e6db',
    'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',[]);
  window.mountUpdates(window.PrefHub.panel('updates'),{

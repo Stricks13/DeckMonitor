@@ -12,13 +12,14 @@ const fs=require('node:fs'), path=require('node:path');
    page.on('pageerror',e=>errors.push(String(e)));
    await page.route('**/*',r=>{
     const u=new URL(r.request().url());
-    const root=path.resolve(mobile&&u.pathname!=='/updates.js'?'mobile/ui':'ui');
+    const root=path.resolve(mobile&&!['/updates.js','/feedback.js'].includes(u.pathname)?'mobile/ui':'ui');
     const file=path.resolve(root,'.'+u.pathname);
     if(u.origin==='http://127.0.0.1:8217'&&file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return r.fulfill({path:file});
     return r.abort();
    });
    await page.addInitScript(mobile=>{
     window.requests=[];
+    window.drafts=[];
     window.answer='available';
     localStorage.setItem('touchdeck-wizard-done','1');
     if(!mobile)localStorage.setItem('touchdeck-language','ko');
@@ -36,10 +37,14 @@ const fs=require('node:fs'), path=require('node:path');
      return {state,version,size:2400500};
     };
     if(mobile){
-     window.DeckNative={language:()=>'en',languageChoice:()=>'en',discover(){},vibrate(){},awake(){},display(){},
+     window.DeckNative={composeFeedback:(index,korean)=>{drafts.push([index,korean]);return index!==2},language:()=>'en',languageChoice:()=>'en',discover(){},vibrate(){},awake(){},display(){},
       updateRequest:(id,a,v)=>update(a,v).then(r=>deckUpdateResult(id,r,''),e=>deckUpdateResult(id,null,e))};
     }else{
-     window.__TAURI__={core:{convertFileSrc:x=>x,invoke:async(k,a)=>k==='update_request'?update(a.action,a.version):null},event:{listen:async()=>{}}};
+     window.__TAURI__={core:{convertFileSrc:x=>x,invoke:async(k,a)=>{
+      if(k==='compose_feedback'){drafts.push([a.index,a.korean]);if(a.index===2)throw Error('no client');}
+      if(k==='update_request')return update(a.action,a.version);
+      return null;
+     }},event:{listen:async()=>{}}};
     }
    },mobile);
    const open=async()=>{
@@ -85,6 +90,15 @@ const fs=require('node:fs'), path=require('node:path');
     await page.getByPlaceholder('Search settings').fill('update');
     await page.waitForSelector('#scr-settings #updateAction');
    }
+   if(mobile)await page.getByPlaceholder('Search settings').fill('feedback');
+   else {
+    await page.setViewportSize({width:960,height:700});
+    await page.click('#pref-feedback');
+   }
+   const topics=page.locator('.dmFeedback button');
+   for(let i=0;i<3;i++)await topics.nth(i).click();
+   assert.deepEqual(await page.evaluate(()=>drafts),[0,1,2].map(i=>[i,!mobile]));
+   assert.match(await page.innerText('.dmFeedback [role=status]'),/DeckMonitor/);
    assert.deepEqual(errors,[]);
    console.log(mobile?'Android':'Windows','settings, daily checks, verification failure and install approval OK');
    await page.close();

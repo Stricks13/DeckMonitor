@@ -124,6 +124,14 @@ PC에서는 **설정 → 프리셋 → 설정 백업 내보내기**로 폴더, �
 - 응답 시간 초과 후 **Wi-Fi로 직접 재연결**을 선택하면 기기 정책이 허용하는 범위에서 해당 PC 연결만 VPN 밖의 Wi-Fi를 사용합니다. 인증서 검증은 유지됩니다.
 - PC의 **연결된 기기**에서 활성 앱 이름 공유와 전원 제어를 각각 허용할 수 있습니다. 둘 다 기본으로 꺼져 있습니다. 전원 제어를 허용하면 휴대전화에서 버튼을 1.8초간 눌러 잠금·절전·재시작·종료를 실행합니다. 먼저 작업을 저장하세요.
 
+## 문의 및 피드백
+
+**stricks13@gmail.com**
+
+[오류 제보](mailto:stricks13@gmail.com?subject=%5BDeckMonitor%5D%5B%EC%98%A4%EB%A5%98%20%EC%A0%9C%EB%B3%B4%5D) · [기능 제안](mailto:stricks13@gmail.com?subject=%5BDeckMonitor%5D%5B%EA%B8%B0%EB%8A%A5%20%EC%A0%9C%EC%95%88%5D) · [일반 문의](mailto:stricks13@gmail.com?subject=%5BDeckMonitor%5D%5B%EC%9D%BC%EB%B0%98%20%EB%AC%B8%EC%9D%98%5D)
+
+오류를 제보할 때는 앱 버전, 운영체제, 재현 순서와 오류 문구를 적어 주세요. 사진이나 영상을 보내기 전에 QR 코드와 개인 정보는 가려 주세요.
+
 ## 개발 및 사용 안내
 
 [Windows 빌드와 테스트](README.md#build-and-test) · [모바일 설정과 빌드](mobile/README.md) · [이전 버전 사용 기록](docs/legacy.ko.md)

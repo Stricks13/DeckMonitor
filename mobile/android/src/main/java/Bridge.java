@@ -31,6 +31,19 @@ public final class Bridge {
     @JavascriptInterface public void updateRequest(int id,String action,String version){
         updates.request(id,action,version);
     }
+    @JavascriptInterface public boolean composeFeedback(int index,boolean korean){
+        String[] topics=korean ? new String[]{"오류 제보","기능 제안","일반 문의"}
+                               : new String[]{"Bug report","Feature request","General inquiry"};
+        if(index<0||index>=topics.length||destroyed)return false;
+        try {
+            String version=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
+            String subject="[DeckMonitor]["+topics[index]+"]";
+            String body="DeckMonitor "+version+" / Android "+Build.VERSION.RELEASE+"\r\n\r\n";
+            Uri uri=Uri.parse("mailto:stricks13@gmail.com?subject="+Uri.encode(subject)+"&body="+Uri.encode(body));
+            activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_SENDTO,uri));
+            return true;
+        } catch(Exception unavailable){return false;}
+    }
     @JavascriptInterface public String language(){return Launcher.language(activity);}
     @JavascriptInterface public String languageChoice(){
         return activity.getSharedPreferences("display",0).getString("language","auto");

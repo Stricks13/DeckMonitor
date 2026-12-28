@@ -63,7 +63,7 @@ public class Launcher extends Activity implements Bridge.CameraHost {
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                     String url=r.getUrl().toString();
                     try {
-                        for(String f:new String[]{"index.html","app.js","updates.js","language.js","native.js","symbols.js","studio.js","studio.css","bay.png"}){
+                        for(String f:new String[]{"index.html","app.js","updates.js","feedback.js","language.js","native.js","symbols.js","studio.js","studio.css","bay.png"}){
                             if(url.equals("https://deck.invalid/"+f))
                                 return new WebResourceResponse(f.endsWith("png")?"image/png":f.endsWith("js")?"application/javascript":f.endsWith("css")?"text/css":"text/html","UTF-8",getAssets().open(f));
                         }

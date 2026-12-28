@@ -113,6 +113,14 @@ Android backups include layout, wallpaper framing, icons and app switching rules
 - After a timeout, **Reconnect via Wi-Fi** opts this PC into a direct Wi-Fi connection outside the VPN where device policy allows it. Certificate checks still apply.
 - Sharing the foreground app name and allowing lock, sleep, restart or shutdown are separate per-device permissions. Both start off. Only grant power control to trusted devices. Save your work before using it.
 
+## Feedback
+
+**stricks13@gmail.com**
+
+[Bug report](mailto:stricks13@gmail.com?subject=%5BDeckMonitor%5D%5BBug%20report%5D) · [Feature request](mailto:stricks13@gmail.com?subject=%5BDeckMonitor%5D%5BFeature%20request%5D) · [General inquiry](mailto:stricks13@gmail.com?subject=%5BDeckMonitor%5D%5BGeneral%20inquiry%5D)
+
+For bug reports, include the app version, operating system, steps to reproduce and error message. Hide QR codes and personal information in screenshots or videos.
+
 ## Build and test
 
 For Windows, install stable Rust, Visual Studio C++ Build Tools, the Windows SDK and WebView2. Browser tests use Node.js 22 and Edge.
