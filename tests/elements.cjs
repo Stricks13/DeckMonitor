@@ -114,7 +114,8 @@ fs.mkdirSync(shotDir, { recursive: true });
     }, target);
     const before = await boxOf();
     assert.ok(before.w > 30 && before.h > 20, mode + ' target visible');
-    const dragX = before.x + (mode === 'compact' ? before.w * 0.93
+    // Stay in the inspector padding, clear of its draggable child panels.
+    const dragX = before.x + (mode === 'i' ? 8 : mode === 'compact' ? before.w * 0.93
       : Math.min(140, before.w / 3));
     await page.mouse.move(dragX, before.y + Math.min(24, before.h / 2));
     await page.mouse.down();

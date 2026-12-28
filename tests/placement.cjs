@@ -23,7 +23,10 @@ const { pathToFileURL } = require('node:url');
     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
   };
   const start=async(s)=>{
-    const r=await rect(s),x=r.x+r.width*.33,y=r.y+r.height*.4;
+    const r=await rect(s);
+    // The inspector's inner sections are separately draggable. Hit the
+    // parent padding even when fonts change where the sections sit.
+    const x=r.x+(s==='[data-el-id="i-inspector"]'?8:r.width*.33),y=r.y+r.height*.4;
     await p.mouse.move(x,y);
     await p.mouse.down();
     return {x,y};
@@ -129,6 +132,11 @@ const { pathToFileURL } = require('node:url');
     const before=await rect(target);
     const data=()=>p.evaluate(()=>localStorage.getItem(ElementEdit.key));
     const old=await data();
+    if(mode==='i'){
+      await start('[data-el-id="i-sec-audio"]');await p.mouse.up();
+      assert.equal(await p.evaluate(()=>ElementEdit.selected),'i-sec-audio');
+      assert.equal(await data(),old);
+    }
     await start(target);await p.mouse.up();
     assert.equal(await p.evaluate(()=>ElementEdit.selected),id);
     assert.equal(await data(),old);
