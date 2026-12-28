@@ -1,0 +1,2 @@
+369caab5a014ecbc8d850087c00d086d5f0c3c329c0921b2cf81bdd677250b9b  DeckMonitor-0.23.0-win64.zip
+1e93b7872f7f14ecc2a5190047be8aa84b9302e5f802daf792a285ebe9d9bd87  DeckMonitor-0.5.0-android.apk
