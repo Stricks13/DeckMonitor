@@ -1,6 +1,5 @@
 // ui/features.js — 0.19.0 additions: settings backup/restore, macro
 // buttons, first-run wizard, OBS control, diagnostic export.
-// No auto-update (explicitly deferred by the user).
 (() => {
   'use strict';
   const native = (...a) => window.__TAURI__.core.invoke(...a);
@@ -10,7 +9,7 @@
     if (text != null) el.textContent = text;
     return el;
   };
-  const VERSION = '0.22.2';
+  const VERSION = '0.23.0';
 
   // ── error ring for diagnostics (scrubbed on export) ────────────────
   const errorLog = [];

@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const empty=node('div','prefEmpty',tdEnglish?'No matching settings':'일치하는 설정이 없어요');
  root.append(empty);
  const matches=(el,q)=>el.textContent.toLowerCase().includes(q);
- const aliases={design:'스킨 테마 색상 블러 투명도 버튼 디자인 opacity blur skin color',signals:'온도 cpu gpu ram 센서 meter',mobile:'폰 페어링 연결 qr mobile',general:'obs 시계 화면 종료',presets:'백업 복원 backup restore',wall:'배경 구도 wallpaper',keys:'단축키 바로가기 shortcut hotkey 매크로 macro 야간 모드 night 음량 볼륨 volume'};
+ const aliases={updates:'버전 업데이트 다운로드 update version download github',design:'스킨 테마 색상 블러 투명도 버튼 디자인 opacity blur skin color',signals:'온도 cpu gpu ram 센서 meter',mobile:'폰 페어링 연결 qr mobile',general:'obs 시계 화면 종료',presets:'백업 복원 backup restore',wall:'배경 구도 wallpaper',keys:'단축키 바로가기 shortcut hotkey 매크로 macro 야간 모드 night 음량 볼륨 volume'};
  function filter(){
    const q=find.value.trim().toLowerCase();
    let count=0;
@@ -171,5 +171,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('pref-general').addEventListener('click',()=>syncLogin());
  group('presets',tdText('프리셋'),tdEnglish?'Save, export and restore':'저장 · 내보내기 · 복원','#94edef',
    'M12 3l2.5 5.5L20 9l-4 4 1 6-5-2.8L7 19l1-6-4-4 5.5-.5Z',[]);
+ group('updates',tdEnglish?'Updates':'업데이트',tdEnglish?'Version and downloads':'버전 확인 · 다운로드','#86e6db',
+   'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',[]);
+ window.mountUpdates(window.PrefHub.panel('updates'),{
+   mobile:false,current:'0.23.0',t:(ko,en)=>tdEnglish?en:ko,notify:toast,badges:[$('pref-updates'),$('options')]
+ });
  show(null);filter();
 });

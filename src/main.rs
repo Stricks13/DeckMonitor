@@ -1,4 +1,5 @@
 #![windows_subsystem="windows"]
+mod update_core;mod updates;
 mod engine_load;
 mod audio;mod gpu;mod telemetry;mod collector;mod thermal;
 mod cursor;
@@ -206,6 +207,7 @@ fn companion_publish(deck: serde_json::Value, theme: serde_json::Value,
     companion::publish(deck, theme, actions)
 }
 fn main(){
+ updates::wait_for_previous();
  #[link(name="kernel32")]
  extern "system" { fn GetUserDefaultUILanguage() -> u16; }
  // No arguments or pointers. Mask out the sublanguage bits of the Windows LANGID.
@@ -231,5 +233,5 @@ fn main(){
    let app=window.app_handle();
    if tray::enabled(app){api.prevent_close();let _=window.hide();}
   }
- }).invoke_handler(tauri::generate_handler![audio::audio_list,audio::audio_set,audio::audio_output,audio::audio_master,window_toggle,window_state,window_always_on_top,hotkeys::hotkeys_set,window_save,window_minimize,tray::tray_prefs_get,tray::tray_prefs_set,obs::obs_config_get,obs::obs_config_set,obs::obs_password_get,window_drag,window_resize_to,telemetry::extended,startup::login_start,gpu::gpu_usage,usage::usage,targets::choose_target,targets::launch_target,targets::save_targets,cursor::touch_cursor,cursor::cursor_enabled,act,quit,screen,music,verified,wall::background,wall::pick_background,wall::reset_background,companion_status,companion_set_enabled,companion_pairing,companion_revoke,companion_permissions,companion_publish]).run(tauri::generate_context!()).expect("DeckMonitor");
+ }).invoke_handler(tauri::generate_handler![updates::update_request,audio::audio_list,audio::audio_set,audio::audio_output,audio::audio_master,window_toggle,window_state,window_always_on_top,hotkeys::hotkeys_set,window_save,window_minimize,tray::tray_prefs_get,tray::tray_prefs_set,obs::obs_config_get,obs::obs_config_set,obs::obs_password_get,window_drag,window_resize_to,telemetry::extended,startup::login_start,gpu::gpu_usage,usage::usage,targets::choose_target,targets::launch_target,targets::save_targets,cursor::touch_cursor,cursor::cursor_enabled,act,quit,screen,music,verified,wall::background,wall::pick_background,wall::reset_background,companion_status,companion_set_enabled,companion_pairing,companion_revoke,companion_permissions,companion_publish]).run(tauri::generate_context!()).expect("DeckMonitor");
 }

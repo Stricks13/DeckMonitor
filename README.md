@@ -16,6 +16,10 @@ Select **Windows x64 · ZIP** or **Android · APK** at the top of the latest rel
 
 The Windows dashboard also works on its own. Choose English or Korean in Settings. If you use login startup, register the new executable after moving it.
 
+## Automatic updates
+
+Install the first updater-enabled build manually. Use **Settings → Updates** for daily GitHub checks or **Check now**. Automatic downloads are optional. Save your edits before confirming a Windows restart. Android also offers **App updates** on the pairing screen and requires system installation approval. [Update and recovery guide](docs/updates.md)
+
 ## Build your Windows deck
 
 ### Find a setting
@@ -123,6 +127,7 @@ npx playwright install chromium
 node tests/settings-regression.cjs
 node tests/review-regression.cjs
 node tests/placement.cjs
+node tests/updates.cjs
 ```
 
 The Windows executable is in `target/release/`. See the [Android build and test guide](mobile/README.md) for the Gradle project. The APK must be signed with your own key for installation.

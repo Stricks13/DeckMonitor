@@ -15,9 +15,11 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
+      - run: cargo test --locked --manifest-path tests/server/Cargo.toml
       - run: cargo build --locked --manifest-path tests/server/Cargo.toml
       - run: python3 tests/companion-flow.py
       - run: python3 tests/companion-flow.py --legacy
+      - run: node tests/updates.cjs
       - run: node tests/settings-regression.cjs
       - run: node tests/review-regression.cjs
       - name: Check layouts, QR, mobile settings and reconnect

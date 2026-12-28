@@ -34,3 +34,7 @@ fn main(){
     companion::set_enabled(false,None,false);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[cfg(test)]
+#[path="../../../src/update_core.rs"]
+mod update_core;

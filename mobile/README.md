@@ -6,6 +6,9 @@ Android 앱은 `android/`의 Gradle 프로젝트로 빌드합니다. Android Act
 
 ## 사용
 
+- PC 연결 전에는 **앱 업데이트**, 연결 후에는 **설정 → 업데이트**에서 확인합니다. 설치 시 Android의 승인이 필요합니다. 자동 다운로드는 기본으로 꺼져 있습니다.
+- Android 빌드는 저장소 루트의 `ui/updates.js`와 `updates/android.pub`를 Gradle로 가져옵니다. 빌드할 때 저장소 전체를 유지하세요. [배포 서명과 설치 안내](../docs/updates.md)
+
 - Android 7 이상, 최신 Android System WebView를 권장합니다. 기기에서 **DeckMonitor**를 실행하고 데모 모드로 화면을 확인하세요.
 - 첫 연결 화면과 설정에서 한국어·영어를 선택할 수 있습니다. **설정 → 테마 · 버튼 스타일**에서 버튼 배경 불투명도와 흐림을 따로 조절하세요.
 - PC 설정 → 모바일 연결 · QR에서 서버를 켜고 새 QR을 표시합니다. 같은 네트워크에서 QR 스캔을 눌러 카메라 권한을 허용합니다.

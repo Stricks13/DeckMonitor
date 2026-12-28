@@ -7,10 +7,10 @@ android {
         applicationId 'local.deckmonitor.mobile.recovery'
         minSdk 24
         targetSdk 34
-        versionCode 3012
-        versionName '0.4.1'
+        versionCode 3013
+        versionName '0.5.0'
     }
-    sourceSets.main.assets.srcDirs=['../ui','src/main/assets']
+    sourceSets.main.assets.srcDirs=['../ui','src/main/assets',layout.buildDirectory.dir('generated/deckUpdates')]
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
@@ -20,3 +20,10 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.3'
     implementation 'com.squareup.okhttp3:okhttp:3.14.9'
 }
+
+def updateAssets = tasks.register('copyUpdateAssets', Sync) {
+    from('../../ui/updates.js')
+    from('../../updates/android.pub')
+    into(layout.buildDirectory.dir('generated/deckUpdates'))
+}
+tasks.named('preBuild').configure { dependsOn(updateAssets) }

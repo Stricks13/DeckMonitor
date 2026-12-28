@@ -721,9 +721,10 @@ dependencies = [
 
 [[package]]
 name = "deckmonitor"
-version = "0.22.2"
+version = "0.23.0"
 dependencies = [
  "base64 0.21.7",
+ "flate2",
  "if-addrs",
  "mdns-sd",
  "open",
@@ -731,6 +732,7 @@ dependencies = [
  "qrcode",
  "rcgen",
  "rfd",
+ "ring",
  "rustls",
  "serde_json",
  "sha2 0.10.9",
@@ -740,6 +742,7 @@ dependencies = [
  "uuid",
  "windows",
  "windows-core",
+ "windows-sys 0.61.2",
  "winreg",
 ]
 

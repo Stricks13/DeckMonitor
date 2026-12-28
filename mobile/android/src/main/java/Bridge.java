@@ -26,7 +26,11 @@ public final class Bridge {
     volatile OkHttpClient client;
     volatile String endpoint;
     volatile String token;
-    Bridge(Activity a, WebView w){activity=a; web=w;}
+    private final AppUpdates updates;
+    Bridge(Activity a, WebView w){activity=a; web=w;updates=new AppUpdates(this);}
+    @JavascriptInterface public void updateRequest(int id,String action,String version){
+        updates.request(id,action,version);
+    }
     @JavascriptInterface public String language(){return Launcher.language(activity);}
     @JavascriptInterface public String languageChoice(){
         return activity.getSharedPreferences("display",0).getString("language","auto");
@@ -250,5 +254,5 @@ public final class Bridge {
         if(client!=null){client.dispatcher().cancelAll();client.connectionPool().evictAll();}
         socket=null;client=null;
     }
-    void close(){destroyed=true;disconnect();}
+    void close(){destroyed=true;updates.close();disconnect();}
 }

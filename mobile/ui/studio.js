@@ -645,6 +645,29 @@ refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주�
  general.before(lang);
  const immediate=insert(scroll,'<div class="clockQuick"></div>');immediate.append($("#clockBtn"),clockStatus);
  const categories=[devices,theme,arrangement,wall,clock,immediate,general,lang,powerTools,profile,backup];
+ if(window.mountUpdates&&native?.updateRequest){
+   const card=group(t("업데이트","Updates"),"download");
+   categories.push(card);
+   const offline=document.createElement("details");
+   offline.className="card glass prefs";offline.style.marginTop="14px";
+   const summary=document.createElement("summary");
+   summary.textContent=t("앱 업데이트","App updates");
+   offline.append(summary);
+   $("#demoBtn").after(offline);
+   const panel=window.mountUpdates(card,{
+     mobile:true,current:"0.5.0",t,notify:toast,
+     badges:[summary,card.querySelector("summary"),$('[data-nav="settings"]')]
+   });
+   for(const view of [card,offline]){
+     view.addEventListener("toggle",()=>{
+       if(view.open){
+         (view===card?offline:card).open=false;
+         view.append(panel);
+         if(view===offline)requestAnimationFrame(()=>view.scrollIntoView({block:"start"}));
+       }else if(view===offline)card.append(panel);
+     });
+   }
+ }
  scroll.append(...categories,message,$("#diag"));
  $("#addPcBtn").textContent=t("PC 추가 · QR 스캔","Add PC · QR scan");
  const jump=(card)=>{
@@ -661,7 +684,7 @@ refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주�
    if(q&&!previous)previous=categories.map(c=>c.open);
    let found=false;
    categories.forEach((card,i)=>{
-     const extra=card===devices?"qr 페어링 pairing 스캔 scan ip 포트 port":card===arrangement?"음량 volume":card===theme?"blur opacity 불투명도":card===powerTools?"wol 전원 wake":"";
+     const extra=card.contains(document.querySelector(".dmUpdates"))?"버전 업데이트 다운로드 update version download github":card===devices?"qr 페어링 pairing 스캔 scan ip 포트 port":card===arrangement?"음량 volume":card===theme?"blur opacity 불투명도":card===powerTools?"wol 전원 wake":"";
      const matches=!q||extra.includes(q)||card.textContent.toLowerCase().includes(q);
      card.hidden=!matches;found||=matches;
      if(card.tagName==="DETAILS"&&previous)card.open=q?matches:previous[i];

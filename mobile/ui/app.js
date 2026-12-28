@@ -382,7 +382,7 @@ function statusLine(msg){
   $("#retryBar").hidden=ready||!currentPc?.token||!!ws;
   $("#retryBar2").hidden=$("#retryBar").hidden;
   if(!ready&&currentPc?.lastSuccess)msg+=" · "+localText("마지막 연결 ","Last connected ")+new Date(currentPc.lastSuccess).toLocaleString();
-  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.4.1 · "+msg;
+  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.5.0 · "+msg;
 }
 function connect(pc, remaining=[], fallback=null){
   if(!pc.token&&!pc.pairingCode){toast(tr("첫 연결은 PC에서 QR을 표시한 뒤 스캔하세요"));return;}
@@ -404,7 +404,7 @@ function connect(pc, remaining=[], fallback=null){
   s.onopen=()=>{
     if(ws!==s)return;
     opened=true;
-    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:settings.deviceName||"DeckMonitor Android",appVersion:"0.4.1"});
+    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:settings.deviceName||"DeckMonitor Android",appVersion:"0.5.0"});
   };
   s.onmessage=e=>{
     if(ws!==s)return;
@@ -795,4 +795,4 @@ setTimeout(()=>{
   const last=pcs.find(p=>p.id===lastId);
   if(!$("#manual").open&&!currentPc&&!demo&&settings.autoReconnect&&last?.pin&&last.token&&native)retrySaved(last);
 },250);
-$("#diag").textContent = native?"DeckMonitor 0.4.1":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");
+$("#diag").textContent = native?"DeckMonitor 0.5.0":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");
