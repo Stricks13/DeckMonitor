@@ -1,0 +1,2 @@
+e0cbfc75127bc44c94d65f6045e0581e8831a418bc0aafc2afa45701d705979e  DeckMonitor-0.22.2-win64.zip
+4806d246d59485357e572d282c15ee43f7c0b594dbb042ee23befacdff8079c7  DeckMonitor-0.4.1-android.apk
