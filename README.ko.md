@@ -10,7 +10,7 @@ Windows 보조 모니터나 남는 안드로이드 기기를 PC 제어판으로 
 
 [설정 개편과 업데이트·복구 안내](docs/upgrade.ko.md)
 
-최신 릴리스 상단에서 PC용 **Windows x64 · ZIP** 또는 휴대전화용 **Android · APK**를 선택하세요. 하단의 Source code는 개발용입니다.
+최신 릴리스 상단에서 PC용 **Windows x64 · ZIP** 또는 휴대전화용 **Android · APK**를 선택하세요. 하단의 **Assets**를 펼쳐 `-win64.zip` 또는 `-android.apk`로 끝나는 파일을 받아도 됩니다. 두 파일의 검증 값은 SHA-256 파일에 있습니다. **Source code**는 개발용입니다.
 
 1. **Windows x64** — 기존 버전을 트레이에서 종료한 뒤 ZIP 전체를 새 폴더에 풉니다. 같은 폴더에 `WebView2Loader.dll`이 있는지 확인하고 `DeckMonitor.exe`를 실행하세요. Microsoft Edge WebView2 Runtime이 필요합니다. Windows 실행 파일에는 코드 서명이 없습니다.
 2. **Android** — Android 7 이상 기기에 APK를 설치하세요. 최신 Android System WebView를 권장합니다. APK는 테스트 키로 서명했습니다. **데모 모드로 둘러보기**를 누르면 PC 없이 화면을 확인할 수 있습니다.

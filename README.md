@@ -8,7 +8,7 @@ Turn a Windows touchscreen into a control panel, or use a spare Android phone to
 
 ## Get started
 
-Select **Windows x64 · ZIP** or **Android · APK** at the top of the latest release. The source archives under Assets are for developers.
+Select **Windows x64 · ZIP** or **Android · APK** at the top of the latest release. You can also expand **Assets** and choose the file ending in `-win64.zip` or `-android.apk`. The SHA-256 file lets you verify both downloads. The two **Source code** archives are for developers.
 
 1. **Windows x64** — Quit any previous copy from the tray. Extract the whole ZIP and run the DeckMonitor executable in the same folder as `WebView2Loader.dll`. Microsoft Edge WebView2 Runtime is required. The Windows executable is unsigned.
 2. **Android** — Install the APK on Android 7 or newer with an up-to-date Android System WebView. The APK is signed with a test key. The app follows the device language by default. Choose English or Korean on the connection screen or in Settings. Tap **Explore demo mode** to explore without a PC.

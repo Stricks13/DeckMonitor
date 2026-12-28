@@ -1,0 +1,55 @@
+name: Attach verified downloads
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag (e.g. v0.23.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-assets-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    if: github.repository == 'Stricks13/DeckMonitor' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            updates
+      - name: Fetch published metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
+      - name: Verify signature and file hashes
+        run: python3 scripts/release-assets.py "$TAG" "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/downloads"
+      - name: Attach missing files and verify GitHub digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/downloads/*)
+          if (( ${#files[@]} )); then
+            gh release upload "$TAG" "${files[@]}"
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > "$RUNNER_TEMP/after.json"
+          python3 scripts/release-assets.py "$TAG" "$RUNNER_TEMP/after.json" --verify
