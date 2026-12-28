@@ -10,9 +10,9 @@ Turn a Windows touchscreen into a control panel, or use a spare Android phone to
 
 Select **Windows x64 · ZIP** or **Android · APK** at the top of the latest release. The source archives under Assets are for developers.
 
-1. **Windows x64** — Quit any previous copy from the tray. Extract the whole ZIP and run the DeckMonitor executable in the same folder as `WebView2Loader.dll`. Microsoft Edge WebView2 Runtime is required. The Windows preview is unsigned.
-2. **Android** — Install the APK on Android 7 or newer with an up-to-date Android System WebView. The app follows the device language by default. Choose English or Korean on the connection screen or in Settings. Tap **Explore demo mode** to explore without a PC.
-3. **Pair** — On a trusted local network, open the PC settings, find **모바일 연결 · QR** and start the server to show a QR code. Tap **Scan QR code** on the phone. The one-time code expires after two minutes. Keep the PC app running.
+1. **Windows x64** — Quit any previous copy from the tray. Extract the whole ZIP and run the DeckMonitor executable in the same folder as `WebView2Loader.dll`. Microsoft Edge WebView2 Runtime is required. The Windows executable is unsigned.
+2. **Android** — Install the APK on Android 7 or newer with an up-to-date Android System WebView. The APK is signed with a test key. The app follows the device language by default. Choose English or Korean on the connection screen or in Settings. Tap **Explore demo mode** to explore without a PC.
+3. **Pair** — On a trusted local network, open the PC settings, find **Mobile & QR** and start the server to show a QR code. Tap **Scan QR code** on the phone. The one-time code expires after two minutes. Keep the PC app running.
 
 The Windows dashboard also works on its own. Choose English or Korean in Settings. If you use login startup, register the new executable after moving it.
 
@@ -21,6 +21,8 @@ The Windows dashboard also works on its own. Choose English or Korean in Setting
 ### Find a setting
 
 Search for **blur**, **QR** or **hotkey**. Wide windows keep the category list beside the controls. In compact windows use the back arrow to return to categories. Sensors, the settings button and mobile pairing each have their own page.
+
+![Adjusting default button opacity and blur in Design settings](docs/settings-en.jpg)
 
 ### Choose a layout
 
@@ -46,7 +48,11 @@ Classic has eight dock slots and twelve buttons per folder. Put your editor and 
 
 ### Customize widgets and wallpaper
 
-Open the home layout editor under **Settings → Design**. Drag widgets to move them or resize them using their handles. Scale the dashboard from 70% to 100% in 5% increments without changing Windows display scaling.
+Open **Settings → Design → Edit layout**. Drag widgets to move them or resize them using their handles. Scale the dashboard from 70% to 100% in 5% increments without changing Windows display scaling.
+
+In the [layout editor](docs/placement-en.jpg), a red outline marks an occupied spot. Releasing there returns the widget to its starting point. Press **Esc** to cancel a drag or **Ctrl+Z** to undo the last change while editing Classic.
+
+If widgets already overlap in Classic, choose **Separate widgets**, review the result and select **Save**. The other layouts save panel positions on drop. Short, narrow or portrait, and standard windows each keep their own arrangement.
 
 Add a sensor card, world clock or note. Select a card to change its metric, colors and graph. Apply the design, then save the layout in the top bar to keep it across restarts.
 
@@ -97,7 +103,6 @@ Android backups include layout, wallpaper framing, icons and app switching rules
 
 - Use **Wake** on a saved PC card to send a Wake-on-LAN packet. **Address** opens the stored address and port for editing.
 - Set **This device name** on Android to identify the phone on the PC after it reconnects. **Remove device** on the PC revokes its access.
-
 - To forget a PC, select **Remove** on the connection screen or under **Settings → Saved PCs**. Check the name and address before confirming. This stops automatic reconnection on this phone. To revoke access, also remove the phone on the PC. Pair again using a fresh QR code.
 - The QR code pins the PC certificate. Keep legacy plaintext compatibility off. Scan only a code displayed on your own PC.
 - Use a trusted private network. The default TCP port is **47821**. Do not forward it to the internet. If the PC address changes, retry discovery or enter the current IP and port under **Enter IP address and port**.
@@ -116,6 +121,8 @@ npm test
 npm run test:home
 npx playwright install chromium
 node tests/settings-regression.cjs
+node tests/review-regression.cjs
+node tests/placement.cjs
 ```
 
 The Windows executable is in `target/release/`. See the [Android build and test guide](mobile/README.md) for the Gradle project. The APK must be signed with your own key for installation.
