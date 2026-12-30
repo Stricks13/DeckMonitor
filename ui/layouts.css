@@ -1567,3 +1567,16 @@ body[data-size] .lx-switcher-card .lx-switcher-grid{
 .lx-drop-preview.blocked{border-color:#ff876e;background:#e54c4036}
 .lx-el-toolbar{max-height:calc(100vh - 20px);overflow:auto;touch-action:pan-y}
 .lx-el-undo:disabled{opacity:.45;cursor:default}
+
+#settings #connectionTools{margin-top:14px;padding:11px 14px;border:1px solid #adceeb38;border-radius:14px;min-width:0;overflow-wrap:anywhere}
+#connectionTools summary{cursor:pointer;font-size:16px;font-weight:650}
+#connectionTools p{font-size:14px;line-height:1.55;margin:8px 0}
+#connectionTools .firewallRow{padding:14px 0;border-top:1px solid #adceeb38}
+#settings #connectionTools button{max-width:100%;margin:3px 6px 3px 0;font-size:14px;white-space:normal}
+#settings #connectionTools button:disabled{opacity:.5;cursor:default}
+#settings #connectionTools [hidden]{display:none!important}
+#settings #connectionTools :is(input,textarea){display:block;padding:9px 10px;margin:8px 0;width:100%;max-width:310px;border-radius:10px;border:1px solid #ffffff45;color:white;background:#09182b;box-sizing:border-box}
+#settings #connectionTools textarea{height:140px;font-size:13px;max-width:none}
+#settings #connectionTools #networkMessage{font-weight:600}
+
+#connectionTools .connectionActions{display:flex;flex-wrap:wrap;gap:4px}

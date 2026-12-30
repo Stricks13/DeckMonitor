@@ -50,12 +50,25 @@ struct Inner {
     deck: Value,
     theme: Value,
     actions: HashMap<String, Value>,
+    listener: Option<TcpListener>,
     running: bool,
     legacy: bool, pin: Option<String>, generation:u64,
     error: Option<String>,
     clients: HashMap<String, (uuid::Uuid,Sender<String>)>,
     mdns: Option<mdns_sd::ServiceDaemon>,
     advertised: Vec<String>, config_ready: bool,
+}
+// Only fixed event codes and relative time, never peer addresses, credentials
+// or OS error messages. Keep one small buffer in memory for the support view.
+static EVENTS: OnceLock<Mutex<std::collections::VecDeque<(Instant,&'static str)>>> = OnceLock::new();
+fn connection_event(code:&'static str) {
+    let mut events=EVENTS.get_or_init(Default::default).lock().unwrap();
+    if events.len()>=12 {events.pop_front();}
+    events.push_back((Instant::now(),code));
+}
+fn recent_events()->Vec<Value>{
+    EVENTS.get_or_init(Default::default).lock().unwrap().iter()
+        .map(|(at,code)|json!({"seconds":at.elapsed().as_secs(),"event":code})).collect()
 }
 static STATE: OnceLock<Mutex<Inner>> = OnceLock::new();
 fn state() -> &'static Mutex<Inner> {
@@ -66,7 +79,7 @@ fn initial_state()->Inner {
         dir: PathBuf::new(), hooks: Hooks::default(), enabled: false, port: 47821,
         pc_id: String::new(), pc_name: "DeckMonitor PC".into(), devices: vec![],
         pairing: None, deck: default_deck(), theme: default_theme(),
-        actions: HashMap::new(), running: false, legacy:false, pin:None,generation:0,error: None,
+        actions: HashMap::new(), listener:None, running: false, legacy:false, pin:None,generation:0,error: None,
         clients: HashMap::new(), mdns: None, advertised: vec![], config_ready:false,
     }
 }
@@ -115,12 +128,14 @@ fn save(inner:&mut Inner)->bool {
     // If replacement failed (e.g. full volume), quarantine an older grant
     // whenever the directory still permits a rename.
     let _=std::fs::rename(config_path(&inner.dir),inner.dir.join("companion.failed"));
+    inner.listener=None;
     inner.running=false;
     inner.enabled=false;
     inner.pairing=None;
     inner.generation+=1;
     inner.clients.clear();
     stop_mdns(inner);
+    connection_event("SAVE_FAILED");
     inner.error=Some("연결 설정 저장 실패 · 서버를 중지했습니다. 저장 공간과 권한을 확인한 뒤 재시작 전에 다시 저장하세요.".into());
     false
 }
@@ -153,7 +168,8 @@ pub fn init(dir: PathBuf, pc_name: String, hooks: Hooks) {
 
 pub fn status() -> Value {
     let inner = state().lock().unwrap();
-    json!({"configReady":inner.config_ready,"enabled":inner.enabled,"running":inner.running,"legacy":inner.legacy,"pairing":inner.pairing.as_ref().is_some_and(|(_,t)|*t>Instant::now()),"port":inner.port,
+    json!({"mdns":inner.mdns.is_some(),"events":recent_events(),"version":env!("CARGO_PKG_VERSION"),
+        "configReady":inner.config_ready,"enabled":inner.enabled,"running":inner.running,"legacy":inner.legacy,"pairing":inner.pairing.as_ref().is_some_and(|(_,t)|*t>Instant::now()),"port":inner.port,
         "pcId":inner.pc_id,"pcName":inner.pc_name,"error":inner.error,
         "hosts":lan_hosts(),"connected":inner.clients.len(),
         "devices":inner.devices.iter().map(|d| json!({"id":d["id"],"name":d["name"],
@@ -167,7 +183,7 @@ pub fn set_enabled(enabled: bool, port: Option<u16>, legacy:bool) -> Value {
     if !inner.running && enabled { inner.pin=None;inner.legacy=legacy; if let Some(p) = port { if p >= 1024 { inner.port = p; } } }
     inner.enabled = enabled;
     if enabled && !inner.running { start_locked(&mut inner);inner.enabled=inner.running; }
-    if !enabled { inner.generation+=1; inner.pin=None; inner.pairing=None;inner.error=None;inner.legacy=false; inner.running = false; stop_mdns(&mut inner); inner.clients.clear(); }
+    if !enabled { inner.listener=None; inner.generation+=1; inner.pin=None; inner.pairing=None;inner.error=None;inner.legacy=false; inner.running = false; stop_mdns(&mut inner); inner.clients.clear(); }
     save(&mut inner);
     drop(inner);
     status()
@@ -256,18 +272,27 @@ fn start_locked(inner: &mut Inner) {
     let config=if inner.legacy {None} else {
         match transport::identity(&inner.dir) {
             Ok((cfg,pin))=>{inner.pin=Some(pin);Some(cfg)}
-            Err(e)=>{inner.error=Some(format!("TLS 인증서 오류: {e}"));return}
+            Err(e)=>{connection_event("TLS_SETUP_FAILED");inner.error=Some(format!("TLS 인증서 오류: {e}"));return}
         }
     };
     match TcpListener::bind(("0.0.0.0", inner.port)) {
         Ok(listener) => {
             inner.running = true; inner.error = None;
-            let _ = listener.set_nonblocking(true);
-            let generation=inner.generation; std::thread::spawn(move || accept_loop(listener,config,generation));
+            if listener.set_nonblocking(true).is_err(){
+                inner.running=false;
+                inner.error=Some("PC 서버 초기화에 실패했어요.".to_owned());
+                connection_event("SOCKET_SETUP_FAILED");return
+            }
+            connection_event("LISTENING");
+            // Closing the server drops the socket synchronously, so switching
+            // off and back on need not wait for a sleeping worker to exit.
+            inner.listener=Some(listener);
+            let generation=inner.generation; std::thread::spawn(move || accept_loop(config,generation));
             start_mdns(inner,lan_hosts());
         }
         Err(e) => {
             inner.running = false;
+            connection_event("BIND_FAILED");
             inner.error = Some(format!("포트 {}를 열 수 없어요: {e}", inner.port));
         }
     }
@@ -280,17 +305,20 @@ fn start_mdns(inner: &mut Inner, hosts:Vec<String>) {
         let props = [("v", "1"), ("name", inner.pc_name.as_str()), ("id", inner.pc_id.as_str()), ("pairing", "qr")];
         if let Ok(info) = mdns_sd::ServiceInfo::new(
             "_deckmonitor._tcp.local.", &format!("DeckMonitor-{}", &inner.pc_id[3..11]),
-            &format!("{}.local.", inner.pc_id), inner.advertised.as_slice(), inner.port, &props[..]) {
-            let _ = daemon.register(info);
-            inner.mdns = Some(daemon);
+            &format!("{}.local.", inner.pc_id.replace('_',"-")), inner.advertised.as_slice(), inner.port, &props[..]) {
+            if daemon.register(info).is_ok(){
+                inner.mdns = Some(daemon);return
+            }
         }
+        let _=daemon.shutdown();
     }
+    connection_event("DISCOVERY_FAILED");
 }
 fn stop_mdns(inner: &mut Inner) {
     if let Some(daemon) = inner.mdns.take() { let _ = daemon.shutdown(); }
 }
 
-fn accept_loop(listener: TcpListener, config:Option<transport::Config>, generation:u64) {
+fn accept_loop(config:Option<transport::Config>, generation:u64) {
     let mut next_refresh=Instant::now()+Duration::from_secs(10);
     loop {
         if Instant::now()>=next_refresh {
@@ -302,11 +330,13 @@ fn accept_loop(listener: TcpListener, config:Option<transport::Config>, generati
                 start_mdns(&mut inner,hosts);
             }
         }
-        {
+        let accepted={
             let inner = state().lock().unwrap();
             if !inner.running || inner.generation!=generation { return; }
-        }
-        match listener.accept() {
+            let Some(listener)=&inner.listener else{return};
+            listener.accept() // nonblocking; release the lock before handling or sleeping
+        };
+        match accepted {
             Ok((stream, peer)) => {
                 if !is_lan(peer.ip()) { continue; }
                 if config.is_none() && state().lock().unwrap().generation!=generation{return;}
@@ -389,9 +419,12 @@ fn handle_conn(raw: TcpStream,config:Option<transport::Config>,generation:u64) {
         return;
     }
     let Ok(control)=raw.try_clone() else{return};
-    let Ok((mut stream,head))=Transport::open(raw,config) else{return};
+    let Ok((mut stream,head))=Transport::open(raw,config) else{
+        connection_event("HANDSHAKE_FAILED");return
+    };
     if state().lock().unwrap().generation!=generation{return}
     if head.starts_with("GET /ws/v1 ") && head.to_ascii_lowercase().contains("upgrade: websocket") {
+        connection_event("WS_OPEN");
         handle_ws(stream,control,generation);
     } else if head.starts_with("GET /api/v1/background/file") {
         serve_background(&mut stream, &head);
@@ -493,6 +526,7 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
                 match try_pair(code, payload["deviceName"].as_str().unwrap_or("모바일")) {
                     Some((id, token)) => { paired_token = Some(token); id }
                     None => {
+                        connection_event("AUTH_DENIED");
                         let _ = ws.send(tungstenite::Message::Text(
                             ack(m["id"].as_str().unwrap_or(""), false,
                                 Some("인증에 실패했어요. PC에서 QR을 다시 만들어 페어링해 주세요.")).into()));
@@ -521,6 +555,7 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
         inner.clients.insert(device_id.clone(), (session,tx.clone()));
     }
     let _ = control.set_read_timeout(Some(Duration::from_millis(200)));
+    connection_event(if paired_token.is_some(){"PAIRED"}else{"RECONNECTED"});
     // Snapshots
     let (hello, deck, theme, dir) = {
         let inner = state().lock().unwrap();
@@ -617,7 +652,7 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
 }
 fn cleanup(device_id:&str,session:uuid::Uuid){
     let mut inner=state().lock().unwrap();
-    if inner.clients.get(device_id).map(|x|x.0)==Some(session){inner.clients.remove(device_id);}
+    if inner.clients.get(device_id).map(|x|x.0)==Some(session){inner.clients.remove(device_id);connection_event("DISCONNECTED");}
 }
 fn try_pair(code: &str, device_name: &str) -> Option<(String, String)> {
     if code.is_empty() { return None; }

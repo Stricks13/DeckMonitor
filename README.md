@@ -88,7 +88,8 @@ To control OBS, enable its WebSocket server and test the connection under **Sett
 - **Separate settings** — In the layout group, enable separate settings for this PC to copy the shared profile. Switch it off to return to shared settings. Export a separate profile before forgetting its PC. Copy framing and layout between orientations and undo the copy if needed.
 - **Stand test** — Compare the battery level and temperature, when available, at the start and end of a session. The reconnect count is local to this session.
 - **Screen style** — Open **Settings → Theme & buttons → Screen style**. Adjust opacity and blur separately for buttons and panels. To see the blur clearly, try a detailed photo with opacity at 50%.
-- **Edit buttons** — Tap the pencil, pick a button and move it or make it two columns wide. Choose a built-in icon or a photo. Tap the pencil again to finish.
+- **Edit buttons** — Tap the pencil. Hold and drag to reorder, or tap a button for width, icon and removal options. Use **Add button** for actions shared by your PC. Choose **Folders** to create or rename folders. Tap ✓ to finish.
+- **Mobile deck** — Adding or removing buttons creates a separate layout for this PC on this device. Switch to **Sync with PC** or resume your saved mobile deck from the edit bar. Actions removed on the PC cannot run. Mobile decks are excluded from display backups and are deleted when you forget the PC.
 - **Rotate** — Use the rotation button to change orientation. Configure rows, columns and the positions of sensors, playback and volume controls separately for portrait and landscape.
 - **Swipe** — Swipe the deck horizontally to switch folders. Swipe vertically over the track title to adjust PC volume.
 - **Personalize** — Follow the PC accent or choose a mobile theme and icon style. Import the PC wallpaper or pick a photo, GIF or video on the phone. Drag to reposition and pinch to zoom.
@@ -110,6 +111,9 @@ Android backups include layout, wallpaper framing, icons and app switching rules
 - To forget a PC, select **Remove** on the connection screen or under **Settings → Saved PCs**. Check the name and address before confirming. This stops automatic reconnection on this phone. To revoke access, also remove the phone on the PC. Pair again using a fresh QR code.
 - The QR code pins the PC certificate. Keep legacy plaintext compatibility off. Scan only a code displayed on your own PC.
 - Use a trusted private network. The default TCP port is **47821**. Do not forward it to the internet. If the PC address changes, retry discovery or enter the current IP and port under **Enter IP address and port**.
+- If your devices already connect, leave the firewall alone. **Settings → Mobile & QR → Connection diagnostics & firewall** checks the server and app-managed rules. A missing rule does not imply a block. Other Windows rules and Wi-Fi isolation may affect access.
+- If needed, approve a rule for the current executable and TCP port. Private access uses the local subnet. Public access requires one mobile IPv4 address. Rules persist after exit. Remove the public rule promptly because the address may be reassigned.
+- Android tries recently verified addresses and local discovery with the original certificate pin. Copy the diagnostic report on each device for troubleshooting. It excludes IP addresses, device names and credentials. Do not post QR codes or configuration files.
 - After a timeout, **Reconnect via Wi-Fi** opts this PC into a direct Wi-Fi connection outside the VPN where device policy allows it. Certificate checks still apply.
 - Sharing the foreground app name and allowing lock, sleep, restart or shutdown are separate per-device permissions. Both start off. Only grant power control to trusted devices. Save your work before using it.
 

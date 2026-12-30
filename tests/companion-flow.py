@@ -1,10 +1,14 @@
 import base64, hashlib, json, os, socket, struct, sys, urllib.request
 
-import subprocess, ssl, pathlib, http.client
+import subprocess, ssl, pathlib, http.client, tempfile
 server=None
 if len(sys.argv)==1 or sys.argv[1]=='--legacy':
     exe=pathlib.Path(__file__).parent/'server/target/debug/deckmonitor-flow'
-    server=subprocess.Popen([str(exe),*sys.argv[1:]],stdout=subprocess.PIPE,stdin=subprocess.PIPE,text=True)
+    temp=tempfile.TemporaryDirectory()
+    def launch():
+        args=sys.argv[1:] if len(sys.argv)>1 else ["--persist-fixture"]
+        return subprocess.Popen([str(exe.resolve()),*args],cwd=temp.name,stdout=subprocess.PIPE,stdin=subprocess.PIPE,text=True)
+    server=launch()
     pairing=json.loads(server.stdout.readline())
 else:
     pairing=json.loads(sys.argv[1])
@@ -131,6 +135,39 @@ send(s,{"v":1,"id":"reuse","type":"auth","payload":{"pairingCode":pairing["pairi
 assert Reader(s,buf).msg()["type"]=="error"
 s.close()
 if server:
+    def request(cmd):
+        server.stdin.write(cmd+"\n")
+        server.stdin.flush()
+        return server.stdout.readline().strip()
+    if pin:
+        server.stdin.write("stop\n");server.stdin.flush()
+        assert server.wait(timeout=5)==0
+        server=launch()
+        again=json.loads(server.stdout.readline())
+        assert again["pcId"]==pairing["pcId"] and again["tlsSha256"]==pin
+        sock,initial=connect()
+        send(sock,{"type":"auth","payload":{"token":token}})
+        assert "hello" in collect(Reader(sock,initial),["hello"])
+        sock.close()
+        print("Server process restart, persisted port, certificate and token OK")
+    assert request("toggle")=="toggled"
+    def login(payload):
+        sock,buf=connect()
+        reader=Reader(sock,buf)
+        send(sock,{"type":"auth","payload":payload})
+        reply=collect(reader,["hello","deck.snapshot"])
+        assert "hello" in reply
+        return sock,reader,reply
+    first,r1,_=login({"token":token})
+    second,r2,_=login({"pairingCode":json.loads(request("another"))["pairingCode"],"deviceName":"Tablet"})
+    for stream,reader in [(first,r1),(second,r2)]:
+        send(stream,{"type":"ping","payload":{"stamp":77}})
+        assert collect(reader,["pong"])["pong"]["payload"]["stamp"]==77
+    history=json.loads(request("events"))
+    assert len(history)<=12 and all(set(e)=={"seconds","event"} for e in history)
+    assert {"PAIRED","RECONNECTED","LISTENING"}.issubset({e["event"] for e in history})
+    first.close();second.close()
+    print("Immediate stop/start, simultaneous clients and redacted events OK")
     server.stdin.write(device+"\n");server.stdin.flush()
     assert server.stdout.readline().strip()=="revoked"
     assert background(token)[0]==401

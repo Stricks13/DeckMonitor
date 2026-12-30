@@ -13,6 +13,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
      localStorage.setItem("dm.last",JSON.stringify(saved.id));
    }
    window.DeckNative={
+     copyDiagnostics:text=>{window.report=text;return true},
      loadPairings:()=>sessionStorage.paired||"",
      savePairings:value=>{sessionStorage.paired=value;return true},
      open:(...a)=>calls.push(["default",...a]),openWifi:(...a)=>calls.push(["wifi",...a]),
@@ -26,7 +27,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  });
  await p.goto("http://127.0.0.1:8179/");
  await p.waitForFunction(()=>calls.length===1);
- await p.evaluate(()=>deckEvent("close",1,"NET-02A"));
+ assert(await p.isHidden("#copyError"));
+ await p.evaluate(()=>deckEvent("close",1,"NET-02A Desktop 192.168.25.18 secret"));
+ await p.click("#copyError");
+ const report=await p.evaluate(()=>window.report);
+ assert.match(report,/saved default TLS default-port open NET-02A/);
+ assert.doesNotMatch(report,/Desktop|192\.168|secret|pc_12345678|a{64}|b{64}/);
  await p.click("#routeBtn");
  assert.deepEqual(await p.evaluate(()=>calls[1]),["wifi",2,"192.168.25.18",47821,"a".repeat(64)]);
  assert.equal(await p.evaluate(()=>sent.length),0);
@@ -48,7 +54,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.waitForFunction(()=>calls.length===3);
  await p.evaluate(()=>{deckEvent("close",2,"late");success(3)});
  assert(await p.isVisible("#scr-deck"));
- await p.click("[data-nav=settings]");await p.click("#unpairBtn");await p.click("#confirmForget");
+ await p.click("[data-nav=settings]");await p.click("#copyConnection");
+ assert.match(await p.evaluate(()=>window.report),/PING-TIMEOUT/);
+ await p.evaluate(()=>DeckNative.copyDiagnostics=()=>false);
+ await p.click("#copyConnection");
+ assert.match(await p.locator("dialog[open] textarea").inputValue(),/PING-TIMEOUT/);
+ await p.click("dialog[open] button");
+ await p.click("#unpairBtn");await p.click("#confirmForget");
  await p.reload();await p.waitForTimeout(500);
  assert.equal(await p.evaluate(()=>calls.length),0);
  assert.deepEqual(errors,[]);console.log("Reopen, Wi-Fi opt-in, address migration, stale socket and removal OK");

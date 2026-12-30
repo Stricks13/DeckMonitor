@@ -7,7 +7,7 @@ const shotDir = process.argv[2] || '/tmp/dm-shots';
 fs.mkdirSync(shotDir, { recursive: true });
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM });
   const page = await browser.newPage({ viewport: { width: 760, height: 560 }, hasTouch: true });
   const errors = [];
   page.on('pageerror', e => { console.log('PAGEERROR', e.message); errors.push(e); });

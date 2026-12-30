@@ -18,13 +18,25 @@ class NativeSocket {
   }
 }
 window.deckEvent=(type,id,value)=>{
+  if(type==="discoveryFailed")return diagnostics.discoveryFailed();
+  if(type==="network")return recovery.network();
   if(type==="resume")return resumeConnection();
   if(type==="notice")return toast(tr(value));
   if(type==="qr")return pairFromQr(value);
   if(type==="found"){
     const item=JSON.parse(value);
     if(lan(item.host)&&Number.isInteger(item.port)&&item.port>=1024&&item.port<=65535){
+      const previous=foundPCs.get(item.id);
+      const addresses=Array.isArray(item.hosts)?item.hosts.filter(lan).map(host=>({host,port:item.port})):[];
+      if(previous&&Date.now()-previous.seen<20000)addresses.push(previous,...(previous.others||[]));
+      const seen=new Set([item.host+":"+item.port]);
+      item.others=addresses.filter(a=>{
+        const key=a.host+":"+a.port;
+        if(seen.has(key))return false;
+        seen.add(key);return true;
+      }).slice(0,3).map(({host,port})=>({host,port}));
       item.seen=Date.now();foundPCs.set(item.id||item.host,item);discover(false);
+      recovery.discovered(item.id);
     }
     return;
   }

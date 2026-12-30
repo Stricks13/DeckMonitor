@@ -31,6 +31,14 @@ public final class Bridge {
     @JavascriptInterface public void updateRequest(int id,String action,String version){
         updates.request(id,action,version);
     }
+    @JavascriptInterface public boolean copyDiagnostics(String report){
+        if(report==null || report.length()>4096 || !report.startsWith("DeckMonitor Android "))return false;
+        try{
+            android.content.ClipboardManager clipboard=activity.getSystemService(android.content.ClipboardManager.class);
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("DeckMonitor",report));
+            return true;
+        }catch(RuntimeException error){return false;}
+    }
     @JavascriptInterface public boolean composeFeedback(int index,boolean korean){
         String[] topics=korean ? new String[]{"오류 제보","기능 제안","일반 문의"}
                                : new String[]{"Bug report","Feature request","General inquiry"};
@@ -112,33 +120,92 @@ public final class Bridge {
             }catch(Exception e){event("notice",0,"MAC 주소와 네트워크를 확인하세요");}
         }).start();
     }
+    // Display only on the phone. Never include a local address in support data.
+    @JavascriptInterface public String wifiAddress(){
+        try{
+            ConnectivityManager cm=activity.getSystemService(ConnectivityManager.class);
+            for(Network net:cm.getAllNetworks()){
+                NetworkCapabilities caps=cm.getNetworkCapabilities(net);
+                if(caps==null||!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)||
+                   !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN))continue;
+                LinkProperties lp=cm.getLinkProperties(net);
+                if(lp==null)continue;
+                for(LinkAddress address:lp.getLinkAddresses()){
+                    InetAddress ip=address.getAddress();
+                    if(ip instanceof Inet4Address&&(ip.isSiteLocalAddress()||ip.isLinkLocalAddress()))return ip.getHostAddress();
+                }
+            }
+        }catch(RuntimeException ignored){}
+        return "";
+    }
+    private final ConnectivityManager.NetworkCallback networkChanges=new ConnectivityManager.NetworkCallback(){
+        @Override public void onAvailable(Network network){event("network",0,"");}
+        @Override public void onLost(Network network){event("network",0,"");}
+    };
+    void watchNetwork(){
+        try{
+            activity.getSystemService(ConnectivityManager.class).registerNetworkCallback(
+                new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),networkChanges);
+        }catch(RuntimeException ignored){} // WebView online/resume still work.
+    }
+
+    // Older Android releases can resolve only one service at a time.
+    private class Search implements NsdManager.DiscoveryListener {
+        final NsdManager manager=activity.getSystemService(NsdManager.class);
+        final Queue<NsdServiceInfo> queue=new ArrayDeque<>();
+        boolean resolving, stopped;
+        public void onStartDiscoveryFailed(String t,int c){event("discoveryFailed",0,"");finish();}
+        public void onStopDiscoveryFailed(String t,int c){}
+        public void onDiscoveryStarted(String t){}
+        public void onDiscoveryStopped(String t){}
+        public void onServiceLost(NsdServiceInfo s){}
+        public synchronized void onServiceFound(NsdServiceInfo s){
+            if(stopped || queue.size()>=16)return;
+            queue.add(s);
+            next();
+        }
+        synchronized void finish(){
+            if(stopped)return;
+            stopped=true;
+            queue.clear();
+            try{manager.stopServiceDiscovery(this);}catch(RuntimeException ignored){}
+        }
+        synchronized void next(){
+            if(stopped || destroyed || resolving || queue.isEmpty())return;
+            resolving=true;
+            try{
+                manager.resolveService(queue.remove(),new NsdManager.ResolveListener(){
+                    public void onResolveFailed(NsdServiceInfo s,int code){done(null);}
+                    public void onServiceResolved(NsdServiceInfo info){done(info);}
+                });
+            }catch(RuntimeException e){done(null);}
+        }
+        synchronized void done(NsdServiceInfo info){
+            resolving=false;
+            if(stopped || destroyed)return;
+            if(info!=null)try{
+                byte[] name=info.getAttributes().get("name");
+                byte[] identity=info.getAttributes().get("id");
+                List<InetAddress> ips=Build.VERSION.SDK_INT>=34?info.getHostAddresses():Collections.singletonList(info.getHost());
+                JSONArray hosts=new JSONArray();
+                for(InetAddress ip:ips)
+                    if(ip instanceof Inet4Address && (ip.isSiteLocalAddress()||ip.isLinkLocalAddress()))hosts.put(ip.getHostAddress());
+                if(hosts.length()>0)event("found",0,new JSONObject().put("id",identity==null?"":new String(identity,"UTF-8"))
+                    .put("host",hosts.getString(0)).put("hosts",hosts).put("port",info.getPort())
+                    .put("name",name==null?info.getServiceName():new String(name,"UTF-8")).toString());
+            }catch(Exception ignored){}
+            next();
+        }
+    }
+    private Search search;
     @JavascriptInterface public void discover(){
         ui(()->{
-            NsdManager n=(NsdManager)activity.getSystemService("servicediscovery");
-            NsdManager.DiscoveryListener listener=new NsdManager.DiscoveryListener(){
-                public void onStartDiscoveryFailed(String t,int c){}
-                public void onStopDiscoveryFailed(String t,int c){}
-                public void onDiscoveryStarted(String t){}
-                public void onDiscoveryStopped(String t){}
-                public void onServiceLost(NsdServiceInfo s){}
-                public void onServiceFound(NsdServiceInfo s){
-                    try{n.resolveService(s,new NsdManager.ResolveListener(){
-                        public void onResolveFailed(NsdServiceInfo s,int code){}
-                        public void onServiceResolved(NsdServiceInfo info){
-                            try{
-                                byte[] name=info.getAttributes().get("name");
-                                byte[] identity=info.getAttributes().get("id");
-                                event("found",0,new JSONObject().put("id",identity==null?"":new String(identity,"UTF-8")).put("host",info.getHost().getHostAddress())
-                                    .put("port",info.getPort()).put("name",name==null?info.getServiceName():new String(name,"UTF-8")).toString());
-                            }catch(Exception ignored){}
-                        }
-                    });}catch(Exception ignored){}
-                }
-            };
+            if(search!=null)search.finish();
             try{
-                n.discoverServices("_deckmonitor._tcp.",NsdManager.PROTOCOL_DNS_SD,listener);
-                new Handler(Looper.getMainLooper()).postDelayed(()->{try{n.stopServiceDiscovery(listener);}catch(Exception ignored){}},4000);
-            }catch(Exception e){event("notice",0,"PC 검색을 사용할 수 없어요. QR로 연결하세요.");}
+                Search current=search=new Search();
+                current.manager.discoverServices("_deckmonitor._tcp.",NsdManager.PROTOCOL_DNS_SD,current);
+                new Handler(Looper.getMainLooper()).postDelayed(current::finish,4000);
+            }catch(Exception e){event("discoveryFailed",0,"");}
         });
     }
     // A QR scan supplies the full SHA-256 digest of the PC's leaf certificate.
@@ -267,5 +334,12 @@ public final class Bridge {
         if(client!=null){client.dispatcher().cancelAll();client.connectionPool().evictAll();}
         socket=null;client=null;
     }
-    void close(){destroyed=true;updates.close();disconnect();}
+    void close(){
+        destroyed=true;
+        if(search!=null)search.finish();
+        try{activity.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(networkChanges);}
+        catch(RuntimeException ignored){}
+        updates.close();
+        disconnect();
+    }
 }

@@ -57,13 +57,14 @@ public class Launcher extends Activity implements Bridge.CameraHost {
                 }
             });
             bridge=new Bridge(this,web);
+            bridge.watchNetwork();
             web.addJavascriptInterface(bridge,"DeckNative");
             web.setWebViewClient(new WebViewClient(){
                 @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                     String url=r.getUrl().toString();
                     try {
-                        for(String f:new String[]{"index.html","app.js","updates.js","feedback.js","language.js","native.js","symbols.js","studio.js","studio.css","bay.png"}){
+                        for(String f:new String[]{"index.html","app.js","diagnostics.js","recovery.js","mobile-deck.js","updates.js","feedback.js","language.js","native.js","symbols.js","studio.js","studio.css","bay.png"}){
                             if(url.equals("https://deck.invalid/"+f))
                                 return new WebResourceResponse(f.endsWith("png")?"image/png":f.endsWith("js")?"application/javascript":f.endsWith("css")?"text/css":"text/html","UTF-8",getAssets().open(f));
                         }
@@ -72,7 +73,7 @@ public class Launcher extends Activity implements Bridge.CameraHost {
                     return new WebResourceResponse("text/plain","UTF-8",404,"Unavailable",null,null);
                 }
                 @Override public void onPageFinished(WebView v,String url){
-                    v.evaluateJavascript("typeof window.deckEvent==='function' && typeof document.getElementById('demoBtn').onclick==='function'",
+                    v.evaluateJavascript("typeof diagnostics==='object' && typeof recovery==='object' && typeof mobileDeck==='object' && typeof window.deckEvent==='function' && typeof document.getElementById('demoBtn').onclick==='function'",
                         ready->{if(!"true".equals(ready)&&!isDestroyed())notice(("ko".equals(Launcher.language(Launcher.this))?"화면 초기화 실패 · WebView 호환성을 확인하세요.":"Screen initialization failed. Check WebView compatibility."),true);});
                 }
                 @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){

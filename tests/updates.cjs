@@ -30,7 +30,7 @@ const fs=require('node:fs'), path=require('node:path');
     };
     const update=async(action,v)=>{
      requests.push(action);
-     const version=mobile?'0.5.1':'0.23.1';
+     const version=mobile?'0.5.3':'0.23.2';
      if(action!=='check'&&v!==version)throw 'stale';
      if(answer==='signature')throw answer;
      const state=action==='check'?answer:action==='download'?'ready':mobile?'permission':'restarting';

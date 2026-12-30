@@ -78,6 +78,7 @@
       <label class="compLegacy"><input type="checkbox" id="compLegacy"> ${tdText('구버전 호환 (암호화 없음 · 개인망 전용)')}</label>
       <div id="compDevices"></div>`;
     panel.prepend(section);
+    const displayConnection=window.mountConnectionTools(section,invoke);
     const modal=document.createElement('dialog');
     modal.id='compQr';
     modal.setAttribute('aria-labelledby','compQrTitle');
@@ -109,6 +110,7 @@
     function displayStatus(next){
         if(!next)throw Error(tdEnglish?'Unavailable':'상태 확인 불가');
         status=next;
+        displayConnection(next);
         $('retryConfig').hidden=!status.error?.startsWith('연결 설정 저장 실패');
         $('compToggle').setAttribute('aria-checked', String(!!status.enabled));
         $('compToggle').textContent = status.enabled ? tdText('서버 끄기') : tdText('서버 켜기');

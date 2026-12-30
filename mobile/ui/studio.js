@@ -97,7 +97,7 @@ field(arrangement,"sensor",tr("센서"),"select",{top:tr("위"),bottom:tr("아�
 field(arrangement,"media",tr("미디어"),"select",{top:tr("위"),bottom:tr("아래"),hide:tr("숨김")},true);
 field(arrangement,"volume",tr("볼륨"),"select",{auto:tr("자동"),left:tr("왼쪽"),right:tr("오른쪽"),bottom:tr("아래"),hide:tr("숨김")},true);
 field(arrangement,"gestures",tr("밀어서 폴더 · 볼륨 조절"),"checkbox");
-insert(arrangement,'<p class="sub">' + tr("덱 상단 연필로 버튼 순서 · 너비 · 아이콘을 바꿔요. 덱을 좌우로 밀면 폴더가 바뀌고, 재생 제목을 위아래로 밀면 볼륨이 조절돼요.") + '</p>');
+insert(arrangement,'<p class="sub">' + localText("덱 상단 연필을 누르면 버튼 추가, 폴더 관리, PC 동기화가 보여요. 버튼을 눌러 빼거나 길게 눌러 이동하세요. 모바일 덱은 이 기기에만 저장됩니다.","Tap the pencil to add buttons, manage folders or sync with PC. Tap a button to remove it or hold to move. The mobile deck stays on this device.") + '</p>');
 const individual=insert(arrangement,'<label class="setrow">'+localText("이 PC만 별도 설정","Separate settings for this PC")+'<input type="checkbox" id="pcProfile"></label>').lastChild;
 controls.push(()=>{individual.disabled=!profileKey();individual.checked=prefsKey!=="studio"});
 individual.onchange=()=>{
@@ -186,6 +186,7 @@ function paint(){
  root.style.setProperty("--light-panel","rgba(255,255,255,"+prefs.panelOpacity/100+")");
 }
 function ordered(arr){
+ if(mobileDeck.split())return arr;
  const order=layout().order;
  const rank=id=>order.includes(id)?order.indexOf(id):Infinity;
  return [...arr].sort((a,b)=>rank(a.id)-rank(b.id));
@@ -201,19 +202,20 @@ function drawIcon(el,b){
 }
 const sheet=insert(body,'<dialog id="sheet"></dialog>');
 function openSheet(title){
- sheet.replaceChildren();insert(sheet,"<h3></h3>").textContent=title;
+ delete sheet.dataset.deckEdit;sheet.replaceChildren();sheet.scrollTop=0;insert(sheet,"<h3></h3>").textContent=title;
  button(sheet,"cancel",tr("닫기"),()=>sheet.close());
  sheet.showModal();
 }
 function editTile(b){
  const l=layout(),ids=ordered(deck.folders[activeFolder].buttons).map(x=>x.id);
  openSheet(b.label);
+ sheet.dataset.deckEdit="1";
+ button(sheet,"removeTile",localText("모바일 덱에서 빼기","Remove from mobile deck"),()=>mobileDeck.remove(b));
  const end=()=>{save();renderDeck();sheet.close()};
  for(const [step,title] of [[-1,tr("앞으로")],[1,tr("뒤로")]]){
    const i=ids.indexOf(b.id);
    button(sheet,"step"+step,title,()=>{
-     ids.splice(i,1);ids.splice(i+step,0,b.id);
-     l.order=l.order.filter(id=>!ids.includes(id)).concat(ids);end();
+     mobileDeck.move(b.id,i+step);
    }).disabled=!ids[i+step];
  }
  button(sheet,"wide",l.wide.includes(b.id)?tr("한 칸으로"):tr("두 칸으로"),()=>{
@@ -239,7 +241,8 @@ function editTile(b){
 }
 $("#edit").onclick=()=>{
  editing=!editing;$("#edit").classList.toggle("active",editing);
- toast(editing?tr("편집할 버튼을 누르세요 · 연필로 완료"):tr("편집 완료"));
+ renderDeck();
+ toast(editing?localText("눌러서 편집 · 길게 눌러 이동 · ✓ 완료","Tap to edit · Hold to move · ✓ Done"):tr("편집 완료"));
 };
 $("#rotate").onclick=()=>{
  openSheet(tr("화면 방향"));
@@ -253,7 +256,7 @@ $("#buttonGrid").addEventListener("touchend",e=>{
  if(!gesture||editing||!prefs.gestures)return;
  const dx=e.changedTouches[0].clientX-gesture.clientX,dy=e.changedTouches[0].clientY-gesture.clientY;
  if(Math.abs(dx)>Math.max(60,Math.abs(dy)*2)){
-   const n=deck.folders.length;activeFolder=(activeFolder+(dx>0?-1:1)+n)%n;renderDeck();
+   const n=deck.folders.length;if(!n)return;activeFolder=(activeFolder+(dx>0?-1:1)+n)%n;renderDeck();
  }
  gesture=null;
 });
@@ -623,6 +626,11 @@ refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주�
  alias.onchange=()=>{settings.deviceName=alias.value.trim();saveSettings();toast(t("다음 연결부터 PC에 표시됩니다","Shown on the PC from the next connection"))};
  search.placeholder=t("설정 검색","Search settings");search.ariaLabel=search.placeholder;
  const message=insert(scroll,'<p hidden class="sub">'+t("일치하는 설정이 없어요","No settings found")+'</p>');
+ const copyLabel=t("연결 진단 정보 복사","Copy connection diagnostics");
+ $("#copyError").textContent=copyLabel;
+ $("#copyError").onclick=diagnostics.copy;
+ button(devices,"copyConnection",copyLabel,diagnostics.copy);
+ insert(devices,'<p class="sub"></p>').textContent=t("이번 실행의 최근 연결 기록만 복사합니다. IP, 기기 이름, 인증 정보는 제외하며 자동 전송하지 않습니다.","Copies recent events from this session only. No IP, device names or credentials. Nothing is sent automatically.");
  const labels={
   editMac:t("MAC 주소 변경 · 삭제","Edit or clear MAC address"),
   retryNow:t("지금 재시도","Retry now"),retryStop:t("재시도 중지","Stop retrying"),
@@ -660,7 +668,7 @@ refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주�
    offline.append(summary);
    $("#demoBtn").after(offline);
    const panel=window.mountUpdates(card,{
-     mobile:true,current:"0.5.0",t,notify:toast,
+     mobile:true,current:"0.5.2",t,notify:toast,
      badges:[summary,card.querySelector("summary"),$('[data-nav="settings"]')]
    });
    for(const view of [card,offline]){

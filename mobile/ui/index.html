@@ -118,6 +118,8 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
       <button class="qrwrap" id="qrBtn"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><span class="scanline"></span><span style="font-size:44px">▦</span><b style="position:absolute;bottom:24px;font-size:14px">QR 스캔</b></button>
       <label class="compat"><input id="legacy" type="checkbox"> 구버전 PC 호환 · 암호화 없음</label>
       <div id="linkStatus" role="status"></div>
+      <p id="networkAdvice" hidden></p>
+      <button class="ghost" data-copy-error hidden id="copyError"></button>
       <div id="retryBar" hidden><button class="ghost" id="retryNow"></button><button class="ghost" id="retryStop"></button></div>
       <div id="routeChoice" hidden>
         <button class="ghost" id="routeBtn"></button>
@@ -148,6 +150,9 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
       <span style="margin-left:auto" class="connstat" id="connStat">연결됨</span>
     </div>
     <div class="tools"><div class="tabs" id="folderTabs"></div><button id="edit" aria-label="버튼 편집"></button><button id="rotate" aria-label="방향 변경"></button><button id="lock" aria-label="터치 잠금"></button></div>
+    <div id="deckEditBar" hidden>
+      <button id="deckMode"></button><button id="addTile"></button><button id="manageFolders"></button>
+    </div>
     <div id="deckWrap">
       <div id="deckMain">
         <div class="grid" id="buttonGrid"></div>
@@ -235,6 +240,6 @@ nav{margin-top:5px;padding:3px}nav button{padding:5px}
 <div id="toast"></div>
 <script src="language.js"></script>
 <script src="native.js"></script>
-<script src="symbols.js"></script><script src="app.js"></script><script src="feedback.js"></script><script src="updates.js"></script><script src="studio.js"></script>
+<script src="symbols.js"></script><script src="diagnostics.js"></script><script src="recovery.js"></script><script src="app.js"></script><script src="feedback.js"></script><script src="updates.js"></script><script src="mobile-deck.js"></script><script src="studio.js"></script>
 </body>
 </html>
