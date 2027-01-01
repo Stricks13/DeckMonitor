@@ -202,7 +202,7 @@ function drawIcon(el,b){
 }
 const sheet=insert(body,'<dialog id="sheet"></dialog>');
 function openSheet(title){
- delete sheet.dataset.deckEdit;sheet.replaceChildren();sheet.scrollTop=0;insert(sheet,"<h3></h3>").textContent=title;
+ delete sheet.dataset.timer;delete sheet.dataset.deckEdit;sheet.replaceChildren();sheet.scrollTop=0;insert(sheet,"<h3></h3>").textContent=title;
  button(sheet,"cancel",tr("닫기"),()=>sheet.close());
  sheet.showModal();
 }
@@ -301,9 +301,13 @@ function hold(el,fn){
 button($("#wolBtn").parentNode,"power",tr("PC 잠금 · 전원 제어"),()=>{
  const session=ws;
  openSheet(tr("PC 전원 제어"));
+ if(sensors.sleepTimer?.action||sensors.sleepTimer?.executing){
+   insert(sheet,'<p class="sub"></p>').textContent=localText("다른 전원 동작은 취침 타이머를 먼저 취소하세요.","Cancel the sleep timer before using other power actions.");
+ }
  insert(sheet,'<p class="sub">' + tr("저장하지 않은 작업을 잃을 수 있어요. 실행할 버튼을 1.8초 동안 누르세요.") + '</p>');
  for(const [action,name] of Object.entries({lock:tr("잠금"),sleep:tr("절전"),restart:tr("재시작"),shutdown:tr("종료하기")})){
    const b=button(sheet,"do-"+action,name,null);
+   if(action!=="lock" && (sensors.sleepTimer?.action || sensors.sleepTimer?.executing)) b.disabled=true;
    hold(b,()=>{
      if(sheet.open&&session===ws&&ready&&currentPc?.pin&&sensors.powerAllowed)send("power",{action});
      sheet.close();
@@ -643,7 +647,9 @@ refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주�
  theme.addEventListener("input",showSource);theme.addEventListener("click",showSource);
  window.addEventListener("pc-color",showSource);showSource();
  const powerTools=group(t("PC 켜기 · 전원","Wake & power"),"power");
- powerTools.append($("#wolBtn"),$("#editMac"),$("#power"),devices.querySelector("p.sub"));
+ const timerSettings=button(powerTools,"sleepSettings",t("취침 타이머","Sleep timer"),null);
+ timerSettings.disabled=true;
+ powerTools.append($("#wolBtn"),$("#editMac"),$("#power"),timerSettings,devices.querySelector("p.sub"));
  devices.append($("#unpairBtn"));
  const fold=card=>{
    const el=group(card.querySelector("h3").textContent,card===wallpaper?"gallery":"options");
@@ -668,7 +674,7 @@ refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주�
    offline.append(summary);
    $("#demoBtn").after(offline);
    const panel=window.mountUpdates(card,{
-     mobile:true,current:"0.5.2",t,notify:toast,
+     mobile:true,current:"0.6.0",t,notify:toast,
      badges:[summary,card.querySelector("summary"),$('[data-nav="settings"]')]
    });
    for(const view of [card,offline]){
@@ -697,7 +703,7 @@ refresh();setWall(null,true).catch(()=>toast(tr("배경을 다시 선택해 주�
    if(q&&!previous)previous=categories.map(c=>c.open);
    let found=false;
    categories.forEach((card,i)=>{
-     const extra=card.contains(document.querySelector(".dmUpdates"))?"버전 업데이트 다운로드 update version download github":card===devices?"qr 페어링 pairing 스캔 scan ip 포트 port":card===arrangement?"음량 volume":card===theme?"blur opacity 불투명도":card===powerTools?"wol 전원 wake":"";
+     const extra=card.contains(document.querySelector(".dmUpdates"))?"버전 업데이트 다운로드 update version download github":card===devices?"qr 페어링 pairing 스캔 scan ip 포트 port":card===arrangement?"음량 volume":card===theme?"blur opacity 불투명도":card===powerTools?"wol 전원 wake 취침 타이머 예약 종료 절전 sleep timer shutdown":"";
      const matches=!q||extra.includes(q)||card.textContent.toLowerCase().includes(q);
      card.hidden=!matches;found||=matches;
      if(card.tagName==="DETAILS"&&previous)card.open=q?matches:previous[i];

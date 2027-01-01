@@ -1,5 +1,7 @@
 #[path="../../../src/companion.rs"] mod companion;
 use serde_json::json;
+use std::sync::atomic::{AtomicUsize, Ordering};
+static MOCK_SHUTDOWNS: AtomicUsize = AtomicUsize::new(0);
 fn main(){
     // The restart test runs both processes in one fresh, temporary directory.
     let persistent=std::env::args().any(|x|x=="--persist-fixture");
@@ -10,7 +12,12 @@ fn main(){
     std::fs::write(dir.join("test.svg"),"<svg/>").unwrap();
     std::fs::write(dir.join("wall.txt"),dir.join("test.svg").to_str().unwrap()).unwrap();
     let mut hooks=companion::Hooks::default();
-    hooks.power=|action|if action=="test-only"{Ok(())}else{Err("mock".into())};
+    // This test executable has no platform power module.
+    hooks.power=|action|match action {
+        "test-only"=>Ok(()),
+        "shutdown"=>{MOCK_SHUTDOWNS.fetch_add(1,Ordering::SeqCst);Ok(())},
+        _=>Err("mock".into()),
+    };
     hooks.foreground=||"sample".into();
     hooks.audio_master_set=|v,_|Ok(json!({"master":v.unwrap() as f64/100.}));
     companion::init(dir.clone(),"Test".into(),hooks);
@@ -39,6 +46,21 @@ fn main(){
         if line.trim()=="solid"{
             companion::publish(json!(null),json!({"wall":{"kind":"solid","color":"#294762"}}),Default::default());
             println!("solid");line.clear();continue
+        }
+        if line.trim()=="shutdown-count" {
+            println!("{}",MOCK_SHUTDOWNS.load(Ordering::SeqCst));line.clear();continue
+        }
+        if line.trim()=="timer" {
+            println!("{}",companion::timer::status());line.clear();continue
+        }
+        if line.trim()=="try-exit" {
+            let ok=companion::timer::prepare_exit();
+            if ok {companion::timer::abort_exit();}
+            println!("{ok}");line.clear();continue
+        }
+        if let Some(id)=line.trim().strip_prefix("ungrant "){
+            companion::permissions(id,false,true);
+            println!("removed");line.clear();continue
         }
         if let Some(id)=line.trim().strip_prefix("grant "){
             companion::permissions(id,true,true);

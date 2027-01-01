@@ -96,6 +96,17 @@ To control OBS, enable its WebSocket server and test the connection under **Sett
 - **Dock the phone** — Open the clock while charging or after an idle period with the app in the foreground. Hiding the clock wallpaper pauses video playback. Tap to return.
 - **Switch folders automatically** — Allow foreground app sharing on the PC. Under **Switch by active PC app**, enter a rule such as `chrome.exe=Work` to open the Work folder when Chrome is active. Match the actual folder name and use one rule per line.
 
+### Schedule PC shutdown or sleep
+
+1. Use a secure connection. On the PC, grant power control to the trusted device in **Settings → Mobile & QR**.
+2. Tap the moon on the Android deck or open **Settings → Wake & power → Sleep timer**. If the shortcut is missing, check the permission and update both apps.
+3. Choose **Shutdown** or **Sleep**. Select 15, 30, 60, 90 or 120 minutes, or enter 1–1440 minutes. Save your work and hold the start button for 1.8 seconds.
+4. Tap the countdown on the deck or clock to add 10 or 30 minutes or tap **Cancel timer** once. You can also cancel from the PC dashboard or system tray.
+
+There is one timer per PC. Only the phone that created it can edit it remotely. The timer continues on the PC when you close the phone app, lose Wi-Fi or hide the PC app in the tray. Reconnecting restores the countdown. If a cancellation is unconfirmed, check on the PC. Cancellation ends once the power request is committed to Windows.
+
+Cancel before quitting or installing an update on the PC. Disabling the mobile server or revoking the initiating device or its power permission clears the timer. A restart clears it too. A deadline missed during suspend or a long stall near the deadline is skipped. Unsaved work can block shutdown. Timers managed by other tools or batch files remain separate and cannot be cancelled from DeckMonitor.
+
 ## Back up your settings
 
 Export a settings backup under **Presets** on Windows to save folders, buttons, themes and layout designs. Reconnect local programs and files and re-enter the OBS password after moving to another PC.

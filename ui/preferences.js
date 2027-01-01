@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  group('updates',tdEnglish?'Updates':'업데이트',tdEnglish?'Version and downloads':'버전 확인 · 다운로드','#86e6db',
    'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',[]);
  window.mountUpdates(window.PrefHub.panel('updates'),{
-   mobile:false,current:'0.23.1',t:(ko,en)=>tdEnglish?en:ko,notify:toast,badges:[$('pref-updates'),$('options')]
+   mobile:false,current:'0.24.0',t:(ko,en)=>tdEnglish?en:ko,notify:toast,badges:[$('pref-updates'),$('options')]
  });
  show(null);filter();
 });

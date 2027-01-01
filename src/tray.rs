@@ -2,7 +2,7 @@
 // the window, right-click menu for layouts/window mode/settings/quit.
 // The app keeps running while hidden so global hotkeys, sensors and the
 // future mobile-companion server stay alive in the background.
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{OnceLock, atomic::{AtomicBool, AtomicU64, Ordering}};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -14,10 +14,12 @@ pub struct TrayState {
     // mobile companion needs the PC side alive in the background.
     // Turning it off in settings restores taskbar minimize / real close.
     minimize_to_tray: AtomicBool,
+    timer_item: OnceLock<MenuItem<tauri::Wry>>,
+    timer_revision: AtomicU64,
 }
 impl Default for TrayState {
     fn default() -> Self {
-        Self { minimize_to_tray: AtomicBool::new(true) }
+        Self { minimize_to_tray: AtomicBool::new(true), timer_item: OnceLock::new(), timer_revision: AtomicU64::new(0) }
     }
 }
 
@@ -81,6 +83,39 @@ fn korean() -> bool {
     (unsafe { GetUserDefaultUILanguage() } & 0x03ff) == 0x12
 }
 
+pub fn show_timer_notice(app: &AppHandle) {
+    show_window(app);
+    let _ = app.emit("sleep-timer-exit", crate::companion::timer::status());
+}
+
+pub fn timer_changed(app: &AppHandle, snapshot: serde_json::Value) {
+    // Never wait for the native menu from the thread that owns the deadline.
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let _ = handle.emit("sleep-timer", &snapshot);
+        let state = handle.state::<TrayState>();
+        let Some(item) = state.timer_item.get() else { return };
+        let ko = korean();
+        let remaining = snapshot["remainingMs"].as_u64();
+        let text = if let Some(ms) = remaining {
+            let secs = ms.div_ceil(1000);
+            let label = match (ko, snapshot["action"] == "sleep") {
+                (true, true) => "예약 절전 취소",
+                (true, false) => "예약 종료 취소",
+                (false, true) => "Cancel scheduled sleep",
+                (false, false) => "Cancel scheduled shutdown",
+            };
+            format!("{} · {:02}:{:02}:{:02}", label, secs/3600, secs/60%60, secs%60)
+        } else {
+            if ko { "취침 타이머 꺼짐" } else { "Sleep timer off" }.to_string()
+        };
+        if item.set_text(text).is_ok() {
+            state.timer_revision.store(snapshot["revision"].as_u64().unwrap_or(0), Ordering::Relaxed);
+            let _ = item.set_enabled(remaining.is_some());
+        }
+    });
+}
+
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     load(app);
     let ko = korean();
@@ -100,12 +135,15 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             &item("layout:compact", "컴팩트 덱", "Compact Deck")?,
         ],
     )?;
+    let timer = MenuItem::with_id(app, "cancel-timer", t("취침 타이머 꺼짐","Sleep timer off"), false, None::<&str>)?;
+    let _ = app.state::<TrayState>().timer_item.set(timer.clone());
     let menu = Menu::with_items(
         app,
         &[
             &item("open", "열기", "Open")?,
             &layouts,
             &item("toggle-window", "전체화면 / 창모드", "Fullscreen / Windowed")?,
+            &timer,
             &item("settings", "설정", "Settings")?,
             &PredefinedMenuItem::separator(app)?,
             &item("quit", "종료", "Quit")?,
@@ -119,7 +157,11 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             let id = event.id().as_ref();
             match id {
                 "open" => show_window(app),
-                "quit" => app.exit(0),
+                "quit" => crate::request_quit(app),
+                "cancel-timer" => {
+                    let rev = app.state::<TrayState>().timer_revision.load(Ordering::Relaxed);
+                    if !crate::companion::timer::cancel(rev) { show_window(app); }
+                },
                 _ => {
                     show_window(app);
                     let _ = app.emit("tray-action", id.to_string());

@@ -144,7 +144,7 @@
             const permissions=document.createElement('div');
             permissions.style.cssText='display:flex;flex-wrap:wrap;gap:12px;font-size:13px;padding:6px 0 14px';
             const inputs={};
-            for(const [key,text] of [['foreground',tdText('활성 앱 이름 공유')],['power',tdText('잠금 · 절전 · 재시작 · 종료 허용')]]){
+            for(const [key,text] of [['foreground',tdText('활성 앱 이름 공유')],['power',tdText('잠금 · 절전 · 재시작 · 종료 · 취침 타이머 허용')]]){
               const field=document.createElement('label'), box=inputs[key]=document.createElement('input');
               box.type='checkbox'; box.checked=!!d[key];
               field.append(box,' '+text); permissions.append(field);

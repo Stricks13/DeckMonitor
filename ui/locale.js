@@ -487,7 +487,7 @@ Object.assign(tdWords,{
   " · 연결 중": " · Connected",
   "연결 해제": "Revoke access",
   "활성 앱 이름 공유": "Share active app name",
-  "잠금 · 절전 · 재시작 · 종료 허용": "Allow lock, sleep, restart and shutdown",
+  "잠금 · 절전 · 재시작 · 종료 · 취침 타이머 허용": "Allow lock, sleep, restart, shutdown and sleep timers",
   "이 기기가 PC를 종료하거나 재시작할 수 있어요. 저장하지 않은 작업을 잃을 수 있습니다. 허용할까요?": "Allow this device to restart or shut down this PC? Unsaved changes may be lost.",
   "서버 상태 확인 실패 · ": "Could not check server · ",
   "포트는 1024~65535 사이로 입력하세요.": "Enter a port from 1024 to 65535.",

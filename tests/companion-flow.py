@@ -82,6 +82,14 @@ assert "권한" in collect(r,["error"])["error"]["payload"]["message"]
 send(s,{"id":"echo","type":"ping","payload":{"stamp":123}})
 assert collect(r,["pong"])["pong"]["payload"]["stamp"]==123
 if server:
+    def timer(stream, reader, **payload):
+        send(stream,{"id":"timer-test","type":"power.timer","payload":payload})
+        result=collect(reader,["power.timer.result"])["power.timer.result"]
+        assert result["id"]=="timer-test"
+        return result["payload"]
+    schedule=dict(op="start",minutes=15,action="shutdown",revision=0)
+    assert "sleepTimer" not in got["sensors.changed"]["payload"]
+    assert timer(s,r,**schedule)["code"]=="permission"
     server.stdin.write("grant "+device+"\n");server.stdin.flush()
     assert server.stdout.readline().strip()=="granted"
     send(s,{"id":"mock","type":"power","payload":{"action":"test-only"}})
@@ -92,6 +100,13 @@ if server:
         if sample["powerAllowed"]==bool(pin):break
     assert sample["powerAllowed"]==bool(pin)
     assert sample.get("foreground")==("sample" if pin else None)
+    assert got["hello"]["payload"]["sleepTimer"]==bool(pin)
+    if pin:
+        assert timer(s,r,**schedule)["state"]["revision"]==1
+        assert timer(s,r,**schedule)["code"]=="stale"
+        assert timer(s,r,op="extend",revision=1,minutes=10)["state"]["totalMs"]==25*60000
+    else:
+        assert timer(s,r,**schedule)["code"]=="permission"
     print("mock per-device permissions OK")
 # 3. button press + arbitrary rejected
 send(s,{"v":1,"id":"b1","type":"button.press","payload":{"buttonId":"기본:0:steam"}})
@@ -113,6 +128,13 @@ if server:
     send(s,{"v":1,"type":"client.view","payload":{"view":"clock"}})
     sample=collect(r,["sensors.changed"])
     assert "sensors.changed" in sample
+    if pin:
+        active=sample["sensors.changed"]["payload"]["sleepTimer"]
+        assert active["mine"] and active["revision"]==2 and 0<active["remainingMs"]<=25*60000
+        assert timer(s,r,op="cancel",revision=1)["code"]=="stale"
+        assert timer(s,r,op="cancel",revision=2)["state"]["outcome"]=="cancelled"
+        assert timer(s,r,op="start",revision=3,minutes=1,action="sleep")["ok"]
+        print("Timer persists through disconnection and resyncs in clock view OK")
     send(s,{"v":1,"type":"client.view","payload":{"view":"active"}})
     assert "audio.changed" in collect(r,["audio.changed"])
 def background(auth):
@@ -150,23 +172,56 @@ if server:
         assert "hello" in collect(Reader(sock,initial),["hello"])
         sock.close()
         print("Server process restart, persisted port, certificate and token OK")
+    assert json.loads(request("timer"))["revision"]==0
     assert request("toggle")=="toggled"
     def login(payload):
         sock,buf=connect()
         reader=Reader(sock,buf)
         send(sock,{"type":"auth","payload":payload})
-        reply=collect(reader,["hello","deck.snapshot"])
+        reply=collect(reader,["hello","deck.snapshot"]+(["paired"] if "pairingCode" in payload else []))
         assert "hello" in reply
         return sock,reader,reply
     first,r1,_=login({"token":token})
-    second,r2,_=login({"pairingCode":json.loads(request("another"))["pairingCode"],"deviceName":"Tablet"})
+    second,r2,tablet=login({"pairingCode":json.loads(request("another"))["pairingCode"],"deviceName":"Tablet"})
     for stream,reader in [(first,r1),(second,r2)]:
         send(stream,{"type":"ping","payload":{"stamp":77}})
         assert collect(reader,["pong"])["pong"]["payload"]["stamp"]==77
+    if pin:
+        tablet_id=tablet["paired"]["payload"]["deviceId"]
+        assert request("grant "+tablet_id)=="granted"
+        assert timer(first,r1,**schedule)["ok"]
+        assert request("try-exit")=="false"
+        assert timer(second,r2,op="cancel",revision=1)["code"]=="owner"
+        assert request("ungrant "+device)=="removed"
+        assert json.loads(request("timer"))["outcome"]=="revoked"
+        assert request("try-exit")=="true"
+        assert timer(first,r1,**schedule)["code"]=="permission"
+        assert timer(second,r2,op="start",revision=2,minutes=30,action="sleep")["ok"]
+        assert request(tablet_id)=="revoked"
+        assert not json.loads(request("timer")).get("action")
+        print("Exit guard, two clients, permission withdrawal and timer revocation OK")
     history=json.loads(request("events"))
     assert len(history)<=12 and all(set(e)=={"seconds","event"} for e in history)
     assert {"PAIRED","RECONNECTED","LISTENING"}.issubset({e["event"] for e in history})
     first.close();second.close()
+    if pin and os.getenv("DM_TIMER_WALL_TEST")=="1":
+        # This path only runs with the local, non-Windows mock power hook.
+        import time
+        assert request("grant "+device)=="granted"
+        stream,reader,_=login({"token":token})
+        revision=json.loads(request("timer"))["revision"]
+        before=time.monotonic()
+        assert timer(stream,reader,op="start",revision=revision,minutes=1,action="shutdown")["ok"]
+        stream.close()
+        time.sleep(55)
+        assert request("shutdown-count")=="0"
+        while time.monotonic()-before<67 and request("shutdown-count")=="0":
+            time.sleep(.25)
+        assert 59.95<=time.monotonic()-before<67
+        time.sleep(1)
+        assert request("shutdown-count")=="1"
+        assert json.loads(request("timer"))["outcome"]=="sent"
+        print("Real 60-second countdown, offline phone, exactly one mock shutdown OK")
     print("Immediate stop/start, simultaneous clients and redacted events OK")
     server.stdin.write(device+"\n");server.stdin.flush()
     assert server.stdout.readline().strip()=="revoked"

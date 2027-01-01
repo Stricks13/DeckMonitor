@@ -5,6 +5,8 @@
 // phone never sends paths or commands, the PC decides what an ID does.
 #[path="companion_transport.rs"]
 mod transport;
+#[path="sleep_timer.rs"]
+pub mod timer;
 use transport::Transport;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -24,6 +26,7 @@ pub struct Hooks {
     pub audio_output_set: fn(&str) -> Result<(), String>,
     pub media_snapshot: fn() -> Value,
     pub media_control: fn(&str) -> Result<(), String>,
+    pub timer_changed: fn(Value),
     pub power:fn(&str)->Result<(),String>, pub foreground:fn()->String,
     pub sensors: fn() -> Value,
 }
@@ -34,13 +37,14 @@ impl Default for Hooks {
         Self { execute: stub_ok, audio_snapshot: stub_val,
             audio_master_set: |_, _| Ok(json!({})), audio_app_set: |_, _| Ok(()),
             audio_output_set: |_| Ok(()), media_snapshot: stub_val,
-            media_control: |_| Ok(()), power: |_| Err("disabled".into()), foreground:String::new, sensors: stub_val }
+            media_control: |_| Ok(()), timer_changed: |_| {}, power: |_| Err("disabled".into()), foreground:String::new, sensors: stub_val }
     }
 }
 
 struct Inner {
     dir: PathBuf,
     hooks: Hooks,
+    timer: timer::Timer,
     enabled: bool,
     port: u16,
     pc_id: String,
@@ -76,7 +80,7 @@ fn state() -> &'static Mutex<Inner> {
 }
 fn initial_state()->Inner {
     Inner {
-        dir: PathBuf::new(), hooks: Hooks::default(), enabled: false, port: 47821,
+        dir: PathBuf::new(), hooks: Hooks::default(), timer: Default::default(), enabled: false, port: 47821,
         pc_id: String::new(), pc_name: "DeckMonitor PC".into(), devices: vec![],
         pairing: None, deck: default_deck(), theme: default_theme(),
         actions: HashMap::new(), listener:None, running: false, legacy:false, pin:None,generation:0,error: None,
@@ -128,6 +132,7 @@ fn save(inner:&mut Inner)->bool {
     // If replacement failed (e.g. full volume), quarantine an older grant
     // whenever the directory still permits a rename.
     let _=std::fs::rename(config_path(&inner.dir),inner.dir.join("companion.failed"));
+    inner.timer.invalidate(None);
     inner.listener=None;
     inner.running=false;
     inner.enabled=false;
@@ -183,7 +188,7 @@ pub fn set_enabled(enabled: bool, port: Option<u16>, legacy:bool) -> Value {
     if !inner.running && enabled { inner.pin=None;inner.legacy=legacy; if let Some(p) = port { if p >= 1024 { inner.port = p; } } }
     inner.enabled = enabled;
     if enabled && !inner.running { start_locked(&mut inner);inner.enabled=inner.running; }
-    if !enabled { inner.listener=None; inner.generation+=1; inner.pin=None; inner.pairing=None;inner.error=None;inner.legacy=false; inner.running = false; stop_mdns(&mut inner); inner.clients.clear(); }
+    if !enabled { inner.timer.invalidate(None); inner.listener=None; inner.generation+=1; inner.pin=None; inner.pairing=None;inner.error=None;inner.legacy=false; inner.running = false; stop_mdns(&mut inner); inner.clients.clear(); }
     save(&mut inner);
     drop(inner);
     status()
@@ -226,6 +231,7 @@ pub fn permissions(id:&str,power:bool,foreground:bool) {
     if let Some(d)=inner.devices.iter_mut().find(|d|d["id"]==id && d["legacy"]==false){
         d["power"]=json!(power);
         d["foreground"]=json!(foreground);
+        if !power { inner.timer.invalidate(Some(id)); }
         save(&mut inner);
     }
 }
@@ -236,6 +242,7 @@ pub fn device_revoke(id: &str) -> Value {
     let mut inner = state().lock().unwrap();
     inner.devices.retain(|d| d["id"].as_str() != Some(id));
     inner.clients.remove(id);
+    inner.timer.invalidate(Some(id));
     save(&mut inner);
     drop(inner);
     status()
@@ -559,7 +566,7 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
     // Snapshots
     let (hello, deck, theme, dir) = {
         let inner = state().lock().unwrap();
-        (json!({"name":inner.pc_name,"pcId":inner.pc_id,"appVersion":env!("CARGO_PKG_VERSION"),"protocol":1,"viewUpdates":true}),
+        (json!({"name":inner.pc_name,"pcId":inner.pc_id,"appVersion":env!("CARGO_PKG_VERSION"),"protocol":1,"viewUpdates":true,"sleepTimer":!inner.legacy}),
          inner.deck.clone(), inner.theme.clone(),
          inner.dir.clone())
     };
@@ -613,7 +620,9 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
             };
             let (power,foreground,query)={
                 let i=state().lock().unwrap();
-                (allowed(&i,&device_id,"power"),allowed(&i,&device_id,"foreground"),i.hooks.foreground)
+                let power=allowed(&i,&device_id,"power");
+                if power { sample["sleepTimer"]=i.timer.snapshot(Some(&device_id)); }
+                (power,allowed(&i,&device_id,"foreground"),i.hooks.foreground)
             };
             sample["powerAllowed"]=json!(power);
             if foreground {sample["foreground"]=json!(query());}
@@ -635,7 +644,7 @@ fn handle_ws(stream: Transport,control:TcpStream,generation:u64) {
                         continue;
                     }
                 }
-                if let Some(reply) = handle_message(&t,&device_id,&wall_tx) {
+                if let Some(reply) = handle_message(&t,&device_id,session,&wall_tx) {
                     if !send(&mut ws, reply) { break; }
                 }
             }
@@ -669,7 +678,7 @@ fn try_pair(code: &str, device_name: &str) -> Option<(String, String)> {
     Some((id, token))
 }
 
-fn handle_message(text: &str,device:&str,wall:&std::sync::mpsc::SyncSender<()>) -> Option<String> {
+fn handle_message(text: &str,device:&str,session:uuid::Uuid,wall:&std::sync::mpsc::SyncSender<()>) -> Option<String> {
     let m: Value = serde_json::from_str(text).ok()?;
     let id = m["id"].as_str().unwrap_or("").to_string();
     let p = &m["payload"];
@@ -712,13 +721,14 @@ fn handle_message(text: &str,device:&str,wall:&std::sync::mpsc::SyncSender<()>) 
                 let _=wall.try_send(());
                 Ok(None)
             }
+            "power.timer" => {
+                let result = timer::request(device, session, p)
+                    .map(|state| json!({"ok":true,"state":state}))
+                    .unwrap_or_else(|code| json!({"ok":false,"code":code}));
+                Ok(Some(json!({"v":1,"type":"power.timer.result","id":id,"ts":now_ms(),"payload":result}).to_string()))
+            }
             "power" => {
-                let run={
-                    let i=state().lock().unwrap();
-                    if !allowed(&i,device,"power") {return Err("PC에서 전원 권한을 허용해 주세요".into());}
-                    i.hooks.power
-                };
-                run(p["action"].as_str().unwrap_or(""))?;
+                timer::power(device,session,p["action"].as_str().unwrap_or(""))?;
                 Ok(None)
             }
             "ping" => Ok(Some(msg("pong", json!({"stamp":p["stamp"].as_u64()})))),

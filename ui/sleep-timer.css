@@ -1,0 +1,19 @@
+#pcSleepTimer[hidden],#pcSleepTimer button[hidden]{display:none!important}
+#pcSleepTimer:not([hidden]){
+  position:fixed;z-index:2147483600;top:10px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:12px;width:max-content;max-width:94vw;
+  padding:5px 6px 5px 15px;border-radius:22px;color:#f8fbff;background:#101c30f7;
+  border:1px solid #9fe6da77;box-shadow:0 4px 20px #0004;pointer-events:auto;
+  font:600 14px/1.35 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums
+}
+#pcSleepTimer.soon{border-color:#ffb495;color:#ffcfaf;background:#401f28}
+#pcSleepTimer button:not([hidden]){
+  color:#0b2030;background:#93e9d7;font:inherit;min-height:32px;width:auto;margin:0;
+  padding:6px 12px;white-space:nowrap;border-radius:18px;border:0;cursor:pointer
+}
+#pcSleepTimer.soon button{background:#ffcfaf}
+body>#pcSleepTimer:not([hidden]){left:max(10px,2vmin);top:6px;transform:none;padding-block:2px}
+@media(max-width:650px){
+  body>#pcSleepTimer:not([hidden]){font-size:12px;padding:2px 5px 2px 10px;gap:7px;max-width:43vw}
+  body>#pcSleepTimer button:not([hidden]){padding:5px 8px}
+}

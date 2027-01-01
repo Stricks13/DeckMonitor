@@ -198,13 +198,17 @@ fn run(action: &str, expected: &str) -> Result<Value> {
             if !r.loader_matches(&fs::read(dll).map_err(|_| "loader")?) {
                 return Err("loader");
             }
-            update_core::replace_executable(&path, bytes, VERSION, |exe| {
+            if !crate::companion::timer::prepare_exit() {return Err("timer");}
+            if let Err(e) = update_core::replace_executable(&path, bytes, VERSION, |exe| {
                 Command::new(exe)
                     .arg("--after-update")
                     .arg(std::process::id().to_string())
                     .spawn()
                     .is_ok()
-            })?;
+            }) {
+                crate::companion::timer::abort_exit();
+                return Err(e);
+            }
             state.restarting = true;
             Ok(json!({"state":"restarting"}))
         }

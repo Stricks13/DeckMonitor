@@ -100,6 +100,7 @@
       write:t('저장 공간과 폴더 쓰기 권한을 확인하세요.','Check free space and folder permissions.'),
       restore:t('복구가 필요해요. 앱 폴더의 .bak 백업을 확인하세요.','Recovery required. Check the .bak backup in the app folder.'),
       launch:t('설치를 시작할 수 없어요. GitHub 다운로드를 이용하세요.','Cannot start installation. Use the GitHub download.'),
+      timer:t("취침 타이머를 취소한 뒤 설치하세요.","Cancel the sleep timer before installing."),
       stale:t('업데이트를 다시 확인하세요.','Check for updates again.'),
       busy:t('앱을 연 상태에서 잠시 후 다시 시도하세요.','Keep the app open and try again shortly.')
     };
@@ -164,7 +165,7 @@
           }else throw 'launch';
         }
       }catch(e){
-        const retry=action==='install'&&['busy','write'].includes(e);
+        const retry=action==='install'&&['busy','write','timer'].includes(e);
         paint(messages[e]||messages.network,retry?'install':'check',retry?installText:t('다시 확인','Check again'));
       }finally{busy=false;primary.disabled=release.disabled=false;}
     }

@@ -39,7 +39,7 @@ const diagnostics = (() => {
   }
   function report() {
     const os = /Android (\d{1,2})\b/.exec(navigator.userAgent);
-    return ["DeckMonitor Android 0.5.2 / Android " + (os?.[1] || "?"),
+    return ["DeckMonitor Android 0.6.0 / Android " + (os?.[1] || "?"),
       "Last connected PC version " + pcVersion,
       "Last error (UTC) " + (lastFailure || "none"),
       "Recent events (UTC)", ...history].join("\n");

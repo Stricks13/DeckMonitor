@@ -11,7 +11,15 @@ use tauri::{Manager,WebviewWindow};
 #[tauri::command]
 fn act(id:String)->Result<(),String>{actions::run(&id)}
 #[tauri::command]
-fn quit(app:tauri::AppHandle){app.exit(0)}
+fn quit(app:tauri::AppHandle){request_quit(&app)}
+fn request_quit(app:&tauri::AppHandle){
+    if companion::timer::prepare_exit(){app.exit(0)}
+    else {tray::show_timer_notice(app)}
+}
+#[tauri::command]
+fn sleep_timer_status() -> serde_json::Value {companion::timer::status()}
+#[tauri::command]
+fn sleep_timer_cancel(revision:u64) -> bool {companion::timer::cancel(revision)}
 #[tauri::command]
 fn screen(window:WebviewWindow)->tauri::Result<()> {place(&window,true)}
 fn place(w:&WebviewWindow,cycle:bool)->tauri::Result<()>{
@@ -148,6 +156,9 @@ fn verified(app:tauri::AppHandle,ok:bool,media:String){
 static APP_HANDLE: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
 fn companion_hooks() -> companion::Hooks {
     companion::Hooks {
+        timer_changed: |snapshot| {
+            if let Some(app)=APP_HANDLE.get(){tray::timer_changed(app,snapshot)}
+        },
         power: dock::power, foreground: dock::foreground, execute: |action| {
             if let Some(key) = action["targetKey"].as_str() {
                 let app = APP_HANDLE.get().ok_or("앱이 아직 준비되지 않았어요")?;
@@ -234,6 +245,7 @@ fn main(){
   if let tauri::WindowEvent::CloseRequested{api,..}=event{
    let app=window.app_handle();
    if tray::enabled(app){api.prevent_close();let _=window.hide();}
+   else if !companion::timer::prepare_exit(){api.prevent_close();tray::show_timer_notice(app);}
   }
- }).invoke_handler(tauri::generate_handler![firewall::companion_firewall,feedback::compose_feedback,updates::update_request,audio::audio_list,audio::audio_set,audio::audio_output,audio::audio_master,window_toggle,window_state,window_always_on_top,hotkeys::hotkeys_set,window_save,window_minimize,tray::tray_prefs_get,tray::tray_prefs_set,obs::obs_config_get,obs::obs_config_set,obs::obs_password_get,window_drag,window_resize_to,telemetry::extended,startup::login_start,gpu::gpu_usage,usage::usage,targets::choose_target,targets::launch_target,targets::save_targets,cursor::touch_cursor,cursor::cursor_enabled,act,quit,screen,music,verified,wall::background,wall::pick_background,wall::reset_background,companion_status,companion_set_enabled,companion_pairing,companion_revoke,companion_permissions,companion_publish]).run(tauri::generate_context!()).expect("DeckMonitor");
+ }).invoke_handler(tauri::generate_handler![firewall::companion_firewall,feedback::compose_feedback,updates::update_request,audio::audio_list,audio::audio_set,audio::audio_output,audio::audio_master,window_toggle,window_state,window_always_on_top,hotkeys::hotkeys_set,window_save,window_minimize,tray::tray_prefs_get,tray::tray_prefs_set,obs::obs_config_get,obs::obs_config_set,obs::obs_password_get,window_drag,window_resize_to,telemetry::extended,startup::login_start,gpu::gpu_usage,usage::usage,targets::choose_target,targets::launch_target,targets::save_targets,cursor::touch_cursor,cursor::cursor_enabled,act,quit,screen,music,verified,wall::background,wall::pick_background,wall::reset_background,sleep_timer_status,sleep_timer_cancel,companion_status,companion_set_enabled,companion_pairing,companion_revoke,companion_permissions,companion_publish]).run(tauri::generate_context!()).expect("DeckMonitor");
 }

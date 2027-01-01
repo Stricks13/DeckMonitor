@@ -309,7 +309,8 @@ function handleMessage(m) {
     case "pong": if(p.stamp)$("#latency").textContent=Math.max(0,Date.now()-p.stamp)+" ms"; break;
     case "audio.snapshot": case "audio.changed": updateAudio(p,m.id); break;
     case "media.snapshot": case "media.changed": media = Object.assign(media, p); renderMedia(); break;
-    case "sensors.snapshot": case "sensors.changed": sensors = p; renderSensors(); telemetry(p); break;
+    case "power.timer.result": window.sleepTimerUi?.reply(m); break;
+    case "sensors.snapshot": case "sensors.changed": window.sleepTimerUi?.sample(p); sensors = p; renderSensors(); telemetry(p); break;
     case "background.changed": wallMessage(p); break;
     case "error": toast(p.message || tr("PC에서 오류가 발생했어요")); break;
   }
@@ -359,6 +360,7 @@ function resumeConnection(){
 }
 function cancelProbe(){clearTimeout(probeTimer);probeTimer=null}
 function stop(){
+  window.sleepTimerUi?.reset();
   recovery.cancel();
   cancelProbe();
   clearTimeout(wallTimer);wallTimer=null;lastApp="";$("#power").disabled=true;
@@ -385,7 +387,7 @@ function statusLine(msg){
   for(const btn of [$("#retryNow"),$("#retryNow2")])if(btn)btn.disabled=!!ws;
   $("#retryBar2").hidden=$("#retryBar").hidden;
   if(!ready&&currentPc?.lastSuccess)msg+=" · "+localText("마지막 연결 ","Last connected ")+new Date(currentPc.lastSuccess).toLocaleString();
-  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.5.2 · "+msg;
+  $("#connStat").textContent=msg;$("#linkStatus").textContent=msg;$("#discoverStat").textContent="";$("#diag").textContent="DeckMonitor 0.6.0 · "+msg;
 }
 function connect(pc, remaining=[], round=null, source="manual"){
   if(!pc.token&&!pc.pairingCode){toast(tr("첫 연결은 PC에서 QR을 표시한 뒤 스캔하세요"));return;}
@@ -409,7 +411,7 @@ function connect(pc, remaining=[], round=null, source="manual"){
   s.onopen=()=>{
     if(ws!==s)return;
     opened=true;
-    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:settings.deviceName||"DeckMonitor Android",appVersion:"0.5.2"});
+    send("auth",{token:pc.token||"",pairingCode:pc.pairingCode||"",deviceName:settings.deviceName||"DeckMonitor Android",appVersion:"0.6.0"});
   };
   s.onmessage=e=>{
     if(ws!==s)return;
@@ -435,6 +437,7 @@ function connect(pc, remaining=[], round=null, source="manual"){
         }
         offerRoute(null);$("#networkAdvice").hidden=true;if(pc.pin)foundPCs.delete(pc.id);
         clearTimeout(timeout);ready=true;reconnectDelay=1000;
+        window.sleepTimerUi?.connect(m.payload.sleepTimer===true);
         viewUpdates=!!m.payload.viewUpdates;reportView();
         if(!deck)loadProfile();
         if(native)native.authorize(s.id,pc.token);
@@ -455,6 +458,7 @@ function connect(pc, remaining=[], round=null, source="manual"){
   };
   s.onclose=e=>{
     if(ws!==s)return;
+    window.sleepTimerUi?.reset();
     logAttempt(ready?"connected":opened?"auth":"open",expired?"TIMEOUT":diagnostics.code(e.reason));
     cancelProbe();clearTimeout(timeout);ready=false;clearVolume();ws=null;$("#power").disabled=true;clearTimeout(wallTimer);wallTimer=null;
     renderPcSwitch();
@@ -824,4 +828,4 @@ setTimeout(()=>{
   const last=pcs.find(p=>p.id===lastId);
   if(!$("#manual").open&&!currentPc&&!demo&&settings.autoReconnect&&last?.pin&&last.token&&native)retrySaved(last);
 },250);
-$("#diag").textContent = native?"DeckMonitor 0.5.2":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");
+$("#diag").textContent = native?"DeckMonitor 0.6.0":inTauri ? tr("Tauri 앱 환경") : tr("브라우저 미리보기 환경");

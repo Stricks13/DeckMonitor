@@ -9,7 +9,7 @@
     if (text != null) el.textContent = text;
     return el;
   };
-  const VERSION = '0.23.1';
+  const VERSION = '0.24.0';
 
   // ── error ring for diagnostics (scrubbed on export) ────────────────
   const errorLog = [];
